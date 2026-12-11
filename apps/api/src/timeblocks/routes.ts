@@ -47,44 +47,79 @@ async function lockDoctorDays(
 }
 
 export function createTimeblocksRouter(): Router {
+  // Creates the router that manages doctor time-block records.
   const router = Router();
+  // Initializes an isolated Express router for routes mounted at /api/timeblocks.
 
   router.get("/", requireAuth(), async (request: AuthenticatedRequest, response) => {
+    // Returns active time blocks, optionally filtered by a valid doctor ID.
     const doctorId = request.query.doctor_staff_id;
+    // Reads the optional doctor_staff_id query parameter supplied by the client.
     if (doctorId !== undefined && (typeof doctorId !== "string" || !z.string().uuid().safeParse(doctorId).success)) {
+      // Rejects the request when a supplied doctor filter is not a string UUID.
       response.status(400).json({ error: "Invalid doctor_staff_id" });
+      // Sends HTTP 400 so the client can correct the filter value.
       return;
+      // Stops route execution after responding with the validation error.
     }
     try {
+      // Keeps database listing errors inside a controlled HTTP error response.
       const blocks = await prisma.timeBlock.findMany({
+        // Queries time blocks and waits for matching rows.
         where: { doctor_staff_id: doctorId as string | undefined, deleted_at: null },
+        // Applies an optional doctor filter and excludes records soft-deleted by a release.
         orderBy: { start_datetime: "asc" },
+        // Sorts blocks chronologically from earliest to latest.
       });
+      // Finishes the time-block database query.
       response.json({ timeblocks: blocks });
+      // Returns the matching blocks in a JSON collection.
     } catch (error) {
+      // Handles unexpected database failures.
       console.error("Time-block listing failed", error);
+      // Writes diagnostic details to server logs.
       response.status(500).json({ error: "Unable to list time blocks" });
+      // Returns a generic internal-server error to the client.
     }
+    // Ends the listing route handler.
   });
+  // Completes registration of the time-block listing route.
 
   router.post("/", requireAuth([StaffRole.dental_assistant, StaffRole.admin]), async (
+    // Creates a time block only for authorized dental assistants or administrators.
     request: AuthenticatedRequest,
+    // Receives the authenticated request, including the current staff identity.
     response,
+    // Receives the response object used to return success or validation/conflict messages.
   ) => {
+    // Begins time-block creation after authorization middleware succeeds.
     const input = parse(blockSchema, request.body, response);
+    // Validates the submitted doctor, time range, reason, and optional notes.
     if (!input) return;
+      // Stops the handler when request validation fails.
     if (input.start_datetime >= input.end_datetime) {
+      // Rejects an inverted or zero-duration time range.
       response.status(400).json({ error: "start_datetime must be before end_datetime" });
+      // Sends an explicit range-validation error.
       return;
+      // Stops processing an invalid time range.
     }
     try {
+      // Contains all transactional conflict checks and the final insert.
       const block = await prisma.$transaction(async (transaction) => {
+        // Runs doctor-day locking and database checks in one serializable database transaction.
         await lockDoctorDays(transaction, input.doctor_staff_id, input.start_datetime, input.end_datetime);
+        // Locks every local/UTC day touched by the block to prevent competing writes.
         const doctor = await transaction.staff.findUnique({
+          // Loads the requested doctor inside the transaction.
           where: { staff_id: input.doctor_staff_id },
+          // Searches by the submitted staff UUID.
           select: { staff_id: true },
+          // Returns only the identifier needed to verify that the doctor exists.
         });
+        // Finishes the doctor lookup.
         if (!doctor) return null;
+        // Uses null to represent a missing doctor to the outer handler.
         const overlap = await transaction.timeBlock.findFirst({
           where: {
             doctor_staff_id: input.doctor_staff_id,

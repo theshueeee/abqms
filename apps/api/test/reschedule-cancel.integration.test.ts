@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { createServer, type Server } from "node:http";
+import { createServer } from "node:http";
+import type { Server } from "node:http";
 import { after, before, beforeEach, test } from "node:test";
 import { StaffRole } from "@prisma/client";
 import { createApp } from "../src/app";

@@ -1,30 +1,56 @@
 import express from "express";
+// Loads Express, the web framework that supplies the HTTP application and request/response objects.
 import { prisma } from "./db";
+// Loads the shared Prisma database client so this module can run the health-check query.
 import { createAuthRouter } from "./auth/routes";
+// Loads the authentication route factory for login, logout, signup, and password-reset endpoints.
 import { createTimeblocksRouter } from "./timeblocks/routes";
+// Loads the route factory responsible for doctor availability blocking and release operations.
 import { createAppointmentsRouter } from "./appointments/routes";
+// Loads the route factory responsible for appointment booking, rescheduling, cancellation, and check-in.
 import { createReferenceRouter } from "./reference/routes";
+// Loads the route factory responsible for appointment types, doctors, and cancellation reasons.
 import { createAccountsRouter } from "./accounts/routes";
+// Loads the route factory responsible for account moderation and suspension review.
 
 export function createApp() {
+  // Creates and configures one Express application instance for use by the server.
   const app = express();
+  // Initializes Express without starting a network listener yet.
 
   app.use(express.json());
+  // Registers JSON body parsing so route handlers receive a JavaScript object in request.body.
   app.use("/api/auth", createAuthRouter());
+  // Mounts authentication endpoints beneath the /api/auth URL prefix.
   app.use("/api/timeblocks", createTimeblocksRouter());
+  // Mounts time-block endpoints beneath the /api/timeblocks URL prefix.
   app.use("/api/appointments", createAppointmentsRouter());
+  // Mounts appointment endpoints beneath the /api/appointments URL prefix.
   app.use("/api/accounts", createAccountsRouter());
+  // Mounts account-moderation endpoints beneath the /api/accounts URL prefix.
   app.use("/api", createReferenceRouter());
+  // Mounts shared reference-data endpoints beneath the /api URL prefix.
 
   app.get("/api/health", async (_request, response) => {
+    // Registers a read-only health endpoint and receives the Express response object.
     try {
+      // Separates database and server health checks from normal application route handling.
       await prisma.$queryRaw`SELECT 1`;
+      // Executes an intentionally simple database query to verify that Prisma can reach PostgreSQL.
       response.status(200).json({ status: "ok", database: "ok" });
+      // Reports success with HTTP 200 only when both the server and database are reachable.
     } catch (error) {
+      // Handles a database connection or query failure without letting it crash the process.
       console.error("Health check database query failed", error);
+      // Writes diagnostic details to the server log for operators and developers.
       response.status(503).json({ status: "degraded", database: "unavailable" });
+      // Returns HTTP 503 so monitoring systems know that a required database dependency is unavailable.
     }
+    // Ends the try/catch block for the health-check handler.
   });
+  // Closes the definition of the health-check route handler.
 
   return app;
+  // Returns the fully configured application to server.ts without opening a network port.
 }
+// Ends the createApp factory function.

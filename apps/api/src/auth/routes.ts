@@ -8,57 +8,101 @@ import { AuthenticatedRequest, requireAuth } from "./middleware";
 import { createToken, hashPassword, hashToken, MIN_PASSWORD_LENGTH, verifyPassword } from "./security";
 
 const credentialsSchema = z.object({
+  // Validates login and signup fields that require an email and sufficiently long password.
   email: z.string().email(),
+  // Requires a syntactically valid email address.
   password: z.string().min(MIN_PASSWORD_LENGTH),
+  // Requires the password to meet the shared minimum-length policy.
 });
+// Completes the reusable credentials validation shape.
 
 const signupSchema = credentialsSchema.extend({
+  // Adds patient identity fields to the shared credentials schema.
   full_name: z.string().trim().min(1),
+  // Removes surrounding whitespace and requires a non-empty patient name.
   phone_number: z.string().trim().min(1),
+  // Removes surrounding whitespace and requires a non-empty phone number.
   date_of_birth: z.coerce.date(),
+  // Converts the submitted date value into a JavaScript Date for Prisma.
 });
+// Completes patient-signup validation.
 
 const staffSchema = credentialsSchema.extend({
+  // Adds staff identity and role fields to the shared credentials schema.
   full_name: z.string().trim().min(1),
+  // Requires a trimmed, non-empty staff display name.
   phone_number: z.string().trim().min(1),
+  // Requires a trimmed, non-empty staff phone number.
   role: z.nativeEnum(StaffRole),
+  // Restricts the staff role to one of the Prisma-generated StaffRole enum values.
 });
+// Completes staff-account creation validation.
 
 const resetSchema = z.object({
+  // Defines the fields required to consume a password-reset token.
   token: z.string().min(1),
+  // Requires a non-empty raw reset token.
   password: z.string().min(MIN_PASSWORD_LENGTH),
+  // Requires the replacement password to meet the security minimum.
 });
+// Completes password-reset validation.
 
 const maxFailures = 5;
+// Sets the number of login failures that triggers temporary account/IP blocking.
 const blockDurationMs = 15 * 60 * 1000;
+// Defines a 15-minute lockout period in milliseconds.
 
 function setSessionCookie(response: Response, token: string): void {
+  // Writes a browser session cookie containing the raw token while keeping it inaccessible to JavaScript.
   const secure = config.NODE_ENV === "production" ? "; Secure" : "";
+  // Adds the Secure cookie attribute only in production so local HTTP development remains usable.
   response.setHeader("Set-Cookie", `dq_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${config.SESSION_TTL_HOURS * 3600}${secure}`);
+  // Sets cookie security, scope, lifetime, and an optional secure transport requirement.
 }
+// Completes session-cookie creation.
 
 function parse<T>(schema: z.ZodType<T>, value: unknown, response: Response): T | undefined {
+  // Validates untrusted request input and sends the standard bad-request response on failure.
   const result = schema.safeParse(value);
+  // Parses without throwing so validation failures can be converted into HTTP responses.
   if (!result.success) {
+    // Branches when Zod found one or more invalid fields.
     response.status(400).json({ error: "Invalid request", details: result.error.flatten() });
+    // Sends HTTP 400 together with a field-oriented flattened validation report.
     return undefined;
+    // Indicates to the route that validation failed and request processing should stop.
   }
   return result.data;
+  // Returns the successfully parsed and normalized value.
 }
+// Completes generic Zod request parsing.
 
 async function createSession(response: Response, actorType: "patient" | "staff", id: string): Promise<void> {
+  // Creates a database session and sends its raw token to the browser as an HttpOnly cookie.
   const token = createToken();
+  // Generates a cryptographically random session token.
   await prisma.session.create({
+    // Inserts the new session and waits for it to persist.
     data: {
+      // Maps the session fields to Prisma creation values.
       token_hash: hashToken(token),
+      // Stores only a SHA-256 hash so possession of the database cannot reveal raw bearer tokens.
       actor_type: actorType,
+      // Records whether the session belongs to a patient or staff member.
       patient_id: actorType === "patient" ? id : undefined,
+      // Associates the session with a patient only for patient actor types.
       staff_id: actorType === "staff" ? id : undefined,
+      // Associates the session with a staff member only for staff actor types.
       expires_at: new Date(Date.now() + config.SESSION_TTL_HOURS * 60 * 60 * 1000),
+      // Calculates the absolute expiration timestamp from the configured lifetime.
     },
+    // Completes session creation data.
   });
+  // Finishes writing the session row.
   setSessionCookie(response, token);
+  // Sends the raw token to the browser because only that browser copy authenticates requests.
 }
+// Completes database session creation.
 
 export function createAuthRouter(): Router {
   const router = Router();

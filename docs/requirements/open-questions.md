@@ -68,6 +68,12 @@ but the spec allows a walk-in with no account, and keeps identity in `Appointmen
 **Decision needed:** either make those FKs nullable with `walkin_*` as the source of truth, or create a
 guest `Patient` record at registration; then deduplicate the identity fields.
 
+**Status: decided 2026-12-12.** Create an active guest `Patient` row for an unregistered walk-in.
+The row uses a synthetic non-login email and a random password hash; staff/returning identity matching
+uses `last_known_id_type` and `last_known_id_number`. `QueueTicket.patient_id` remains required,
+and the walk-in registration transaction creates or reuses the patient, appointment, and ticket
+together.
+
 ## OQ-05 — Room capacity has no entity and no route
 
 **Problem:** "Check room capacity (pause if full)" is a workflow step, but no room/capacity entity,
@@ -222,6 +228,11 @@ per doctor are all undefined.
 **Decision needed:** define the format, the per-doctor/per-day scope, the reset cadence and the
 uniqueness constraint.
 
+**Status: decided 2026-12-12.** Queue numbers use `B-###`, with three zero-padded digits. Numbering
+starts at `B-001` for each doctor and local clinic day and increments by queue-ticket position.
+Uniqueness is enforced by `(doctor_staff_id, queue_date, queue_number)`, and allocation is serialized
+under the same doctor-day transaction lock.
+
 ## OQ-17 — Derived figures have no definitions
 
 **Problem:** Four numbers are displayed to users but no formula exists for any of them. Each needs a
@@ -283,6 +294,12 @@ Patient ID documents are sensitive personal data under Malaysia's PDPA.
 whether images are stored at all (recommended: process in memory, never persist), and define the
 failure → manual-fallback contract.
 
+**Status: decided 2026-12-12.** OCR uses Tesseract.js inside the API process. The multipart image
+field is `image`, accepts JPEG/PNG, and is limited to 5 MiB. Images are held in memory only, are
+never written to storage or database fields, and OCR extracts MyKad identity fields only. OCR
+failure or provider timeout returns a manual-fallback response and leaves registration available
+through `/walkin/register`.
+
 ## OQ-21 — Access-scope ambiguities
 
 **Problem:** Several capabilities have no named role:
@@ -328,6 +345,9 @@ surface.
 **Decision needed:** either specify the QR flow (issue, render, scan, verify, expiry) or drop `qr` from
 the enum.
 
+**Status: decided 2026-12-12.** Drop `qr` from `QueueTicket.checkin_method`. Supported values are
+`ocr` and `manual`; QR issuance/scanning is out of scope for F-07.
+
 ## OQ-24 — Nobody owns the `no_show` sweep for unattended appointments
 
 **Problem:** `FR-CHKIN-02` only sets `no_show` when a patient or staff member *attempts* a check-in
@@ -368,7 +388,7 @@ These block `F-01` (scaffold). Everything else can proceed once these are answer
 | `D-02` | Repository layout | **Decided 2026-10-29:** decoupled `apps/api` + `apps/web` workspace. | Determines build, test and deployment wiring for every later feature |
 | `D-03` | Test framework and tooling | **Decided 2026-10-29:** Cypress for E2E/smoke validation; no unit framework is added until required by a feature. | Every feature's Test plan assumes a runner exists; `NFR-TEST-01` depends on it |
 | `D-04` | Deployment target and CI | **Decided 2026-10-29:** NeonDB for PostgreSQL, Vercel for the web app, Render for the API, and release-time Prisma migrations; CI will run npm checks and Cypress against configured environments. | `F-01` (`FR-SCAF-04`), and how "tested" is enforced before a commit or deploy |
-| `D-05` | OCR provider | local OCR engine vs cloud vision API | Blocks `F-07`; also a privacy question (`OQ-20`, `NFR-SEC-05`) |
+| `D-05` | OCR provider | **Decided 2026-12-12: Tesseract.js runs in the API process; images stay in memory.** | Blocks `F-07`; also a privacy question (`OQ-20`, `NFR-SEC-05`) |
 | `D-06` | Email integration details | Resend account, sandbox vs live, from-address, key handling | Blocks `F-14`; must never commit secrets (`FR-SCAF-02`) |
 
 ---

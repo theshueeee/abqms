@@ -41,9 +41,9 @@ Owns AM walk-in registration (OCR + manual) and the live queue surface.
 
 | Gap | Open question |
 |---|---|
-| OCR provider, upload constraints (multipart, size, formats), PII retention | `OQ-20` |
-| Unregistered walk-ins have no `Patient`/`Appointment`, but `QueueTicket` requires both | `OQ-04` |
-| `queue_number` prefix/reset cadence (`B-014`) | `OQ-16` |
+| OCR provider, upload constraints (multipart, size, formats), PII retention | Resolved: Tesseract.js, JPEG/PNG, 5 MiB, in-memory only (`OQ-20` / `D-05`) |
+| Unregistered walk-ins have no `Patient`/`Appointment`, but `QueueTicket` requires both | Resolved: guest `Patient` row (`OQ-04`) |
+| `queue_number` prefix/reset cadence (`B-014`) | Resolved: `B-###` per doctor and local day (`OQ-16`) |
 | Estimated-wait formula for the live view | `OQ-17` |
 | Realtime transport (poll vs push) and its auth/contract | `OQ-18` |
 | Queue reordering tie-break and concurrency safety of call-next | `OQ-13` |

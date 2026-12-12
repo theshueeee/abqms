@@ -30,6 +30,8 @@ health check at `http://localhost:4000/api/health`.
 - `npm test` runs the API typecheck and web production build.
 - `npm run test:e2e` runs Cypress against a running API.
 
+The API test runner uses `DATABASE_URL_UNPOOLED` to avoid routing test connections through the Neon pooler. Configure it for a non-production test database before running the suite.
+
 Deployment uses NeonDB for PostgreSQL, Vercel for `apps/web`, and Render for `apps/api`. Production
 migrations must run through the API release process using the configured `DATABASE_URL`; secrets are
 provided by the hosting platforms and are never committed.

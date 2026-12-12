@@ -1,9 +1,9 @@
 ---
 id: F-07
 title: Walk-in Registration (OCR + Manual)
-spec_status: blocked
-delivery_status: open
-blocked_by: [OQ-04, OQ-16, OQ-20, D-05]
+spec_status: complete
+delivery_status: built
+blocked_by: []
 parent: docs/SPEC.md
 related: [api/walkin-queue.md, data-model/queue.md, features/F-08-queue-live-view.md]
 rules: [BR-01, BR-04]
@@ -27,12 +27,12 @@ ID image → parsed fields, manual fallback, returning-patient ID reuse, atomic 
 Queue progression and call-next (`F-09`), the patient's live view (`F-08`).
 
 ## Blockers
+Resolved:
 
-- `OQ-04` — a walk-in may be an **unregistered guest**, but `QueueTicket.appointment_id` is a non-null
-  1:1 and both `appointment_id`/`patient_id` point at required rows. The schema cannot represent the
-  documented case (`FR-WALKIN-06`).
-- `OQ-20` — OCR provider (`D-05`), upload format/size limits, and PII retention policy for ID images.
-- `OQ-16` — `queue_number` prefix and reset cadence (`B-014` is unexplained).
+- `OQ-04` — unregistered walk-ins use an active guest `Patient` row in the registration transaction.
+- `OQ-16` — queue numbers use `B-###` per doctor and local clinic day.
+- `OQ-20` / `D-05` — Tesseract.js processes JPEG/PNG uploads in memory with no image retention.
+- `OQ-23` — QR is removed; `checkin_method` supports `ocr` or `manual`.
 
 ## Requirements
 
@@ -74,8 +74,13 @@ Queue progression and call-next (`F-09`), the patient's live view (`F-08`).
 | Negative | unsupported file type / oversized upload rejected | `upload-bad` |
 
 ## Open questions
+Resolved for implementation: `OQ-04`, `OQ-16`, `OQ-20`, `D-05`, `OQ-23`.
 
-`OQ-04` (guest modelling — blocks `FR-WALKIN-06`) · `OQ-16` · `OQ-20` · `D-05`.
+## Implementation status
+
+Manual and OCR registration routes are implemented against Tesseract.js and Prisma. Registration
+creates guest/returning Patient, Appointment, and QueueTicket atomically in the AM mode. Database
+integration validation is pending while the configured Neon endpoint is unreachable.
 
 ## Commit scope
 

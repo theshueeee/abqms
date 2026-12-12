@@ -165,6 +165,9 @@ before(async () => {
 
 after(async () => {
   delete process.env.CLINIC_MOCK_NOW;
+  await prisma.queueTicket.deleteMany({
+    where: { patient_id: { in: [patientId, otherPatientId] } },
+  });
   await prisma.appointment.deleteMany({
     where: { patient_id: { in: [patientId, otherPatientId] } },
   });
@@ -340,6 +343,12 @@ test("check-in succeeds inside the window and records the transition", async () 
   assert.ok(audit, "expected a check-in audit row");
   const details = audit.details as { outcome?: string };
   assert.equal(details.outcome, "checked_in");
+  const ticket = await prisma.queueTicket.findUnique({
+    where: { appointment_id: appointmentId },
+  });
+  assert.ok(ticket, "expected a queue ticket projection");
+  assert.equal(ticket.queue_status, "waiting");
+  assert.equal(ticket.checkin_method, "manual");
 });
 
 test("check-in window boundary is inclusive at exactly 15 minutes", async () => {

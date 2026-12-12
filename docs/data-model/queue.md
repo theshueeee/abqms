@@ -14,17 +14,17 @@ last_verified: 2026-09-15
 | Field | Type | Notes |
 |---|---|---|
 | `ticket_id` | UUID (PK) | |
-| `appointment_id` | FK → `Appointment` (1:1) | Non-null today, which blocks unregistered walk-ins — `OQ-04` |
-| `patient_id` | FK → `Patient` | Same `OQ-04` concern |
+| | `appointment_id` | FK → `Appointment` (1:1) | Non-null; enforced by a unique foreign key |
+| `patient_id` | FK → `Patient` | Required; guest walk-ins use a guest `Patient` row (`OQ-04`) |
 | `doctor_staff_id` | FK → `Staff` | |
-| `queue_date` | Date | Type is `Date` while other timestamps are `DateTime`; timezone policy undecided — `OQ-14` |
-| `queue_number` | String | e.g. `B-014`; prefix origin and reset cadence undecided — `OQ-16` |
+| `queue_date` | Date | Local clinic calendar day; UTC midnight storage convention (`OQ-14`) |
+| `queue_number` | String | `B-###`, reset per doctor per local clinic day (`OQ-16`) |
 | `queue_status` | Enum(`waiting`, `called`, `in_progress`, `completed`, `no_show`) | Distinct from `Appointment.status`; see mapping note below |
 | `is_emergency_override` | Boolean | |
 | `override_reason` | String? | Mandatory when `is_emergency_override` (`BR-05`) |
 | `override_by_staff_id` | FK → `Staff` (nullable) | |
 | `original_position` / `current_position` | Int | Ordering tie-break rule missing — `OQ-13` |
-| `checkin_method` | Enum(`ocr`, `manual`, `qr`) | |
+| `checkin_method` | Enum(`ocr`, `manual`) | `qr` removed by `OQ-23` |
 | `ocr_id_type` / `ocr_id_number` | String? | Overlaps `Appointment.walkin_*` |
 | `is_checkin_verified` | Boolean | |
 | `called_at` / `arrived_at` / `completed_at` | DateTime? | |

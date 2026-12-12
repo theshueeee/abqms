@@ -32,9 +32,8 @@ Resolved: `OQ-14` (timezone), `OQ-21` (check-in actor), and the `F-06` dependenc
 `FR-CHKIN-03` is implemented and tested). The remaining blocker is a dependency block, not an open
 question:
 
-- The **queue model** — `QueueTicket` does not exist in the data model, so a check-in cannot yet
-  create or project a queue entry (`FR-CHKIN-05`). The `queue_number` format is also undecided
-  (`OQ-16`).
+- The **queue model** — `QueueTicket` is now part of the F-07 implementation; successful F-05
+  check-in creates or reuses the queue projection (`FR-CHKIN-05`).
 
 ## Decision
 
@@ -98,10 +97,9 @@ stay `confirmed`) is recorded as `OQ-24`.
 ## Implementation status
 
 The check-in endpoint `POST /appointments/:id/checkin` is implemented with the window, actor,
-terminal-state and repeat-check-in rules above, and is covered by API integration tests. The
-decline path (`FR-CHKIN-03`) is implemented by `F-06` — cancelling a `no_show` appointment is the one
-permitted terminal transition (`OQ-25`). The Master View projection (`FR-CHKIN-05`) remains blocked on
-`F-06` and the queue model respectively.
+terminal-state and repeat-check-in rules above, and successful check-in creates or reuses the queue
+ticket projection. The decline path (`FR-CHKIN-03`) is implemented by `F-06` — cancelling a `no_show`
+appointment is the one permitted terminal transition (`OQ-25`). Master View delivery remains with F-09.
 
 ## Commit scope
 

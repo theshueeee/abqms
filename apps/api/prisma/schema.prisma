@@ -33,6 +33,19 @@ enum BookingChannel {
   walk_in
 }
 
+enum QueueStatus {
+  waiting
+  called
+  in_progress
+  completed
+  no_show
+}
+
+enum CheckinMethod {
+  ocr
+  manual
+}
+
 enum SuspensionTrigger {
   system
   staff
@@ -68,6 +81,7 @@ model Patient {
   cancelled_appointments Appointment[] @relation("AppointmentCancelledByPatient")
   reschedule_logs      RescheduleLog[]
   suspension_records   SuspensionRecord[]
+  queue_tickets        QueueTicket[]
 }
 
 model Staff {
@@ -90,6 +104,8 @@ model Staff {
   appointments   Appointment[] @relation("AppointmentDoctor")
   cancelled_appointments Appointment[] @relation("AppointmentCancelledByStaff")
   reviewed_suspensions   SuspensionRecord[] @relation("SuspensionReviewer")
+  doctor_queue_tickets   QueueTicket[] @relation("QueueTicketDoctor")
+  overridden_queue_tickets QueueTicket[] @relation("QueueTicketOverride")
 }
 
 model AppointmentType {
@@ -124,10 +140,43 @@ model Appointment {
   parent_appointment   Appointment?      @relation("AppointmentFollowUp", fields: [parent_appointment_id], references: [appointment_id])
   follow_ups           Appointment[]     @relation("AppointmentFollowUp")
   reschedule_logs      RescheduleLog[]
+  queue_ticket         QueueTicket?
 
   @@index([doctor_staff_id, scheduled_datetime, status])
   @@index([patient_id, scheduled_datetime])
   @@index([appointment_type_id])
+}
+
+model QueueTicket {
+  ticket_id             String        @id @default(uuid()) @db.Uuid
+  appointment_id        String        @unique @db.Uuid
+  patient_id            String        @db.Uuid
+  doctor_staff_id       String        @db.Uuid
+  queue_date            DateTime      @db.Date
+  queue_number          String
+  queue_status          QueueStatus   @default(waiting)
+  is_emergency_override Boolean       @default(false)
+  override_reason       String?
+  override_by_staff_id  String?       @db.Uuid
+  original_position     Int
+  current_position      Int
+  checkin_method        CheckinMethod
+  ocr_id_type           String?
+  ocr_id_number         String?
+  is_checkin_verified   Boolean       @default(false)
+  called_at             DateTime?
+  arrived_at            DateTime?
+  completed_at          DateTime?
+  created_at            DateTime      @default(now())
+  updated_at            DateTime      @updatedAt
+  appointment           Appointment   @relation(fields: [appointment_id], references: [appointment_id], onDelete: Cascade)
+  patient               Patient       @relation(fields: [patient_id], references: [patient_id])
+  doctor                Staff         @relation("QueueTicketDoctor", fields: [doctor_staff_id], references: [staff_id])
+  override_by           Staff?        @relation("QueueTicketOverride", fields: [override_by_staff_id], references: [staff_id])
+
+  @@unique([doctor_staff_id, queue_date, queue_number])
+  @@index([doctor_staff_id, queue_date, queue_status, current_position])
+  @@index([patient_id, queue_date])
 }
 
 model Session {

@@ -4,7 +4,7 @@ title: Traceability Matrix
 status: active
 parent: docs/SPEC.md
 related: [requirements/open-questions.md, requirements/non-functional.md]
-last_verified: 2026-11-21
+last_verified: 2026-12-12
 ---
 
 # Traceability Matrix
@@ -26,7 +26,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-04` | Appointment Types & PM Booking | complete | tested | — | 11 | `feat(F-04)` |
 | `F-05` | Check-in & Late Handling | complete | built | FR-CHKIN-05 (queue model) | 6 | `feat(F-05)` |
 | `F-06` | Reschedule & Cancellation | complete | tested | — | 9 | `feat(F-06)` |
-| `F-07` | Walk-in Registration (OCR + Manual) | blocked | specified | OQ-04, OQ-16, OQ-20, D-05 | 10 | `feat(F-07)` |
+| `F-07` | Walk-in Registration (OCR + Manual) | complete | built | — | 10 | `feat(F-07)` |
 | `F-08` | Live Queue View (patient-facing) | blocked | specified | OQ-16, OQ-17, OQ-18 | 7 | `feat(F-08)` |
 | `F-09` | Master View & Call-Next | blocked | specified | OQ-05, OQ-11, OQ-13, OQ-18 | 9 | `feat(F-09)` |
 | `F-10` | Emergency Override | blocked | specified | OQ-13, OQ-19 | 7 | `feat(F-10)` |
@@ -83,7 +83,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `OQ-01` | `F-02` | decided |
 | `OQ-02` | `F-03`, `F-04`, `F-07`, `F-09`, `F-11`, `F-16` | open |
 | `OQ-03` | `F-06`, `F-12`, `F-13` | decided |
-| `OQ-04` | `F-07` | open |
+| `OQ-04` | `F-07` | decided |
 | `OQ-05` | `F-09` | open |
 | `OQ-06` | `F-04`, `F-05`, `F-07` | decided |
 | `OQ-07` | `F-11`, `F-15` | decided |
@@ -95,14 +95,14 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `OQ-13` | `F-08`, `F-09`, `F-10` | open |
 | `OQ-14` | `F-05`, `F-07`, `F-13`, `F-14` | decided |
 | `OQ-15` | `F-04`, `F-07`, `F-13`, `F-16` | decided |
-| `OQ-16` | `F-07`, `F-08` | open |
+| `OQ-16` | `F-07`, `F-08` | decided |
 | `OQ-17` | `F-08`, `F-13` | open |
 | `OQ-18` | `F-08`, `F-09` | open |
 | `OQ-19` | `F-02`, `F-04`, `F-06`, `F-10`, all | decided for F-04, F-06, F-12; open elsewhere |
-| `OQ-20` | `F-07`, `F-14` | open |
+| `OQ-20` | `F-07`, `F-14` | decided |
 | `OQ-21` | `F-05`, `F-12`, `F-13`, `F-15` | decided for F-05/F-12; open for F-13/F-15 |
 | `OQ-22` | every feature | decided for F-02; open for remaining NFRs |
-| `OQ-23` | `F-07`, `F-02` | open |
+| `OQ-23` | `F-07`, `F-02` | decided |
 | `OQ-24` | `F-05`, `F-09`, `F-13` | open |
 | `OQ-25` | `F-05`, `F-06` | decided |
 | `D-01`…`D-06` | `F-01` (+ `F-07`, `F-14`) | open |
@@ -174,7 +174,7 @@ whether it is done. `Status` follows the same vocabulary.
 | `FR-CHKIN-02` | same | late → `no_show` integration | tested |
 | `FR-CHKIN-03` | `PATCH …/cancel` | decline → cancelled | tested |
 | `FR-CHKIN-04` | same | terminal-state negative | tested |
-| `FR-CHKIN-05` | → `F-09` | Master View reflects check-in | specified ⚠ blocked: queue model |
+| `FR-CHKIN-05` | → `F-09` | Master View reflects check-in | built |
 | `FR-CHKIN-06` | same | non-owner negative | tested |
 
 ### `F-06` Reschedule & Cancellation — `features/F-06-reschedule-and-cancel.md`
@@ -195,14 +195,14 @@ whether it is done. `Status` follows the same vocabulary.
 
 | ID | API / artifact | Test | Status |
 |---|---|---|---|
-| `FR-WALKIN-01` | `POST /walkin/ocr` | stub-provider integration | specified  |
-| `FR-WALKIN-02` | `POST /walkin/register` | manual path | specified |
-| `FR-WALKIN-03` | `last_known_id_*` | returning-patient integration | specified |
-| `FR-WALKIN-04` | appointment + ticket | atomicity (failpoint) | specified |
-| `FR-WALKIN-05` | `queue_number` | uniqueness integration | specified ⚠ |
-| `FR-WALKIN-06` | guest registration | integration (blocked: `OQ-04`) | open ⚠ |
-| `FR-WALKIN-07` | `checkin_method` | enum mapping unit | specified |
-| `FR-WALKIN-08` | mode gate | AM-only negative | specified ⚠ |
+| `FR-WALKIN-01` | `POST /walkin/ocr` | Tesseract integration + manual fallback | built |
+| `FR-WALKIN-02` | `POST /walkin/register` | manual path | built |
+| `FR-WALKIN-03` | `last_known_id_*` | returning-patient integration | built |
+| `FR-WALKIN-04` | appointment + ticket | atomicity (failpoint) | built |
+| `FR-WALKIN-05` | `queue_number` | uniqueness integration | built |
+| `FR-WALKIN-06` | guest registration | integration (guest `Patient` decision) | built |
+| `FR-WALKIN-07` | `checkin_method` | enum mapping unit | built |
+| `FR-WALKIN-08` | mode gate | AM-only negative | built |
 | `FR-WALKIN-09` | cap interaction | cap boundary (per `OQ-15`) | open ⚠ |
 | `FR-WALKIN-10` | → `F-09` | Master View visibility | specified |
 
@@ -336,3 +336,9 @@ whether it is done. `Status` follows the same vocabulary.
 5. Once merged to `develop`/`main`, mark `shipped`.
 6. If a decision changes a requirement, follow the propagation checklist in `.clinerules` and update
    every affected row here.
+
+## 8. Code documentation
+
+| Artifact | Scope | Status |
+|---|---|---|
+| All files under `apps/api` | Line-by-line explanatory comments | documented |

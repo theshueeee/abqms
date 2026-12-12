@@ -920,6 +920,40 @@ export function createAppointmentsRouter(): Router {
         });
         return;
       }
+      await prisma.$transaction(async (transaction) => {
+        const existing = await transaction.queueTicket.findUnique({
+          where: { appointment_id: appointmentId },
+        });
+        if (existing) return;
+
+        const arrivedAt = now;
+        const queueDate = startOfLocalDay(scheduled);
+        const local = localDateParts(scheduled);
+        const lockKey = `${appointment.doctor_staff_id}:${local.year}-${String(local.month).padStart(2, "0")}-${String(local.day).padStart(2, "0")}`;
+        await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
+
+        const position = await transaction.queueTicket.count({
+          where: {
+            doctor_staff_id: appointment.doctor_staff_id,
+            queue_date: queueDate,
+          },
+        });
+        await transaction.queueTicket.create({
+          data: {
+            appointment_id: appointmentId,
+            patient_id: appointment.patient_id,
+            doctor_staff_id: appointment.doctor_staff_id,
+            queue_date: queueDate,
+            queue_number: `B-${String(position + 1).padStart(3, "0")}`,
+            queue_status: "waiting",
+            original_position: position + 1,
+            current_position: position + 1,
+            checkin_method: "manual",
+            is_checkin_verified: false,
+            arrived_at: arrivedAt,
+          },
+        });
+      });
       await recordAudit(
         actorId(request),
         "POST",

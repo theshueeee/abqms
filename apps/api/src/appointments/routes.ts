@@ -1,159 +1,282 @@
 import { Response, Router } from "express";
+// Imports Express types used to create the appointment routes and send typed HTTP responses.
 import { AppointmentStatus, Prisma, StaffRole } from "@prisma/client";
+// Imports appointment statuses, Prisma types, and staff roles used throughout booking workflows.
 import { z } from "zod";
+// Imports Zod for validating route parameters and request bodies.
 import { recordAudit } from "../audit";
+// Imports the audit helper that records successful appointment actions.
 import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
+// Imports authentication types and middleware for ownership and permission checks.
 import { prisma } from "../db";
+// Imports the shared Prisma database client used by every appointment query.
 import {
+  // Starts importing reschedule policy constants and helper functions from their dedicated module.
   RESCHEDULE_LIMIT,
+  // Imports the maximum number of reschedules allowed within the policy window.
   RESCHEDULE_WINDOW_DAYS,
+  // Imports the reschedule policy window length in days.
   remainingReschedules,
+  // Imports the helper that calculates remaining reschedules.
   isRescheduleBudgetExhausted,
+  // Imports the helper that determines whether the reschedule budget is exhausted.
   rescheduleWindowStart,
+  // Imports the helper that calculates the rolling window start timestamp.
 } from "./reschedule-policy";
+// Ends the reschedule-policy import.
 
 const PM_START_MINUTES = 12 * 60;
+// Defines the clinic PM operating window's first allowed minute, 12:00.
 const PM_END_MINUTES = 17 * 60;
+// Defines the clinic PM operating window's end minute, 17:00.
 const SLOT_INTERVAL_MINUTES = 30;
+// Defines the 30-minute appointment-grid interval used throughout booking and availability.
 const TIME_ZONE = "Asia/Kuala_Lumpur";
+// Defines the clinic-local timezone used to interpret all displayed and validated appointment times.
 const DEFAULT_APPOINTMENT_TYPE_ID = "10000000-0000-4000-8000-000000000001";
+// Supplies the seeded default appointment type used when a patient omits one.
 const DEFAULT_DOCTOR_STAFF_ID = "20000000-0000-4000-8000-000000000001";
+// Supplies the seeded default doctor used when a patient omits a doctor.
 const CHECKIN_WINDOW_MINUTES = 15;
+// Defines how many minutes after the scheduled time remain available for check-in.
 
 const appointmentInclude = {
+  // Declares the related records that should accompany appointment response objects.
   appointment_type: true,
+  // Includes the service type and its duration.
   doctor: true,
+  // Includes the assigned doctor record.
   patient: true,
+  // Includes the assigned patient record.
 } as const;
+// Marks the include object as readonly for reuse in Prisma inferred payload types.
+//Used to control which related records get loaded alongside an Appointment query
 
 type AppointmentWithRelations = Prisma.AppointmentGetPayload<{ include: typeof appointmentInclude }>;
+// Creates a precise TypeScript appointment shape containing all configured Prisma relations.
+// === Appointment & {doctor: Doctor, patient: Patient....}
 
 // Service and doctor are clinic defaults for the patient booking flow, so both
 // reference ids are optional and resolved server-side when the UI omits them.
 const bookingSchema = z.object({
+  // Validates optional booking defaults and the required appointment datetime.
   appointment_type_id: z.string().uuid().optional(),
+  // Accepts an optional valid UUID for the chosen appointment type.
   doctor_staff_id: z.string().uuid().optional(),
+  // Accepts an optional valid UUID for the chosen doctor.
   scheduled_datetime: z.coerce.date(),
+  // Coerces a submitted ISO/date value into a JavaScript Date.
   patient_id: z.string().uuid().optional(),
+  // Accepts an optional patient UUID for authorized staff-assisted bookings.
 });
+// Completes the appointment booking validation shape.
 
 function parse<T>(schema: z.ZodType<T>, value: unknown, response: Response): T | undefined {
+  // Parses untrusted request data and converts validation failure into an HTTP 400 response.
   const result = schema.safeParse(value);
+  // Safely validates the value without throwing a Zod exception.
   if (!result.success) {
+    // Branches when at least one submitted field is invalid.
     response.status(400).json({ error: "Invalid request", details: result.error.flatten() });
+    // Returns a generic request error together with field-level validation details.
     return undefined;
+    // Signals that parsing failed and the current route should stop.
   }
   return result.data;
+  // Returns normalized, successfully validated data to the route.
 }
+// Ends the generic Zod parsing helper.
 
 function localDateParts(date: Date): { year: number; month: number; day: number; hour: number; minute: number } {
+  // Converts an absolute Date into the clinic's local calendar and clock components.
   const parts = new Intl.DateTimeFormat("en-GB", {
+    // Creates a locale-aware formatter for precise Kuala Lumpur date components.
     timeZone: TIME_ZONE,
+    // Forces clinic timezone interpretation instead of relying on the server timezone.
     year: "numeric",
+    // Requests a numeric year.
     month: "2-digit",
+    // Requests a two-digit month.
     day: "2-digit",
+    // Requests a two-digit day of month.
     hour: "2-digit",
+    // Requests a two-digit hour.
     minute: "2-digit",
+    // Requests a two-digit minute.
     hourCycle: "h23",
+    // Uses a 24-hour clock so midnight is represented as 00 rather than 24.
   }).formatToParts(date);
+  // Formats the input instant and exposes each date component separately.
   const value = (type: Intl.DateTimeFormatPartTypes) =>
+    // Defines a local helper that safely converts a named formatted part to a number.
     Number(parts.find((part) => part.type === type)?.value);
+    // Finds the requested date-time component and converts it to a number.
   return {
+    // Returns a normalized object of clinic-local components.
     year: value("year"),
+    // Supplies the formatted local year.
     month: value("month"),
+    // Supplies the formatted local month.
     day: value("day"),
+    // Supplies the formatted local day.
     hour: value("hour"),
+    // Supplies the formatted local hour.
     minute: value("minute"),
+    // Supplies the formatted local minute.
   };
+  // Completes the clinic-local date-parts object.
 }
+// Completes the local-time conversion helper.
 
 function utcFromLocalDate(
+  // Converts clinic wall-clock fields into an absolute UTC Date for database comparisons.
   year: number,
+  // Accepts the clinic-local year.
   month: number,
+  // Accepts the clinic-local month.
   day: number,
+  // Accepts the clinic-local day.
   hour: number,
+  // Accepts the clinic-local hour.
   minute: number,
+  // Accepts the clinic-local minute.
 ): Date {
+  // Declares an absolute Date result.
   return new Date(Date.UTC(year, month - 1, day, hour - 8, minute));
+  // Builds the UTC instant corresponding to UTC+8 local clinic time.
 }
+// Completes the clinic-wall-clock-to-UTC helper.
 
 function startOfLocalDay(date: Date): Date {
+  // Calculates the start of the clinic-local day containing the supplied instant.
   const local = localDateParts(date);
+  // Converts the supplied instant into clinic-local calendar components.
   return utcFromLocalDate(local.year, local.month, local.day, 0, 0);
+  // Builds a UTC Date representing local midnight for that clinic day.
 }
+// Ends the local-day-start helper.
 
 function addMinutes(date: Date, minutes: number): Date {
+  // Adds a duration to an absolute Date without changing timezone semantics.
   return new Date(date.getTime() + minutes * 60_000);
+  // Converts minutes to milliseconds and creates a new absolute timestamp.
 }
+// Ends the minute-addition helper.
 
 function clinicNow(): Date {
+  // Provides the current appointment clock, with an environment override for deterministic tests.
   const mockNow = process.env.CLINIC_MOCK_NOW;
+  // Reads an optional test-only fixed timestamp from the environment.
   return mockNow ? new Date(mockNow) : new Date();
+  // Uses the mock timestamp when configured, otherwise uses the real system time.
 }
+// Ends the clinic-clock helper.
 
 type SlotValidation =
+  // Defines the possible validation failure categories for an appointment slot.
   | { kind: "hours" }
+  // Indicates that the slot starts or ends outside PM hours.
   | { kind: "grid" }
+  // Indicates that the slot does not align with the 30-minute grid.
   | { kind: "past" };
+  // Indicates that the proposed slot is already in the past.
+// Ends the slot-validation union.
 
 // Validates that a scheduled datetime is a future PM slot on the 30-minute grid
 // whose duration fits before 17:00 local. Returns undefined when valid.
 function validatePmSlot(
+  // Validates all clinic scheduling rules for a proposed PM appointment.
   scheduled: Date,
+  // Supplies the proposed absolute appointment start time.
   durationMinutes: number,
+  // Supplies the selected appointment type's duration in minutes.
   now: Date,
+  // Supplies the time against which future-scheduling rules are evaluated.
 ): SlotValidation | undefined {
+  // Returns a specific validation category or undefined when the slot is valid.
   const local = localDateParts(scheduled);
+  // Converts the proposed time into clinic-local calendar components.
   const scheduledMinutes = local.hour * 60 + local.minute;
+  // Converts the proposed local hour and minute into minutes after midnight.
   if (scheduledMinutes < PM_START_MINUTES || scheduledMinutes >= PM_END_MINUTES) {
+    // Rejects a proposed start outside the 12:00-17:00 PM window.
     return { kind: "hours" };
+    // Returns the PM-hours validation category.
   }
   if (scheduledMinutes % SLOT_INTERVAL_MINUTES !== 0) {
+    // Rejects a proposed start that is not on a 30-minute grid boundary.
     return { kind: "grid" };
+    // Returns the grid-alignment validation category.
   }
   if (scheduled <= now) {
+    // Rejects a proposal that is not strictly in the future.
     return { kind: "past" };
+    // Returns the past-slot validation category.
   }
   if (scheduledMinutes + durationMinutes > PM_END_MINUTES) {
+    // Rejects a slot whose appointment duration would run past 17:00.
     return { kind: "hours" };
+    // Returns the PM-hours category because the appointment would extend outside clinic hours.
   }
   return undefined;
+  // Indicates that every PM slot validation rule passed.
 }
+// Ends the PM-slot validation helper.
 
 function checkinWindowEnd(scheduled: Date): Date {
+  // Calculates the final instant of the 15-minute check-in window.
   return addMinutes(scheduled, CHECKIN_WINDOW_MINUTES);
+  // Adds 15 minutes to the scheduled appointment start.
 }
+// Ends the check-in-window helper.
 
 async function loadAppointment(appointmentId: string): Promise<AppointmentWithRelations | null> {
+  // Loads one appointment together with the relations needed for authorization and responses.
   return prisma.appointment.findUnique({
+    // Uses the appointment UUID as the unique lookup key.
     where: { appointment_id: appointmentId },
+    // Requests Prisma to include the configured appointment relations.
     include: appointmentInclude,
+    // Applies the shared type and relation include shape.
   });
+  // Returns the complete appointment or null.
 }
+// Ends the appointment-loading helper.
 
 function isCheckinActorAllowed(
   request: AuthenticatedRequest,
   appointment: AppointmentWithRelations,
 ): boolean {
-  // A patient may only check in their own appointment; staff may check in any.
+  //A patient may only check in their own appointment; staff may check in any.
   if (request.auth!.actorType === "patient") {
+    //Tells typescript that the request will not be null
     return appointment.patient_id === request.auth!.patientId;
   }
   return true;
 }
+//This returns true for all roles aside from patients leaving a potential security risk
 
 // Statuses a check-in may still transition away from.
 const CHECKIN_ELIGIBLE_STATUSES = [AppointmentStatus.pending, AppointmentStatus.confirmed];
+// Defines the only statuses that may transition into checked-in or no-show outcomes.
 
 const TERMINAL_CHECKIN_STATUSES: AppointmentStatus[] = [
+  // Lists statuses from which check-in is permanently unavailable.
   AppointmentStatus.cancelled,
+  // A cancelled appointment cannot be checked in.
   AppointmentStatus.no_show,
+  // A recorded no-show cannot be checked in afterward.
   AppointmentStatus.completed,
+  // A completed appointment cannot enter the check-in state again.
 ];
+// Ends the terminal check-in status array.
 
 function isTerminalForCheckin(status: AppointmentStatus): boolean {
+  // Reports whether an appointment status prohibits any check-in transition.
   return TERMINAL_CHECKIN_STATUSES.includes(status);
+  // Checks membership in the terminal-status array.
 }
+// Ends the terminal check-in status helper.
 
 // The guarded update makes a concurrent second check-in a no-op rather than a
 // second transition. A zero count means another request already moved the row,
@@ -162,75 +285,126 @@ async function transitionCheckinStatus(
   appointmentId: string,
   target: AppointmentStatus,
 ): Promise<{ updated: boolean; appointment: AppointmentWithRelations | null }> {
+  // Atomically attempts a guarded status transition and reloads the row when blocked.
   const updated = await prisma.appointment.updateMany({
+    // Updates all matching rows, although the unique appointment ID should yield at most one.
     where: {
+      // Restricts the transition by appointment identity and eligible starting statuses.
       appointment_id: appointmentId,
+      // Targets only the requested appointment.
       status: { in: CHECKIN_ELIGIBLE_STATUSES },
+      // Prevents a second or invalid transition from an ineligible status.
     },
     data: { status: target },
+    // Writes the requested check-in or no-show target status.
   });
+  // Finishes the guarded database update.
   if (updated.count === 0) {
+    // Branches when another request or state change won the update race.
     return { updated: false, appointment: await loadAppointment(appointmentId) };
+    // Reports failure and returns the current persisted appointment for conflict messaging.
   }
   return { updated: true, appointment: await loadAppointment(appointmentId) };
+  // Reports success and reloads the appointment so the response reflects persisted data.
 }
+// Ends the check-in status transition helper.
 
 function actorId(request: AuthenticatedRequest): string {
+  // Returns the ID of the authenticated staff or patient responsible for an action.
   return request.auth!.staffId ?? request.auth!.patientId!;
+  // Prefers staff identity and falls back to patient identity.
 }
+// Ends the actor-ID helper.
 
 function overlaps(startA: Date, endA: Date, startB: Date, endB: Date): boolean {
+  // Determines whether two half-open time intervals share any instant.
   return startA < endB && endA > startB;
+  // Touching endpoints do not overlap, while positive interval intersection does.
 }
+// Ends the interval-overlap helper.
 
 async function lockDoctorDay(
   transaction: Prisma.TransactionClient,
   doctorId: string,
   date: Date,
 ): Promise<void> {
+  // Serializes conflict checks for one doctor on one clinic-local day.
   const local = localDateParts(date);
+  // Converts the target date into clinic-local components.
   const key = `${doctorId}:${local.year}-${String(local.month).padStart(2, "0")}-${String(local.day).padStart(2, "0")}`;
+  // Creates a stable doctor-and-day lock key.
   await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))`;
+  // Acquires a PostgreSQL transaction-scoped advisory lock for that doctor/day.
 }
+// Ends the doctor-day lock helper.
 
 type DbClient = Prisma.TransactionClient | typeof prisma;
+// Allows resolution helpers to use either a transaction client or the shared Prisma client.
 
 async function resolveAppointmentType(
   client: DbClient,
   appointmentTypeId?: string,
 ) {
+  // Resolves an active appointment type, preferring a client-selected ID or seeded default.
   if (appointmentTypeId) {
+    // Branches when the caller supplied a specific appointment type.
     return client.appointmentType.findFirst({
+      // Searches for an active row with the exact requested ID.
       where: { appointment_type_id: appointmentTypeId, is_active: true },
+      // Excludes inactive types and unrelated IDs.
     });
+    // Returns the requested active type or null.
   }
   const preferred = await client.appointmentType.findFirst({
+    // Looks for the clinic's seeded default appointment type.
     where: { appointment_type_id: DEFAULT_APPOINTMENT_TYPE_ID, is_active: true },
+    // Restricts fallback lookup to active types.
   });
   return preferred ?? client.appointmentType.findFirst({
+    // Falls back to the first active appointment type when the seeded default is unavailable.
     where: { is_active: true },
+    // Excludes inactive types.
     orderBy: { appointment_type: "asc" },
+    // Chooses a stable alphabetical fallback.
   });
+  // Returns the preferred, fallback, or null appointment type.
 }
+// Ends the appointment-type resolver.
 
 async function resolveDoctor(client: DbClient, doctorStaffId?: string) {
+  // Resolves an active doctor, optionally honoring a caller-selected doctor.
   const selection = { staff_id: true, full_name: true } as const;
+  // Limits doctor result fields to the identifier and display name.
   if (doctorStaffId) {
+    // Branches when the caller supplied a specific doctor.
     return client.staff.findFirst({
+      // Searches for an active staff row with the exact doctor ID.
       where: { staff_id: doctorStaffId, is_active: true },
+      // Excludes inactive and unrelated staff.
       select: selection,
+      // Returns only the selected doctor fields.
     });
+    // Returns the requested active doctor or null.
   }
   const preferred = await client.staff.findFirst({
+    // Looks for the clinic's seeded default doctor.
     where: { staff_id: DEFAULT_DOCTOR_STAFF_ID, is_active: true },
+    // Restricts fallback lookup to active staff.
     select: selection,
+    // Keeps the doctor response shape consistent.
   });
   return preferred ?? client.staff.findFirst({
+    // Falls back to the earliest active doctor when the seeded default is unavailable.
     where: { is_active: true },
+    // Excludes inactive staff.
     orderBy: { created_at: "asc" },
+    // Uses creation order as a deterministic fallback.
     select: selection,
+    // Returns only identifier and display name.
   });
+  // Returns the preferred, fallback, or null doctor.
 }
+// Ends the doctor resolver.
 
 type ConflictResult =
   | { kind: "occupied" }
@@ -247,91 +421,161 @@ async function assertNoConflict(
   durationMinutes: number,
   excludeAppointmentId?: string,
 ): Promise<ConflictResult> {
+  // Checks all appointment and time-block conflicts for the proposed slot inside the caller's transaction.
   const scheduledEnd = addMinutes(scheduled, durationMinutes);
+  // Calculates the proposed interval's exclusive end time.
   const dayStart = startOfLocalDay(scheduled);
+  // Gets the clinic-local day start for limiting database candidates.
   const dayEnd = addMinutes(dayStart, 24 * 60);
+  // Gets the start of the following local day as the exclusive upper boundary.
 
   const overlapCandidates = await client.appointment.findMany({
+    // Loads potentially conflicting appointments from the proposed doctor's same clinic day.
     where: {
+      // Defines candidate filters for active appointments.
       doctor_staff_id: doctorId,
+      // Matches only appointments assigned to the proposed doctor.
       scheduled_datetime: { gte: dayStart, lt: dayEnd },
+      // Limits candidates to the proposed local day.
       status: {
+        // Excludes terminal appointments that no longer occupy a slot.
         in: [
+          // Lists all statuses that remain slot occupants.
           AppointmentStatus.pending,
+          // Pending appointments still reserve their slot.
           AppointmentStatus.confirmed,
+          // Confirmed appointments reserve their slot.
           AppointmentStatus.checked_in,
+          // Checked-in appointments continue to occupy their slot.
         ],
+        // Ends the active-status list.
       },
+      // Ends the appointment status filter.
       ...(excludeAppointmentId
         ? { appointment_id: { not: excludeAppointmentId } }
         : {}),
+      // Excludes the current appointment only during rescheduling.
     },
     include: { appointment_type: true },
+    // Loads each candidate's duration through its appointment type.
   });
+  // Completes the candidate appointment query.
 
   const occupied = overlapCandidates.some((appointment) => {
+    // Tests every candidate interval against the proposed interval.
     const appointmentEnd = addMinutes(
+      // Calculates the candidate's exclusive end timestamp.
       appointment.scheduled_datetime,
+      // Starts from the candidate's scheduled time.
       appointment.appointment_type.default_duration_minutes,
+      // Adds the candidate's configured service duration.
     );
+    // Completes candidate-end calculation.
     return overlaps(scheduled, scheduledEnd, appointment.scheduled_datetime, appointmentEnd);
+    // Returns true if the proposed and candidate intervals overlap.
   });
+  // Completes the candidate-overlap calculation.
   if (occupied) return { kind: "occupied" };
+  // Reports an appointment conflict before checking time blocks.
 
   const block = await client.timeBlock.findFirst({
+    // Searches for an active time block that intersects the proposed slot.
     where: {
+      // Defines block conflict filters.
       doctor_staff_id: doctorId,
+      // Matches blocks belonging to the proposed doctor.
       deleted_at: null,
+      // Excludes released soft-deleted blocks.
       start_datetime: { lt: scheduledEnd },
+      // Finds blocks that begin before the proposed slot ends.
       end_datetime: { gt: scheduled },
+      // Finds blocks that end after the proposed slot begins.
     },
+    // Ends the time-block conflict filter.
   });
+  // Completes the time-block lookup.
   if (block) return { kind: "block" };
+  // Reports a conflict with a clinic time block.
 
   return { kind: "ok" };
+  // Reports that neither appointments nor time blocks occupy the slot.
 }
+// Ends the conflict-check helper.
 
 // PATCH /appointments/:id/reschedule body
 const rescheduleSchema = z.object({
+  // Validates the body for appointment rescheduling.
   scheduled_datetime: z.coerce.date(),
+  // Coerces the proposed new date/time into a JavaScript Date.
   reason: z.string().trim().min(1).max(500).optional(),
+  // Accepts an optional trimmed reason with a maximum of 500 characters.
 });
+// Ends the reschedule request schema.
 
 // PATCH /appointments/:id/cancel body
 const cancelSchema = z.object({
+  // Validates the body for appointment cancellation.
   cancellation_reason_id: z.string().uuid(),
+  // Requires a valid UUID identifying an active non-system cancellation reason.
 });
+// Ends the cancellation request schema.
 
 export function createAppointmentsRouter(): Router {
+  // Creates the Express router containing all appointment workflows.
   const router = Router();
+  // Instantiates an isolated router to mount beneath /api/appointments.
 
   router.get("/availability", requireAuth(), async (request: AuthenticatedRequest, response) => {
+    // Returns all currently available PM slots for a date, doctor, and appointment type.
     const date = typeof request.query.date === "string" ? request.query.date : undefined;
+    // Reads the optional date query parameter and keeps only string values.
     const doctorId = typeof request.query.doctor_staff_id === "string"
+      // Reads the optional doctor filter and keeps only string values.
       ? request.query.doctor_staff_id
+      // Uses the supplied doctor UUID when present.
       : undefined;
+      // Uses no doctor filter when the parameter is absent or not a string.
     const appointmentTypeId = typeof request.query.appointment_type_id === "string"
+      // Reads the optional appointment-type filter and keeps only string values.
       ? request.query.appointment_type_id
+      // Uses the supplied appointment-type UUID when present.
       : undefined;
+      // Uses no type filter when the parameter is absent or not a string.
     if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      // Requires a date in strict YYYY-MM-DD format.
       response.status(400).json({ error: "date is required" });
+      // Returns HTTP 400 for a missing or malformed date.
       return;
+      // Stops availability processing.
     }
     if ((doctorId && !z.string().uuid().safeParse(doctorId).success) ||
+      // Checks the optional doctor UUID if the parameter was supplied.
         (appointmentTypeId && !z.string().uuid().safeParse(appointmentTypeId).success)) {
+      // Checks the optional appointment-type UUID if the parameter was supplied.
       response.status(400).json({ error: "Invalid doctor or appointment type" });
+      // Returns HTTP 400 when either optional UUID is malformed.
       return;
+      // Stops availability processing.
     }
 
     try {
+      // Runs all availability lookups inside a controlled error handler.
       const [year, month, day] = date.split("-").map(Number);
+      // Parses the validated date components into numbers.
       const [appointmentType, doctor] = await Promise.all([
+        // Resolves the appointment type and doctor concurrently.
         resolveAppointmentType(prisma, appointmentTypeId),
+        // Uses the requested type or the server's default/fallback type.
         resolveDoctor(prisma, doctorId),
+        // Uses the requested doctor or the server's default/fallback doctor.
       ]);
+      // Finishes both resolution queries.
       if (!appointmentType) {
+        // Branches when no active appointment type can be resolved.
         response.status(404).json({ error: "Appointment type not found" });
+        // Returns HTTP 404 for a missing appointment type.
         return;
+        // Stops availability processing.
       }
       if (!doctor) {
         response.status(404).json({ error: "Clinic doctor resource is not configured" });
@@ -396,6 +640,7 @@ export function createAppointmentsRouter(): Router {
   });
 
   router.get("/", requireAuth(), async (request: AuthenticatedRequest, response) => {
+    // Lists appointments owned by a patient or filtered/searchable appointments for clinic staff.
     const date = typeof request.query.date === "string" ? request.query.date : undefined;
     const doctorId = typeof request.query.doctor_staff_id === "string"
       ? request.query.doctor_staff_id
@@ -437,52 +682,89 @@ export function createAppointmentsRouter(): Router {
   });
 
   router.post("/", requireAuth(), async (request: AuthenticatedRequest, response) => {
+    // Creates a confirmed appointment after validating ownership, PM hours, duration, and conflicts.
     const input = parse(bookingSchema, request.body, response);
+    // Parses and validates the booking body before any database operations.
     if (!input) return;
+    // Stops booking when validation fails.
 
     let patientId = request.auth!.patientId;
+    // Starts with the authenticated patient ID when the actor is a patient.
     if (request.auth!.actorType === "staff") {
+      // Staff-assisted bookings require the target patient to be supplied explicitly.
       patientId = input.patient_id;
+      // Uses the staff-provided patient UUID as the booking owner.
       if (!patientId) {
+        // Rejects staff booking when no target patient is identified.
         response.status(400).json({ error: "patient_id is required for staff bookings" });
+        // Returns HTTP 400 for missing patient ownership.
         return;
+        // Stops staff booking processing.
       }
     } else if (input.patient_id && input.patient_id !== patientId) {
+      // Prevents a patient actor from supplying another patient's ID.
       response.status(403).json({ error: "Cannot book for another patient" });
+      // Returns HTTP 403 for cross-patient booking.
       return;
+      // Stops patient booking processing.
     }
     if (!patientId) {
+      // Rejects authenticated actors that cannot resolve to a patient account.
       response.status(403).json({ error: "Patient actor required" });
+      // Returns HTTP 403 because only a patient or authorized staff booking can proceed.
       return;
+      // Stops the route after ownership validation.
     }
 
     const scheduledLocal = localDateParts(input.scheduled_datetime);
+    // Converts the proposed time into clinic-local components for policy checks.
     const scheduledMinutes = scheduledLocal.hour * 60 + scheduledLocal.minute;
+    // Calculates clinic-local minutes after midnight.
     if (scheduledMinutes < PM_START_MINUTES || scheduledMinutes >= PM_END_MINUTES) {
+      // Rejects starts outside the 12:00-17:00 clinic operating window.
       response.status(409).json({ error: "Scheduled time must be within PM hours" });
+      // Returns HTTP 409 for an operating-hours conflict.
       return;
+      // Stops the booking route.
     }
     if (scheduledMinutes % SLOT_INTERVAL_MINUTES !== 0) {
+      // Rejects times that do not begin on the 30-minute grid.
       response.status(400).json({ error: "Scheduled time must use the 30-minute slot grid" });
+      // Returns HTTP 400 for a grid-format violation.
       return;
+      // Stops booking processing.
     }
     if (input.scheduled_datetime <= clinicNow()) {
+      // Rejects appointments that are now or in the past.
       response.status(400).json({ error: "Scheduled time must be in the future" });
+      // Returns HTTP 400 for a past scheduling request.
       return;
+      // Stops booking processing.
     }
 
     try {
+      // Runs resolution, locking, validation, and creation in one controlled database workflow.
       const result = await prisma.$transaction(async (transaction) => {
+        // Executes all booking checks and writes on one transaction connection.
         const [appointmentType, doctor] = await Promise.all([
+          // Resolves the service and doctor concurrently within the transaction.
           resolveAppointmentType(transaction, input.appointment_type_id),
+          // Loads the requested or fallback active appointment type.
           resolveDoctor(transaction, input.doctor_staff_id),
+          // Loads the requested or fallback active doctor.
         ]);
+        // Completes concurrent resolution of booking resources.
         if (!doctor) return { kind: "doctor" as const };
+        // Returns a typed doctor-not-found result.
         if (!appointmentType) return { kind: "type" as const };
+        // Returns a typed appointment-type-not-found result.
 
         await lockDoctorDay(transaction, doctor.staff_id, input.scheduled_datetime);
+        // Serializes all writes for this doctor and local clinic day.
         const patient = await transaction.patient.findUnique({ where: { patient_id: patientId } });
+        // Loads the target patient to verify account existence and suspension state.
         if (!patient || patient.account_status === "suspended") return { kind: "patient" as const };
+        // Rejects missing or suspended patients before creating an appointment.
 
         const slotValidation = validatePmSlot(
           input.scheduled_datetime,
@@ -560,17 +842,27 @@ export function createAppointmentsRouter(): Router {
   });
 
   router.post("/:id/checkin", requireAuth(), async (request: AuthenticatedRequest, response) => {
+    // Checks in an appointment when the actor owns it or is staff and the time window is valid.
     const appointmentId = typeof request.params.id === "string" ? request.params.id : "";
+    // Reads the appointment UUID from the route or uses an empty string for validation.
     if (!z.string().uuid().safeParse(appointmentId).success) {
+      // Rejects malformed appointment IDs before database lookup.
       response.status(400).json({ error: "Invalid appointment id" });
+      // Returns HTTP 400 for an invalid route parameter.
       return;
+      // Stops check-in processing.
     }
 
     try {
+      // Contains appointment lookup, ownership, status, timing, and audit operations.
       const appointment = await loadAppointment(appointmentId);
+      // Loads the appointment and its relations for authorization and status checks.
       if (!appointment) {
+        // Branches when no appointment exists for the supplied ID.
         response.status(404).json({ error: "Appointment not found" });
+        // Returns HTTP 404 for unknown appointments.
         return;
+        // Stops check-in processing.
       }
       if (!isCheckinActorAllowed(request, appointment)) {
         response.status(403).json({ error: "Cannot check in for another appointment" });
@@ -642,6 +934,7 @@ export function createAppointmentsRouter(): Router {
   });
 
   router.get("/policy-limits", requireAuth(), async (request: AuthenticatedRequest, response) => {
+    // Reports the rolling reschedule budget and remaining allowance for the current actor or selected patient.
     let patientId: string;
     if (request.auth!.actorType === "patient") {
       patientId = request.auth!.patientId!;
@@ -679,16 +972,25 @@ export function createAppointmentsRouter(): Router {
   });
 
   router.patch("/:id/reschedule", requireAuth(), async (request: AuthenticatedRequest, response) => {
+    // Moves an eligible appointment to a new PM slot while enforcing the reschedule limit and conflicts.
     const appointmentId = typeof request.params.id === "string" ? request.params.id : "";
+    // Reads the route appointment ID or uses an empty string for validation.
     if (!z.string().uuid().safeParse(appointmentId).success) {
+      // Rejects malformed UUID values before any database operation.
       response.status(400).json({ error: "Invalid appointment id" });
+      // Returns HTTP 400 for invalid route syntax.
       return;
+      // Stops rescheduling processing.
     }
     const input = parse(rescheduleSchema, request.body, response);
+    // Validates the proposed datetime and optional reschedule reason.
     if (!input) return;
+    // Stops when the reschedule body is invalid.
 
     try {
+      // Contains ownership, eligibility, policy, conflict, and update operations.
       const appointment = await loadAppointment(appointmentId);
+      // Loads the current appointment and relations for policy decisions.
       if (!appointment) {
         response.status(404).json({ error: "Appointment not found" });
         return;
@@ -838,16 +1140,25 @@ export function createAppointmentsRouter(): Router {
   });
 
   router.patch("/:id/cancel", requireAuth(), async (request: AuthenticatedRequest, response) => {
+    // Cancels an eligible appointment and records who/why/which cancellation path was used.
     const appointmentId = typeof request.params.id === "string" ? request.params.id : "";
+    // Reads the route ID or substitutes an empty string for UUID validation.
     if (!z.string().uuid().safeParse(appointmentId).success) {
+      // Rejects malformed appointment IDs.
       response.status(400).json({ error: "Invalid appointment id" });
+      // Returns HTTP 400 for invalid route syntax.
       return;
+      // Stops cancellation processing.
     }
     const input = parse(cancelSchema, request.body, response);
+    // Validates the required cancellation reason UUID.
     if (!input) return;
+    // Stops if the cancellation body is invalid.
 
     try {
+      // Contains ownership checks, reason lookup, status update, audit, and response handling.
       const appointment = await loadAppointment(appointmentId);
+      // Loads the appointment and its related records before cancellation.
       if (!appointment) {
         response.status(404).json({ error: "Appointment not found" });
         return;

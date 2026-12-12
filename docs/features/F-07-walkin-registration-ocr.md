@@ -8,7 +8,7 @@ parent: docs/SPEC.md
 related: [api/walkin-queue.md, data-model/queue.md, features/F-08-queue-live-view.md]
 rules: [BR-01, BR-04]
 depends_on: [F-03, F-04]
-last_verified: 2026-09-15
+last_verified: 2026-12-12
 ---
 
 # F-07 — Walk-in Registration (OCR + Manual)
@@ -78,9 +78,10 @@ Resolved for implementation: `OQ-04`, `OQ-16`, `OQ-20`, `D-05`, `OQ-23`.
 
 ## Implementation status
 
-Manual and OCR registration routes are implemented against Tesseract.js and Prisma. Registration
-creates guest/returning Patient, Appointment, and QueueTicket atomically in the AM mode. Database
-integration validation is pending while the configured Neon endpoint is unreachable.
+Manual and OCR registration routes are implemented against Tesseract.js and Prisma. The manual guest
+path and PM-mode refusal passed database-backed integration tests against a disposable local
+PostgreSQL database with all migrations applied. OCR, returning-patient reuse, atomicity-failure, and
+queue-number uniqueness validation remain pending, so overall delivery stays `built`.
 
 ## Commit scope
 

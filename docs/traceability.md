@@ -196,13 +196,13 @@ whether it is done. `Status` follows the same vocabulary.
 | ID | API / artifact | Test | Status |
 |---|---|---|---|
 | `FR-WALKIN-01` | `POST /walkin/ocr` | Tesseract integration + manual fallback | built |
-| `FR-WALKIN-02` | `POST /walkin/register` | manual path | built |
+| `FR-WALKIN-02` | `POST /walkin/register` | `walkin.integration.test.ts` (manual guest path) | tested |
 | `FR-WALKIN-03` | `last_known_id_*` | returning-patient integration | built |
 | `FR-WALKIN-04` | appointment + ticket | atomicity (failpoint) | built |
 | `FR-WALKIN-05` | `queue_number` | uniqueness integration | built |
-| `FR-WALKIN-06` | guest registration | integration (guest `Patient` decision) | built |
+| `FR-WALKIN-06` | guest registration | `walkin.integration.test.ts` (guest without an account) | tested |
 | `FR-WALKIN-07` | `checkin_method` | enum mapping unit | built |
-| `FR-WALKIN-08` | mode gate | AM-only negative | built |
+| `FR-WALKIN-08` | mode gate | `walkin.integration.test.ts` (PM boundary refused) | tested |
 | `FR-WALKIN-09` | cap interaction | cap boundary (per `OQ-15`) | open ⚠ |
 | `FR-WALKIN-10` | → `F-09` | Master View visibility | specified |
 

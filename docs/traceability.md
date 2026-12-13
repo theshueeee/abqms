@@ -160,7 +160,7 @@ whether it is done. `Status` follows the same vocabulary.
 | `FR-BOOK-04` | `POST /appointments` | PM window/future-slot validation | tested |
 | `FR-BOOK-05` | `POST /appointments` | time-block exclusion | tested |
 | `FR-BOOK-06` | → `F-14` | email job ≤1 | specified |
-| `FR-BOOK-07` | `GET /appointments` | ownership integration + dashboard upcoming Cypress | tested |
+| `FR-BOOK-07` | `GET /appointments` | ownership integration + dashboard upcoming and patient-role-guard Cypress | tested |
 | `FR-BOOK-08` | `POST /appointments` | suspended negative | tested |
 | `FR-BOOK-09` | `GET /appointments/availability` | slot generation + defaults integration + F-04 Cypress | tested |
 | `FR-BOOK-10` | `GET /appointments/availability`, `POST /appointments` | `scheduled_datetime`-only integration + defaults Cypress | tested |

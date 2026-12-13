@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ReactNode, useEffect, useState } from "react";
-import { ApiError, apiRequest } from "@/lib/api";
+import { ReactNode } from "react";
 
 const navItems = [
   { label: "Home", href: "/patient/dashboard", icon: "home" },
@@ -32,30 +31,6 @@ export function PatientShell({
   children: ReactNode;
   active: "home" | "book";
 }) {
-  const [authReady, setAuthReady] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    apiRequest<{ appointments: unknown[] }>("/appointments", { method: "GET" })
-      .then(() => {
-        if (!cancelled) setAuthReady(true);
-      })
-      .catch((error) => {
-        if (!cancelled && error instanceof ApiError && error.status === 401) {
-          window.location.assign("/login");
-        }
-      });
-    return () => { cancelled = true; };
-  }, []);
-
-  if (!authReady) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f7f8f6]">
-        <p role="status" className="text-sm font-semibold text-slate-600">Checking session...</p>
-      </main>
-    );
-  }
-
   return (
     <main className="min-h-screen bg-[#f7f8f6] lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
       <aside className="hidden border-r border-slate-200 bg-white px-6 py-8 lg:block">

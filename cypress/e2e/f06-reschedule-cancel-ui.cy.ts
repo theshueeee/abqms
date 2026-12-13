@@ -41,6 +41,10 @@ function interceptAvailability(slotHour = "04:30") {
 
 describe("F-06 reschedule and cancellation", () => {
   beforeEach(() => {
+    cy.intercept("GET", "/api/auth/me", {
+      statusCode: 200,
+      body: { user: { id: "patient-id", role: "patient" } },
+    }).as("patientSession");
     cy.intercept("GET", "/api/appointments", {
       statusCode: 200,
       body: { appointments: upcomingAppointments },

@@ -57,14 +57,18 @@ function interceptAvailability(slotHour = "04:30") {
 
 describe("F-04 patient booking", () => {
   beforeEach(() => {
+    cy.intercept("GET", "/api/auth/me", {
+      statusCode: 200,
+      body: { user: { id: "patient-id", role: "patient" } },
+    }).as("patientSession");
     cy.intercept("GET", "/api/appointments", {
       statusCode: 200,
       body: { appointments: [] },
     }).as("appointmentsGuard");
   });
 
-  it("redirects unauthenticated dashboard and booking routes", () => {
-    cy.intercept("GET", "/api/appointments", {
+  it("redirects unauthenticated and staff sessions away from patient routes", () => {
+    cy.intercept("GET", "/api/auth/me", {
       statusCode: 401,
       body: { error: "Authentication required" },
     }).as("unauthenticated");
@@ -73,6 +77,19 @@ describe("F-04 patient booking", () => {
 
     cy.visit("http://localhost:3000/patient/book");
     cy.location("pathname").should("eq", "/login");
+
+    cy.intercept("GET", "/api/auth/me", {
+      statusCode: 200,
+      body: { user: { id: "staff-id", role: "dental_assistant" } },
+    }).as("staffSession");
+    cy.intercept("GET", "/api/appointments", {}).as("patientAppointments");
+    cy.intercept("GET", "/api/accounts/flagged", { statusCode: 200, body: { flagged: [] } });
+    cy.intercept("GET", "/api/accounts/suspended", { statusCode: 200, body: { suspended: [] } });
+
+    cy.visit("http://localhost:3000/patient/dashboard");
+    cy.location("pathname").should("eq", "/staff/compliance");
+    cy.contains("h2", "Upcoming Appointments").should("not.exist");
+    cy.get("@patientAppointments.all").should("have.length", 0);
   });
 
   it("navigates from the patient dashboard to booking", () => {
@@ -119,7 +136,7 @@ describe("F-04 patient booking", () => {
     }).as("booking");
 
     cy.visit("http://localhost:3000/patient/book");
-    cy.wait(["@appointmentsGuard", "@availability"]);
+    cy.wait(["@patientSession", "@availability"]);
 
     cy.get("#appointment-type").should("not.exist");
     cy.get("#doctor").should("not.exist");

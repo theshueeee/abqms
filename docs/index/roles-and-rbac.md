@@ -51,6 +51,7 @@ this file instead of restating permissions. Enforcement is `BR-07` / `NFR-RBAC-0
 ## Enforcement notes
 
 - Role is resolved **server-side** at login; the client never asserts its own role.
+- Patient portal routes verify the current actor through `GET /auth/me` before rendering patient content; staff sessions are redirected to the staff portal.
 - Staff accounts are deactivatable via `Staff.is_active`; an inactive staff member must fail
   authentication even with correct credentials (`F-03`).
 - Read-only reference data (appointment types, doctors, cancellation reasons) must be readable by

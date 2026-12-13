@@ -13,12 +13,14 @@ const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "/api";
 export async function apiRequest<T>(path: string, init: RequestInit): Promise<T> {
   let response: Response;
   try {
+    const headers = new Headers(init.headers);
+    if (!(typeof FormData !== "undefined" && init.body instanceof FormData) && !headers.has("Content-Type")) {
+      headers.set("Content-Type", "application/json");
+    }
+
     response = await fetch(`${apiBaseUrl}${path}`, {
       ...init,
-      headers: {
-        "Content-Type": "application/json",
-        ...init.headers,
-      },
+      headers,
       credentials: "include",
     });
   } catch {

@@ -25,7 +25,7 @@ const upload = multer({
   },
 });
 
-const registerSchema = z.object({
+const registerBaseSchema = z.object({
   doctor_staff_id: z.string().uuid(),
   appointment_type_id: z.string().uuid().optional(),
   patient_id: z.string().uuid().optional(),
@@ -37,6 +37,80 @@ const registerSchema = z.object({
   checkin_method: z.enum(["ocr", "manual"]).default("manual"),
   is_checkin_verified: z.boolean().default(false),
 });
+
+const optionalText = (maxLength: number) =>
+  z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.string().trim().max(maxLength).optional(),
+  );
+
+const optionalEmail = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z.string().trim().email().max(254).optional(),
+);
+
+const optionalDate = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z.coerce.date().optional(),
+);
+
+const optionalYear = z.preprocess(
+  (value) => (value === "" ? undefined : value),
+  z.coerce.number().int().min(1900).max(2200).optional(),
+);
+
+const expandedRegisterSchema = registerBaseSchema.extend({
+  full_name: z.string().trim().min(2).max(120),
+  date_of_birth: z.coerce.date(),
+  registration_no: optionalText(64),
+  registration_date: optionalDate,
+  auto_rn: z.boolean().default(false),
+  use_parent_id_number: z.boolean().default(false),
+  is_external_patient: z.boolean().default(false),
+  email: optionalEmail,
+  title: optionalText(40),
+  gender: z.string().trim().min(1).max(40),
+  race: optionalText(80),
+  nationality: optionalText(80),
+  marital_status: optionalText(40),
+  religion: optionalText(80),
+  educational_level: optionalText(80),
+  occupation_status: optionalText(80),
+  occupation: optionalText(120),
+  referred_by: optionalText(120),
+  oku_no: optionalText(64),
+  pensioner_no: optionalText(64),
+  home_address: z.string().trim().min(1).max(500),
+  home_postcode: optionalText(20),
+  home_city: optionalText(100),
+  home_state: z.string().trim().min(1).max(100),
+  office_address: optionalText(500),
+  office_postcode: optionalText(20),
+  office_city: optionalText(100),
+  office_state: optionalText(100),
+  home_office_phone: z.string().trim().min(6).max(30),
+  mobile_phone: z.string().trim().min(6).max(30),
+  next_of_kin_name: z.string().trim().min(2).max(120),
+  next_of_kin_relationship: optionalText(80),
+  next_of_kin_contact: z.string().trim().min(6).max(30),
+  next_of_kin_email: optionalEmail,
+  next_of_kin_address: optionalText(500),
+  matric_no: optionalText(64),
+  matric_year: optionalYear,
+  faculty: optionalText(120),
+}).superRefine((input, context) => {
+  if (!input.auto_rn && !input.registration_no) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["registration_no"],
+      message: "Registration No is required when Auto RN is not selected",
+    });
+  }
+});
+
+const registerSchema = z.union([expandedRegisterSchema, registerBaseSchema.strict()]);
+type RegisterInput = z.infer<typeof registerSchema>;
+type ExpandedRegisterInput = z.infer<typeof expandedRegisterSchema>;
 
 function localDateParts(date: Date): { year: number; month: number; day: number; hour: number } {
   const parts = new Intl.DateTimeFormat("en-GB", {
@@ -61,9 +135,34 @@ function clinicNow(): Date {
   return mockNow ? new Date(mockNow) : new Date();
 }
 
+function clinicCalendarDate(date: Date): Date {
+  const local = localDateParts(date);
+  return new Date(Date.UTC(local.year, local.month - 1, local.day));
+}
+
+function createRegistrationNumber(date: Date): string {
+  const local = localDateParts(date);
+  const datePart = `${local.year}${String(local.month).padStart(2, "0")}${String(local.day).padStart(2, "0")}`;
+  return `RN-${datePart}-${randomBytes(4).toString("hex").toUpperCase()}`;
+}
+
+function isExpandedRegistration(input: RegisterInput): input is ExpandedRegisterInput {
+  return "home_address" in input;
+}
+
+function calculateAge(dateOfBirth: Date, now: Date): number {
+  const today = localDateParts(now);
+  const birthYear = dateOfBirth.getUTCFullYear();
+  const birthMonth = dateOfBirth.getUTCMonth() + 1;
+  const birthDay = dateOfBirth.getUTCDate();
+  return today.year - birthYear - (
+    today.month < birthMonth || (today.month === birthMonth && today.day < birthDay) ? 1 : 0
+  );
+}
+
 async function findOrCreateGuestPatient(
   transaction: Prisma.TransactionClient,
-  input: z.infer<typeof registerSchema>,
+  input: RegisterInput,
   now: Date,
 ) {
   if (input.patient_id) {
@@ -73,18 +172,24 @@ async function findOrCreateGuestPatient(
   }
 
   const returning = await transaction.patient.findFirst({
-    where: { last_known_id_type: input.id_type, last_known_id_number: input.id_number },
+    where: {
+      last_known_id_type: input.id_type,
+      last_known_id_number: input.id_number,
+      use_parent_id_number: isExpandedRegistration(input) && input.use_parent_id_number,
+    },
   });
   if (returning) return returning;
 
-  if (!input.full_name || !input.phone_number) return null;
+  const expanded = isExpandedRegistration(input);
+  const phoneNumber = expanded ? input.mobile_phone : input.phone_number;
+  if (!input.full_name || !phoneNumber) return null;
   const id = randomBytes(16).toString("hex");
   const passwordHash = await hashPassword(randomBytes(32).toString("hex"));
   return transaction.patient.create({
     data: {
       full_name: input.full_name,
-      email: `walkin-${id}@guest.local`,
-      phone_number: input.phone_number,
+      email: (expanded && input.email) || `walkin-${id}@guest.local`,
+      phone_number: phoneNumber,
       password_hash: passwordHash,
       date_of_birth: input.date_of_birth ?? new Date("1970-01-01T00:00:00.000Z"),
       last_known_id_type: input.id_type,
@@ -139,6 +244,7 @@ export function createWalkinRouter(): Router {
     }
 
     const input = result.data;
+    const expanded = isExpandedRegistration(input);
     const now = clinicNow();
     const local = localDateParts(now);
     if (local.hour >= 12) {
@@ -176,6 +282,83 @@ export function createWalkinRouter(): Router {
           throw new Error("GUEST_PATIENT_FIELDS_REQUIRED");
         }
 
+        let registeredPatient = patient;
+        if (expanded) {
+          const registrationNumber = input.auto_rn
+            ? patient.registration_no ?? createRegistrationNumber(now)
+            : input.registration_no!;
+          registeredPatient = await transaction.patient.update({
+            where: { patient_id: patient.patient_id },
+            data: {
+              full_name: input.full_name,
+              ...(input.email ? { email: input.email } : {}),
+              phone_number: input.mobile_phone,
+              date_of_birth: input.date_of_birth,
+              registration_no: registrationNumber,
+              registration_date: input.registration_date
+                ?? patient.registration_date
+                ?? clinicCalendarDate(now),
+              auto_rn: input.auto_rn,
+              use_parent_id_number: input.use_parent_id_number,
+              is_external_patient: input.is_external_patient,
+              title: input.title,
+              gender: input.gender,
+              race: input.race,
+              nationality: input.nationality,
+              marital_status: input.marital_status,
+              religion: input.religion,
+              educational_level: input.educational_level,
+              occupation_status: input.occupation_status,
+              occupation: input.occupation,
+              referred_by: input.referred_by,
+              oku_no: input.oku_no,
+              pensioner_no: input.pensioner_no,
+              home_address: input.home_address,
+              home_postcode: input.home_postcode,
+              home_city: input.home_city,
+              home_state: input.home_state,
+              office_address: input.office_address,
+              office_postcode: input.office_postcode,
+              office_city: input.office_city,
+              office_state: input.office_state,
+              home_office_phone: input.home_office_phone,
+              mobile_phone: input.mobile_phone,
+              matric_no: input.matric_no,
+              matric_year: input.matric_year,
+              faculty: input.faculty,
+              last_known_id_type: input.id_type,
+              last_known_id_number: input.id_number,
+              updated_at: now,
+            },
+          });
+          await transaction.patientNextOfKin.upsert({
+            where: { patient_id: patient.patient_id },
+            create: {
+              patient_id: patient.patient_id,
+              name: input.next_of_kin_name,
+              relationship: input.next_of_kin_relationship,
+              contact: input.next_of_kin_contact,
+              email: input.next_of_kin_email,
+              address: input.next_of_kin_address,
+            },
+            update: {
+              name: input.next_of_kin_name,
+              relationship: input.next_of_kin_relationship,
+              contact: input.next_of_kin_contact,
+              email: input.next_of_kin_email,
+              address: input.next_of_kin_address,
+            },
+          });
+        } else {
+          registeredPatient = await transaction.patient.update({
+            where: { patient_id: patient.patient_id },
+            data: {
+              last_known_id_type: input.id_type,
+              last_known_id_number: input.id_number,
+            },
+          });
+        }
+
         const existingTicketCount = await transaction.queueTicket.count({
           where: { doctor_staff_id: input.doctor_staff_id, queue_date: queueDate },
         });
@@ -184,7 +367,7 @@ export function createWalkinRouter(): Router {
 
         const appointment = await transaction.appointment.create({
           data: {
-            patient_id: patient.patient_id,
+            patient_id: registeredPatient.patient_id,
             appointment_type_id: appointmentType.appointment_type_id,
             doctor_staff_id: input.doctor_staff_id,
             scheduled_datetime: now,
@@ -196,7 +379,7 @@ export function createWalkinRouter(): Router {
         const ticket = await transaction.queueTicket.create({
           data: {
             appointment_id: appointment.appointment_id,
-            patient_id: patient.patient_id,
+            patient_id: registeredPatient.patient_id,
             doctor_staff_id: input.doctor_staff_id,
             queue_date: queueDate,
             queue_number: queueNumber,
@@ -211,15 +394,7 @@ export function createWalkinRouter(): Router {
           },
         });
 
-        await transaction.patient.update({
-          where: { patient_id: patient.patient_id },
-          data: {
-            last_known_id_type: input.id_type,
-            last_known_id_number: input.id_number,
-          },
-        });
-
-        return { appointment, ticket, patient };
+        return { appointment, ticket, patient: registeredPatient };
       });
 
       await recordAudit(
@@ -231,16 +406,34 @@ export function createWalkinRouter(): Router {
           ticket_id: registration.ticket.ticket_id,
           queue_number: registration.ticket.queue_number,
           checkin_method: input.checkin_method,
+          patient_id: registration.patient.patient_id,
+          registration_no: registration.patient.registration_no,
         },
       );
       response.status(201).json({
         appointment: registration.appointment,
         queue_ticket: registration.ticket,
+        patient: {
+          patient_id: registration.patient.patient_id,
+          registration_no: registration.patient.registration_no,
+          age: calculateAge(registration.patient.date_of_birth, now),
+        },
       });
     } catch (error) {
       if (error instanceof Error && error.message === "GUEST_PATIENT_FIELDS_REQUIRED") {
         response.status(400).json({ error: "full_name and phone_number are required for a guest walk-in" });
         return;
+      }
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        const target = String(error.meta?.target ?? "");
+        if (target.includes("registration_no")) {
+          response.status(409).json({ error: "Registration No already exists" });
+          return;
+        }
+        if (target.includes("email")) {
+          response.status(409).json({ error: "E-mail already belongs to a patient" });
+          return;
+        }
       }
       console.error("Walk-in registration failed", error);
       response.status(500).json({ error: "Unable to register walk-in" });

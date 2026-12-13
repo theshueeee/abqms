@@ -29,6 +29,12 @@ Owns AM walk-in registration (OCR + manual) and the live queue surface.
 - `FR-WALKIN-04` Registration creates the `Appointment` (`booking_channel = walk_in`) and its 1:1
   `QueueTicket` in one atomic operation.
 - `FR-WALKIN-05` A `queue_number` is issued and visible to the patient immediately.
+- `FR-WALKIN-11` The registration request persists patient demographics, contact/address details,
+  next-of-kin details, and optional UM student details with the Patient record.
+- `FR-WALKIN-12` `auto_rn = true` generates a unique `RN-YYYYMMDD-XXXXXXXX` registration number;
+  otherwise a unique `registration_no` is required.
+- `FR-WALKIN-13` When `use_parent_id_number` is true, the submitted identity is matched as a
+  parent's ID and the flag is retained on the Patient record.
 - `FR-QUEUE-01` `/queue/live/:doctor_staff_id` exposes position and distance-to-turn for the
   requesting patient's own ticket plus aggregate queue info only.
 - `FR-MASTER-01` `/queue/master-view` groups tickets as waiting / in-progress / completed.
@@ -36,6 +42,26 @@ Owns AM walk-in registration (OCR + manual) and the live queue surface.
   with UI + DB synced.
 - `FR-OVR-01` `/queue/emergency-override` requires a non-empty `reason` (`BR-05`) and moves the
   patient to the front.
+
+## Walk-in registration request
+
+`POST /walkin/register` retains the existing identity/OCR fields and supports an expanded patient
+profile. The expanded request requires `full_name`, `date_of_birth`, `gender`, `home_address`,
+`home_state`, `home_office_phone`, `mobile_phone`, `next_of_kin_name`, and
+`next_of_kin_contact`. Both phone numbers are required. `registration_no` is required unless
+`auto_rn` is true, in which case the server generates it. `registration_date` defaults to the
+current clinic-local date.
+
+Optional profile fields include `email`, `title`, `race`, `nationality`, `marital_status`,
+`religion`, `educational_level`, `occupation_status`, `occupation`, `referred_by`, `oku_no`,
+`pensioner_no`, the remaining home/office address fields, next-of-kin relationship/email/address,
+and `matric_no`, `matric_year`, and `faculty`. Age is derived from date of birth and is returned in
+the response; it is not stored separately. Patient Category and photo upload are not part of this
+contract.
+
+Legacy requests using the original registration fields remain supported. On success, the response
+includes the existing `appointment` and `queue_ticket` plus a `patient` object with
+`patient_id`, `registration_no`, and derived `age`.
 
 ## Gaps affecting this domain
 

@@ -75,6 +75,8 @@ Check-in and late handling (`F-05`), reschedule/cancel (`F-06`), walk-ins (`F-07
 10. **Given** a patient has a future `pending`/`confirmed`/`checked_in` appointment, **when** the
     dashboard loads, **then** the appointment appears under `Upcoming Appointments` with service,
     status, date, start time, and doctor; past and cancelled rows are absent (`FR-BOOK-07`).
+11. **Given** a staff member opens a patient portal route, **when** the role is checked, **then**
+    they are redirected to the staff portal before patient content or requests are rendered.
 
 ## Test plan
 
@@ -87,7 +89,7 @@ Check-in and late handling (`F-05`), reschedule/cancel (`F-06`), walk-ins (`F-07
 | Integration | `scheduled_datetime`-only booking outside current PM hours | `patient-booker` |
 | Integration | double-book rejected; ownership enforced on list | `patient-booker`, `patient-other` |
 | Negative | suspended patient booking refused | `patient-suspended` |
-| Cypress | patient dashboard navigation, upcoming appointments, auth guard, default service/doctor, availability, booking success, and conflict | `F-04` UI |
+| Cypress | patient dashboard navigation, upcoming appointments, patient-only role guard, default service/doctor, availability, booking success, and conflict | `F-04` UI |
 
 ## Open questions
 

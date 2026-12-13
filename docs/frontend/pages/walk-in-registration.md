@@ -51,8 +51,9 @@
 - `POST /api/walkin/ocr` (multipart field `image`)
 - `POST /api/walkin/register`
 - Use the existing cookie-based API client; do not import API or Prisma code into the web app.
-- The current form still submits the legacy registration payload. Updating the form to collect the
-  expanded fields is a separate follow-up; the API continues accepting legacy requests meanwhile.
+- Submit the expanded registration payload, including patient demographics, separate home/office
+  and mobile phones, next-of-kin details, and optional UM student information. Keep the existing
+  API-supported legacy request behavior for other clients.
 - The current `/api/doctors` source is the selection source; the underlying doctor/`Staff` model
   remains an existing `OQ-02` constraint outside this UI change.
 

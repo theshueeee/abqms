@@ -8,7 +8,7 @@ parent: docs/SPEC.md
 related: [api/walkin-queue.md, data-model/queue.md, features/F-08-queue-live-view.md]
 rules: [BR-01, BR-04]
 depends_on: [F-03, F-04]
-last_verified: 2026-12-12
+last_verified: 2026-12-13
 ---
 
 # F-07 — Walk-in Registration (OCR + Manual)
@@ -48,6 +48,10 @@ Resolved:
 | `FR-WALKIN-08` | Registration outside AM mode is refused (`BR-04`) | `POST /walkin/register` |
 | `FR-WALKIN-09` | The walk-in counts toward the doctor's daily cap (`BR-01`) — inclusion is undecided (`OQ-15`) | `POST /walkin/register` |
 | `FR-WALKIN-10` | The new ticket is visible in Master View immediately | → `F-09` |
+| `FR-WALKIN-11` | Registration persists the expanded patient profile and next-of-kin details | `POST /walkin/register` |
+| `FR-WALKIN-12` | Auto RN generates Registration No; otherwise staff supplies it | `POST /walkin/register` |
+| `FR-WALKIN-13` | Parent-ID use is recorded and participates in returning-patient matching | `POST /walkin/register` |
+| `FR-WALKIN-14` | Staff UI collects required and optional registration, contact, next-of-kin, and UM-student fields; age is derived from DOB | `/staff/walk-ins` |
 
 ## Acceptance criteria
 
@@ -61,6 +65,14 @@ Resolved:
    with `queue_status = waiting`.
 5. **Given** a partially failing registration (ticket insert fails), **when** the request returns an
    error, **then** no orphan `Appointment` row remains.
+6. **Given** staff completes the expanded registration form, **when** they submit, **then** all
+   supported details are included in the API request and the issued queue number is shown.
+7. **Given** Auto RN is selected, **when** the form is submitted, **then** the manual Registration No
+   field is disabled and the API generates the number; otherwise the staff-entered number is required.
+8. **Given** a date of birth is entered, **when** it changes, **then** the read-only Age field shows
+   the age calculated for the clinic-local date.
+9. **Given** the form is opened on a narrow viewport, **when** staff enters the expanded details,
+   **then** the form remains usable without horizontal overflow.
 
 ## Test plan
 
@@ -72,16 +84,20 @@ Resolved:
 | Integration | returning patient reuses stored ID fields | `patient-returning` |
 | Integration | atomicity: forced ticket-insert failure leaves no appointment | `db-failpoint` |
 | Negative | unsupported file type / oversized upload rejected | `upload-bad` |
+| Cypress | expanded form payload, Auto RN, derived age, and mobile layout | `f07-walkin-ui.cy.ts` |
 
 ## Open questions
 Resolved for implementation: `OQ-04`, `OQ-16`, `OQ-20`, `D-05`, `OQ-23`.
 
 ## Implementation status
 
-Manual and OCR registration routes are implemented against Tesseract.js and Prisma. The manual guest
+Manual and OCR registration routes are implemented against Tesseract.js and Prisma. The expanded
+staff form is implemented and its focused Cypress suite passes all eight cases. The manual guest
 path and PM-mode refusal passed database-backed integration tests against a disposable local
-PostgreSQL database with all migrations applied. OCR, returning-patient reuse, atomicity-failure, and
-queue-number uniqueness validation remain pending, so overall delivery stays `built`.
+PostgreSQL database with all migrations applied. The expanded-profile migration is now applied to
+the configured database, but its integration tests have not been run there. OCR, returning-patient
+reuse, atomicity-failure, and queue-number uniqueness validation also remain outstanding, so overall
+delivery stays `built`.
 
 ## Commit scope
 

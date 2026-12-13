@@ -16,16 +16,122 @@ import {
 
 type WalkinIdType = "ic" | "matric" | "passport";
 
+type WalkinPatientDetails = {
+  registrationNo: string;
+  registrationDate: string;
+  autoRn: boolean;
+  useParentIdNumber: boolean;
+  isExternalPatient: boolean;
+  title: string;
+  gender: string;
+  race: string;
+  nationality: string;
+  maritalStatus: string;
+  religion: string;
+  educationalLevel: string;
+  occupationStatus: string;
+  occupation: string;
+  referredBy: string;
+  okuNo: string;
+  pensionerNo: string;
+  homeAddress: string;
+  homePostcode: string;
+  homeCity: string;
+  homeState: string;
+  officeAddress: string;
+  officePostcode: string;
+  officeCity: string;
+  officeState: string;
+  homeOfficePhone: string;
+  mobilePhone: string;
+  email: string;
+  nextOfKinName: string;
+  nextOfKinRelationship: string;
+  nextOfKinContact: string;
+  nextOfKinEmail: string;
+  nextOfKinAddress: string;
+  matricNo: string;
+  matricYear: string;
+  faculty: string;
+};
+
+function emptyWalkinPatientDetails(): WalkinPatientDetails {
+  return {
+    registrationNo: "",
+    registrationDate: "",
+    autoRn: false,
+    useParentIdNumber: false,
+    isExternalPatient: false,
+    title: "",
+    gender: "",
+    race: "",
+    nationality: "",
+    maritalStatus: "",
+    religion: "",
+    educationalLevel: "",
+    occupationStatus: "",
+    occupation: "",
+    referredBy: "",
+    okuNo: "",
+    pensionerNo: "",
+    homeAddress: "",
+    homePostcode: "",
+    homeCity: "",
+    homeState: "",
+    officeAddress: "",
+    officePostcode: "",
+    officeCity: "",
+    officeState: "",
+    homeOfficePhone: "",
+    mobilePhone: "",
+    email: "",
+    nextOfKinName: "",
+    nextOfKinRelationship: "",
+    nextOfKinContact: "",
+    nextOfKinEmail: "",
+    nextOfKinAddress: "",
+    matricNo: "",
+    matricYear: "",
+    faculty: "",
+  };
+}
+
+function ageFromDateOfBirth(dateOfBirth: string): string {
+  const birthParts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateOfBirth);
+  if (!birthParts) return "";
+
+  const birthYear = Number(birthParts[1]);
+  const birthMonth = Number(birthParts[2]);
+  const birthDay = Number(birthParts[3]);
+  const todayParts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kuala_Lumpur",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const value = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(todayParts.find((part) => part.type === type)?.value);
+  const todayYear = value("year");
+  const todayMonth = value("month");
+  const todayDay = value("day");
+  const age = todayYear - birthYear - (
+    todayMonth < birthMonth || (todayMonth === birthMonth && todayDay < birthDay) ? 1 : 0
+  );
+  return age >= 0 ? String(age) : "";
+}
+
 type TextFieldProps = {
   id: string;
   label: string;
   value: string;
-  onChange: (value: string) => void;
+  onChange?: (value: string) => void;
   type?: string;
   required?: boolean;
   placeholder?: string;
   autoComplete?: string;
   maxLength?: number;
+  disabled?: boolean;
+  readOnly?: boolean;
 };
 
 function TextField({
@@ -38,6 +144,8 @@ function TextField({
   placeholder,
   autoComplete,
   maxLength,
+  disabled = false,
+  readOnly = false,
 }: TextFieldProps) {
   return (
     <div>
@@ -49,14 +157,42 @@ function TextField({
         name={id}
         type={type}
         value={value}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => onChange?.(event.target.value)}
         required={required}
         placeholder={placeholder}
         autoComplete={autoComplete}
         maxLength={maxLength}
+        disabled={disabled}
+        readOnly={readOnly}
         className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-700 focus:ring-2 focus:ring-teal-700/15 disabled:bg-slate-100"
       />
     </div>
+  );
+}
+
+function CheckboxField({
+  id,
+  label,
+  checked,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label htmlFor={id} className="flex min-h-11 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700">
+      <input
+        id={id}
+        name={id}
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        className="h-4 w-4 rounded accent-teal-700"
+      />
+      <span>{label}</span>
+    </label>
   );
 }
 
@@ -207,11 +343,18 @@ export default function WalkinRegistrationPage() {
   const [doctorId, setDoctorId] = useState("");
   const [appointmentTypeId, setAppointmentTypeId] = useState("");
   const [fullName, setFullName] = useState("");
-  const [phoneNumber, setPhoneNumber] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [idType, setIdType] = useState<WalkinIdType>("ic");
   const [idNumber, setIdNumber] = useState("");
+  const [patientDetails, setPatientDetails] = useState<WalkinPatientDetails>(emptyWalkinPatientDetails);
   const fileInput = useRef<HTMLInputElement>(null);
+
+  function updatePatientDetails<K extends keyof WalkinPatientDetails>(
+    field: K,
+    value: WalkinPatientDetails[K],
+  ) {
+    setPatientDetails((current) => ({ ...current, [field]: value }));
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -257,10 +400,10 @@ export default function WalkinRegistrationPage() {
     setDoctorId("");
     setAppointmentTypeId("");
     setFullName("");
-    setPhoneNumber("");
     setDateOfBirth("");
     setIdType("ic");
     setIdNumber("");
+    setPatientDetails(emptyWalkinPatientDetails());
     if (fileInput.current) fileInput.current.value = "";
   }
 
@@ -313,17 +456,60 @@ export default function WalkinRegistrationPage() {
     setSubmitting(true);
     setError("");
     try {
-      const result = await registerWalkin({
+      const checkinMethod: "ocr" | "manual" = ocrSucceeded ? "ocr" : "manual";
+      const registrationFields = {
         doctor_staff_id: doctorId,
         appointment_type_id: appointmentTypeId,
         full_name: fullName.trim(),
-        phone_number: phoneNumber.trim(),
-        date_of_birth: dateOfBirth || undefined,
+        date_of_birth: dateOfBirth,
+        registration_date: patientDetails.registrationDate || undefined,
+        use_parent_id_number: patientDetails.useParentIdNumber,
+        is_external_patient: patientDetails.isExternalPatient,
+        email: patientDetails.email,
+        title: patientDetails.title,
+        gender: patientDetails.gender.trim(),
+        race: patientDetails.race,
+        nationality: patientDetails.nationality,
+        marital_status: patientDetails.maritalStatus,
+        religion: patientDetails.religion,
+        educational_level: patientDetails.educationalLevel,
+        occupation_status: patientDetails.occupationStatus,
+        occupation: patientDetails.occupation,
+        referred_by: patientDetails.referredBy,
+        oku_no: patientDetails.okuNo,
+        pensioner_no: patientDetails.pensionerNo,
+        home_address: patientDetails.homeAddress.trim(),
+        home_postcode: patientDetails.homePostcode,
+        home_city: patientDetails.homeCity,
+        home_state: patientDetails.homeState.trim(),
+        office_address: patientDetails.officeAddress,
+        office_postcode: patientDetails.officePostcode,
+        office_city: patientDetails.officeCity,
+        office_state: patientDetails.officeState,
+        home_office_phone: patientDetails.homeOfficePhone.trim(),
+        mobile_phone: patientDetails.mobilePhone.trim(),
+        next_of_kin_name: patientDetails.nextOfKinName.trim(),
+        next_of_kin_relationship: patientDetails.nextOfKinRelationship,
+        next_of_kin_contact: patientDetails.nextOfKinContact.trim(),
+        next_of_kin_email: patientDetails.nextOfKinEmail,
+        next_of_kin_address: patientDetails.nextOfKinAddress,
+        matric_no: patientDetails.matricNo,
+        matric_year: patientDetails.matricYear ? Number(patientDetails.matricYear) : undefined,
+        faculty: patientDetails.faculty,
         id_type: idType,
         id_number: idNumber.trim(),
-        checkin_method: ocrSucceeded ? "ocr" : "manual",
+        checkin_method: checkinMethod,
         is_checkin_verified: isCheckinVerified,
-      });
+      };
+      const result = await registerWalkin(
+        patientDetails.autoRn
+          ? { ...registrationFields, auto_rn: true }
+          : {
+              ...registrationFields,
+              auto_rn: false,
+              registration_no: patientDetails.registrationNo.trim(),
+            },
+      );
       setRegistration(result);
     } catch (requestError) {
       setError(requestError instanceof ApiError ? requestError.message : "Unable to register this walk-in.");
@@ -435,8 +621,8 @@ export default function WalkinRegistrationPage() {
                   ) : null}
                 </SectionCard>
 
-                <SectionCard title="Patient Details" description="Contact details are required for a new walk-in record.">
-                  <div className="grid gap-4">
+                <SectionCard title="Patient Details & Registration">
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <TextField
                       id="full-name"
                       label="Full Name"
@@ -448,15 +634,36 @@ export default function WalkinRegistrationPage() {
                       placeholder="Name as shown on ID"
                     />
                     <TextField
-                      id="phone-number"
-                      label="Phone Number"
-                      value={phoneNumber}
-                      onChange={setPhoneNumber}
-                      type="tel"
+                      id="registration-no"
+                      label="Registration No"
+                      value={patientDetails.registrationNo}
+                      onChange={(value) => updatePatientDetails("registrationNo", value)}
+                      required={!patientDetails.autoRn}
+                      disabled={patientDetails.autoRn}
+                      maxLength={64}
+                      placeholder={patientDetails.autoRn ? "Generated when saved" : "Enter registration number"}
+                    />
+                    <TextField
+                      id="registration-date"
+                      label="Registration Date"
+                      value={patientDetails.registrationDate}
+                      onChange={(value) => updatePatientDetails("registrationDate", value)}
+                      type="date"
+                    />
+                    <TextField
+                      id="title"
+                      label="Title"
+                      value={patientDetails.title}
+                      onChange={(value) => updatePatientDetails("title", value)}
+                      maxLength={40}
+                    />
+                    <TextField
+                      id="gender"
+                      label="Gender"
+                      value={patientDetails.gender}
+                      onChange={(value) => updatePatientDetails("gender", value)}
                       required
-                      maxLength={30}
-                      autoComplete="tel"
-                      placeholder="e.g. 012-345 6789"
+                      maxLength={40}
                     />
                     <TextField
                       id="date-of-birth"
@@ -464,7 +671,284 @@ export default function WalkinRegistrationPage() {
                       value={dateOfBirth}
                       onChange={setDateOfBirth}
                       type="date"
+                      required
                     />
+                    <TextField
+                      id="age"
+                      label="Age"
+                      value={ageFromDateOfBirth(dateOfBirth)}
+                      readOnly
+                      placeholder="Calculated from date of birth"
+                    />
+                  </div>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                    <CheckboxField
+                      id="auto-rn"
+                      label="Auto RN"
+                      checked={patientDetails.autoRn}
+                      onChange={(checked) => updatePatientDetails("autoRn", checked)}
+                    />
+                    <CheckboxField
+                      id="use-parent-id-number"
+                      label="Use Parent ID Number"
+                      checked={patientDetails.useParentIdNumber}
+                      onChange={(checked) => updatePatientDetails("useParentIdNumber", checked)}
+                    />
+                    <CheckboxField
+                      id="external-patient"
+                      label="External Patient"
+                      checked={patientDetails.isExternalPatient}
+                      onChange={(checked) => updatePatientDetails("isExternalPatient", checked)}
+                    />
+                  </div>
+                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                    <TextField
+                      id="race"
+                      label="Race"
+                      value={patientDetails.race}
+                      onChange={(value) => updatePatientDetails("race", value)}
+                      maxLength={80}
+                    />
+                    <TextField
+                      id="nationality"
+                      label="Nationality"
+                      value={patientDetails.nationality}
+                      onChange={(value) => updatePatientDetails("nationality", value)}
+                      maxLength={80}
+                    />
+                    <TextField
+                      id="marital-status"
+                      label="Marital Status"
+                      value={patientDetails.maritalStatus}
+                      onChange={(value) => updatePatientDetails("maritalStatus", value)}
+                      maxLength={40}
+                    />
+                    <TextField
+                      id="religion"
+                      label="Religion"
+                      value={patientDetails.religion}
+                      onChange={(value) => updatePatientDetails("religion", value)}
+                      maxLength={80}
+                    />
+                    <TextField
+                      id="educational-level"
+                      label="Educational Level"
+                      value={patientDetails.educationalLevel}
+                      onChange={(value) => updatePatientDetails("educationalLevel", value)}
+                      maxLength={80}
+                    />
+                    <TextField
+                      id="occupation-status"
+                      label="Occupation Status"
+                      value={patientDetails.occupationStatus}
+                      onChange={(value) => updatePatientDetails("occupationStatus", value)}
+                      maxLength={80}
+                    />
+                    <TextField
+                      id="occupation"
+                      label="Occupation"
+                      value={patientDetails.occupation}
+                      onChange={(value) => updatePatientDetails("occupation", value)}
+                      maxLength={120}
+                    />
+                    <TextField
+                      id="referred-by"
+                      label="Referred By"
+                      value={patientDetails.referredBy}
+                      onChange={(value) => updatePatientDetails("referredBy", value)}
+                      maxLength={120}
+                    />
+                    <TextField
+                      id="oku-no"
+                      label="OKU No"
+                      value={patientDetails.okuNo}
+                      onChange={(value) => updatePatientDetails("okuNo", value)}
+                      maxLength={64}
+                    />
+                    <TextField
+                      id="pensioner-no"
+                      label="Pensioner No"
+                      value={patientDetails.pensionerNo}
+                      onChange={(value) => updatePatientDetails("pensionerNo", value)}
+                      maxLength={64}
+                    />
+                  </div>
+                </SectionCard>
+              </div>
+
+              <SectionCard title="Contact & Address Details">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="sm:col-span-2">
+                    <TextField
+                      id="home-address"
+                      label="Home Address"
+                      value={patientDetails.homeAddress}
+                      onChange={(value) => updatePatientDetails("homeAddress", value)}
+                      required
+                      maxLength={500}
+                      autoComplete="street-address"
+                    />
+                  </div>
+                  <TextField
+                    id="home-postcode"
+                    label="Home Postcode"
+                    value={patientDetails.homePostcode}
+                    onChange={(value) => updatePatientDetails("homePostcode", value)}
+                    maxLength={20}
+                    autoComplete="postal-code"
+                  />
+                  <TextField
+                    id="home-city"
+                    label="Home City"
+                    value={patientDetails.homeCity}
+                    onChange={(value) => updatePatientDetails("homeCity", value)}
+                    maxLength={100}
+                    autoComplete="address-level2"
+                  />
+                  <TextField
+                    id="home-state"
+                    label="Home State"
+                    value={patientDetails.homeState}
+                    onChange={(value) => updatePatientDetails("homeState", value)}
+                    required
+                    maxLength={100}
+                    autoComplete="address-level1"
+                  />
+                  <TextField
+                    id="office-address"
+                    label="Office Address"
+                    value={patientDetails.officeAddress}
+                    onChange={(value) => updatePatientDetails("officeAddress", value)}
+                    maxLength={500}
+                  />
+                  <TextField
+                    id="office-postcode"
+                    label="Office Postcode"
+                    value={patientDetails.officePostcode}
+                    onChange={(value) => updatePatientDetails("officePostcode", value)}
+                    maxLength={20}
+                  />
+                  <TextField
+                    id="office-city"
+                    label="Office City"
+                    value={patientDetails.officeCity}
+                    onChange={(value) => updatePatientDetails("officeCity", value)}
+                    maxLength={100}
+                  />
+                  <TextField
+                    id="office-state"
+                    label="Office State"
+                    value={patientDetails.officeState}
+                    onChange={(value) => updatePatientDetails("officeState", value)}
+                    maxLength={100}
+                  />
+                  <TextField
+                    id="home-office-phone"
+                    label="Home / Office Phone No"
+                    value={patientDetails.homeOfficePhone}
+                    onChange={(value) => updatePatientDetails("homeOfficePhone", value)}
+                    type="tel"
+                    required
+                    maxLength={30}
+                    autoComplete="tel"
+                    placeholder="e.g. 03-1234 5678"
+                  />
+                  <TextField
+                    id="mobile-phone"
+                    label="Mobile Phone No"
+                    value={patientDetails.mobilePhone}
+                    onChange={(value) => updatePatientDetails("mobilePhone", value)}
+                    type="tel"
+                    required
+                    maxLength={30}
+                    autoComplete="tel"
+                    placeholder="e.g. 012-345 6789"
+                  />
+                  <TextField
+                    id="patient-email"
+                    label="E-mail"
+                    value={patientDetails.email}
+                    onChange={(value) => updatePatientDetails("email", value)}
+                    type="email"
+                    maxLength={254}
+                    autoComplete="email"
+                  />
+                </div>
+              </SectionCard>
+
+              <div className="grid gap-5 lg:grid-cols-2">
+                <SectionCard title="Next of Kin">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <TextField
+                      id="next-of-kin-name"
+                      label="Name"
+                      value={patientDetails.nextOfKinName}
+                      onChange={(value) => updatePatientDetails("nextOfKinName", value)}
+                      required
+                      maxLength={120}
+                    />
+                    <TextField
+                      id="next-of-kin-relationship"
+                      label="Relationship"
+                      value={patientDetails.nextOfKinRelationship}
+                      onChange={(value) => updatePatientDetails("nextOfKinRelationship", value)}
+                      maxLength={80}
+                    />
+                    <TextField
+                      id="next-of-kin-contact"
+                      label="Contact"
+                      value={patientDetails.nextOfKinContact}
+                      onChange={(value) => updatePatientDetails("nextOfKinContact", value)}
+                      type="tel"
+                      required
+                      maxLength={30}
+                      autoComplete="tel"
+                    />
+                    <TextField
+                      id="next-of-kin-email"
+                      label="E-mail"
+                      value={patientDetails.nextOfKinEmail}
+                      onChange={(value) => updatePatientDetails("nextOfKinEmail", value)}
+                      type="email"
+                      maxLength={254}
+                    />
+                    <div className="sm:col-span-2">
+                      <TextField
+                        id="next-of-kin-address"
+                        label="Address"
+                        value={patientDetails.nextOfKinAddress}
+                        onChange={(value) => updatePatientDetails("nextOfKinAddress", value)}
+                        maxLength={500}
+                      />
+                    </div>
+                  </div>
+                </SectionCard>
+
+                <SectionCard title="For UM Student Only">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <TextField
+                      id="matric-no"
+                      label="Matric No"
+                      value={patientDetails.matricNo}
+                      onChange={(value) => updatePatientDetails("matricNo", value)}
+                      maxLength={64}
+                    />
+                    <TextField
+                      id="matric-year"
+                      label="Year"
+                      value={patientDetails.matricYear}
+                      onChange={(value) => updatePatientDetails("matricYear", value)}
+                      type="number"
+                    />
+                    <div className="sm:col-span-2">
+                      <TextField
+                        id="faculty"
+                        label="Faculty"
+                        value={patientDetails.faculty}
+                        onChange={(value) => updatePatientDetails("faculty", value)}
+                        maxLength={120}
+                      />
+                    </div>
                   </div>
                 </SectionCard>
               </div>

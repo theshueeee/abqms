@@ -25,6 +25,30 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
   return fetch(`${baseUrl}${path}`, init);
 }
 
+function expandedWalkinInput(overrides: Record<string, unknown> = {}) {
+  return {
+    doctor_staff_id: doctorId,
+    appointment_type_id: appointmentTypeId,
+    full_name: "Expanded Walk-in Patient",
+    date_of_birth: "1995-04-10",
+    id_type: "ic",
+    id_number: "950410-14-1234",
+    checkin_method: "manual",
+    is_checkin_verified: false,
+    auto_rn: true,
+    use_parent_id_number: false,
+    is_external_patient: false,
+    gender: "Female",
+    home_address: "10 Jalan Mawar",
+    home_state: "Selangor",
+    home_office_phone: "0387654321",
+    mobile_phone: "0112345678",
+    next_of_kin_name: "Next of Kin",
+    next_of_kin_contact: "0123456789",
+    ...overrides,
+  };
+}
+
 before(async () => {
   process.env.CLINIC_MOCK_NOW = "2030-02-10T03:00:00.000Z";
   const activeServer = createServer(createApp());
@@ -154,4 +178,137 @@ test("walk-in registration is refused in PM mode", async () => {
   } finally {
     process.env.CLINIC_MOCK_NOW = "2030-02-10T03:00:00.000Z";
   }
+});
+
+test("expanded walk-in details are persisted and parent ID matching reuses the patient", async () => {
+  const firstResponse = await request("/api/walkin/register", {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie: staffCookie },
+    body: JSON.stringify(expandedWalkinInput({
+      use_parent_id_number: true,
+      email: `${marker}-expanded@example.com`,
+      title: "Ms",
+      race: "Malay",
+      nationality: "Malaysian",
+      marital_status: "Single",
+      religion: "Islam",
+      educational_level: "Tertiary",
+      occupation_status: "Employed",
+      occupation: "Engineer",
+      referred_by: "Clinic",
+      oku_no: "OKU-123",
+      pensioner_no: "PEN-123",
+      home_postcode: "43000",
+      home_city: "Kajang",
+      office_address: "20 Jalan Office",
+      office_postcode: "43000",
+      office_city: "Kajang",
+      office_state: "Selangor",
+      next_of_kin_relationship: "Parent",
+      next_of_kin_email: "kin@example.com",
+      next_of_kin_address: "10 Jalan Mawar",
+      matric_no: "A12345",
+      matric_year: 2020,
+      faculty: "Dentistry",
+    })),
+  });
+  assert.equal(firstResponse.status, 201);
+  const firstBody = (await firstResponse.json()) as {
+    patient: { patient_id: string; registration_no: string; age: number };
+  };
+  assert.match(firstBody.patient.registration_no, /^RN-20300210-[A-F0-9]{8}$/);
+  assert.equal(firstBody.patient.age, 34);
+
+  const patient = await prisma.patient.findUniqueOrThrow({
+    where: { patient_id: firstBody.patient.patient_id },
+    include: { next_of_kin: true },
+  });
+  assert.equal(patient.registration_date?.toISOString().slice(0, 10), "2030-02-10");
+  assert.equal(patient.auto_rn, true);
+  assert.equal(patient.use_parent_id_number, true);
+  assert.equal(patient.is_external_patient, false);
+  assert.equal(patient.home_address, "10 Jalan Mawar");
+  assert.equal(patient.home_office_phone, "0387654321");
+  assert.equal(patient.mobile_phone, "0112345678");
+  assert.equal(patient.matric_year, 2020);
+  assert.equal(patient.next_of_kin?.name, "Next of Kin");
+  assert.equal(patient.next_of_kin?.contact, "0123456789");
+
+  const secondResponse = await request("/api/walkin/register", {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie: staffCookie },
+    body: JSON.stringify(expandedWalkinInput({
+      full_name: "Same Parent ID Patient",
+      use_parent_id_number: true,
+      is_external_patient: true,
+    })),
+  });
+  assert.equal(secondResponse.status, 201);
+  const secondBody = (await secondResponse.json()) as {
+    patient: { patient_id: string; registration_no: string };
+  };
+  assert.equal(secondBody.patient.patient_id, firstBody.patient.patient_id);
+  assert.equal(secondBody.patient.registration_no, firstBody.patient.registration_no);
+  const updatedPatient = await prisma.patient.findUniqueOrThrow({
+    where: { patient_id: firstBody.patient.patient_id },
+  });
+  assert.equal(updatedPatient.full_name, "Same Parent ID Patient");
+  assert.equal(updatedPatient.is_external_patient, true);
+});
+
+test("manual registration numbers are required and must be unique", async () => {
+  const firstResponse = await request("/api/walkin/register", {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie: staffCookie },
+    body: JSON.stringify(expandedWalkinInput({
+      auto_rn: false,
+      registration_no: "MANUAL-RN-001",
+      id_number: "900101-14-3001",
+    })),
+  });
+  assert.equal(firstResponse.status, 201);
+  const firstBody = (await firstResponse.json()) as {
+    patient: { registration_no: string };
+  };
+  assert.equal(firstBody.patient.registration_no, "MANUAL-RN-001");
+
+  const duplicateResponse = await request("/api/walkin/register", {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie: staffCookie },
+    body: JSON.stringify(expandedWalkinInput({
+      auto_rn: false,
+      registration_no: "MANUAL-RN-001",
+      id_number: "900101-14-3002",
+    })),
+  });
+  assert.equal(duplicateResponse.status, 409);
+
+  const missingNumberResponse = await request("/api/walkin/register", {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie: staffCookie },
+    body: JSON.stringify(expandedWalkinInput({
+      auto_rn: false,
+      id_number: "900101-14-3003",
+      registration_no: undefined,
+    })),
+  });
+  assert.equal(missingNumberResponse.status, 400);
+});
+
+test("expanded walk-in requests require marked patient and next-of-kin fields", async () => {
+  const response = await request("/api/walkin/register", {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie: staffCookie },
+    body: JSON.stringify({
+      doctor_staff_id: doctorId,
+      appointment_type_id: appointmentTypeId,
+      full_name: "Incomplete Patient",
+      date_of_birth: "1995-04-10",
+      id_type: "ic",
+      id_number: "950410-14-5555",
+      auto_rn: true,
+      gender: "Female",
+    }),
+  });
+  assert.equal(response.status, 400);
 });

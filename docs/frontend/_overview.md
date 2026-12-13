@@ -3,7 +3,7 @@ id: FRONTEND-OVERVIEW
 title: Frontend Overview
 status: active
 parent: docs/FRONTEND-BUILD-PLAN.md
-last_verified: 2026-11-21
+last_verified: 2026-12-12
 ---
 
 # Frontend Overview
@@ -39,6 +39,7 @@ Figma. The individual page files preserve the visual observations and the implem
 | Patient Reschedule | — | `/patient/reschedule` | Patient | F-06 | implemented; shared slot picker, limit-exceeded state and Cypress pass |
 | Patient Cancel | — | `/patient/cancel` | Patient | F-06 | implemented; reason select, actor contract and Cypress pass |
 | Staff Compliance Review | — | `/staff/compliance` | Staff | F-12 | implemented; suspend/reinstate queue, admin-only actions, empty/error/loading states and Cypress pass (F-12) |
+| Walk-In Registration | screenshot reference | `/staff/walk-ins` | Dental Assistant / Admin | F-07 | implemented; OCR/manual, upload validation, AM-mode error, mobile, and queue confirmation covered by Cypress; web typecheck/build pass |
 | Remaining prototype frames | — | — | — | — | pending inspection |
 
 ## Delivery rule

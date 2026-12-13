@@ -63,25 +63,67 @@ enum SessionActorType {
 }
 
 model Patient {
-  patient_id           String        @id @default(uuid()) @db.Uuid
-  full_name            String
-  email                String        @unique
-  phone_number         String
-  password_hash        String
-  date_of_birth        DateTime
-  account_status       AccountStatus @default(active)
-  suspension_reason    String?
-  last_known_id_type   String?
-  last_known_id_number String?
-  created_at           DateTime      @default(now())
-  updated_at           DateTime      @updatedAt
-  sessions             Session[]
-  reset_tokens         PasswordResetToken[]
-  appointments         Appointment[]
+  patient_id                 String              @id @default(uuid()) @db.Uuid
+  full_name                  String
+  email                      String              @unique
+  phone_number               String
+  password_hash              String
+  date_of_birth              DateTime
+  registration_no            String?             @unique
+  registration_date           DateTime?           @db.Date
+  auto_rn                    Boolean             @default(false)
+  use_parent_id_number       Boolean             @default(false)
+  is_external_patient        Boolean             @default(false)
+  title                      String?
+  gender                     String?
+  race                       String?
+  nationality                String?
+  marital_status             String?
+  religion                   String?
+  educational_level          String?
+  occupation_status          String?
+  occupation                 String?
+  referred_by                String?
+  oku_no                     String?
+  pensioner_no               String?
+  home_address               String?
+  home_postcode              String?
+  home_city                  String?
+  home_state                 String?
+  office_address             String?
+  office_postcode            String?
+  office_city                String?
+  office_state               String?
+  home_office_phone          String?
+  mobile_phone               String?
+  matric_no                  String?
+  matric_year                Int?
+  faculty                    String?
+  account_status             AccountStatus       @default(active)
+  suspension_reason          String?
+  last_known_id_type         String?
+  last_known_id_number       String?
+  created_at                 DateTime            @default(now())
+  updated_at                 DateTime            @updatedAt
+  sessions                   Session[]
+  reset_tokens               PasswordResetToken[]
+  appointments               Appointment[]
   cancelled_appointments Appointment[] @relation("AppointmentCancelledByPatient")
-  reschedule_logs      RescheduleLog[]
-  suspension_records   SuspensionRecord[]
-  queue_tickets        QueueTicket[]
+  reschedule_logs            RescheduleLog[]
+  suspension_records         SuspensionRecord[]
+  queue_tickets              QueueTicket[]
+  next_of_kin                PatientNextOfKin?
+}
+
+model PatientNextOfKin {
+  next_of_kin_id String  @id @default(uuid()) @db.Uuid
+  patient_id     String  @unique @db.Uuid
+  name           String
+  relationship   String?
+  contact        String
+  email          String?
+  address        String?
+  patient        Patient @relation(fields: [patient_id], references: [patient_id], onDelete: Cascade)
 }
 
 model Staff {

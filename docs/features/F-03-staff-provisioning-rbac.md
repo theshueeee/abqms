@@ -8,7 +8,7 @@ parent: docs/SPEC.md
 related: [api/auth.md, index/roles-and-rbac.md, api/_conventions.md]
 rules: [BR-07, BR-08]
 depends_on: [F-02]
-last_verified: 2026-11-17
+last_verified: 2026-12-12
 ---
 
 # F-03 — Staff Provisioning & RBAC Enforcement
@@ -25,6 +25,23 @@ RBAC guard applied to all routes.
 ## Out of scope
 
 Patient signup (`F-02`), the business actions those staff perform (later features).
+
+## First admin bootstrap
+
+When a database has no Admin account, an operator may explicitly run
+`npm run bootstrap:admin --workspace apps/api` to create the first active Admin. The command requires
+`BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_PHONE`,
+`BOOTSTRAP_ADMIN_PASSWORD` (minimum 12 characters), and
+`BOOTSTRAP_ADMIN_CONFIRM_DATABASE` matching the host in `DATABASE_URL`. It refuses to run in
+production, when an Admin already exists, or when the email belongs to a patient or staff account;
+it never runs during application startup or deployment.
+The password is hashed with Argon2id and is never logged or stored in plaintext. Once an Admin
+exists, create any additional staff through the admin-only `POST /auth/staff/create` route.
+
+Run the command only after checking the configured non-production database. If the confirmation
+host does not match, the command exits before writing and reports the expected database host.
+Provide the password through a temporary, untracked runtime environment; never put it in a script
+or commit it in an environment file.
 
 ## Requirements
 

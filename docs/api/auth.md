@@ -4,7 +4,7 @@ title: API — Auth
 status: active
 parent: docs/SPEC.md
 related: [api/_conventions.md, index/roles-and-rbac.md, features/F-02-patient-auth.md, features/F-03-staff-provisioning-rbac.md]
-last_verified: 2026-11-17
+last_verified: 2026-12-12
 ---
 
 # API — Auth
@@ -37,6 +37,8 @@ Owns: patient authentication, password recovery, staff provisioning, and the pat
 ## Notes
 
 - `POST /auth/staff/create` records the creator in `Staff.provisioned_by` (self-reference).
+- The explicit first-admin bootstrap command and its runtime safeguards are documented in
+  `features/F-03-staff-provisioning-rbac.md`; it is not an HTTP endpoint.
 - Role enum is `dental_assistant` | `admin`; there is no doctor account (`BR-08`, `OQ-02`).
 - Sessions use an opaque token in an HTTP-only cookie; production adds the `Secure` cookie
   attribute.

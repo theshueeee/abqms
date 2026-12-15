@@ -14,6 +14,8 @@ import { createAccountsRouter } from "./accounts/routes";
 // Loads the route factory responsible for account moderation and suspension review.
 import { createWalkinRouter } from "./walkin/routes";
 // Loads the walk-in OCR and registration route factory.
+import { createQueueRouter } from "./queue/routes";
+// Loads the patient-facing live queue route factory.
 
 export function createApp() {
   // Creates and configures one Express application instance for use by the server.
@@ -32,6 +34,8 @@ export function createApp() {
   // Mounts account-moderation endpoints beneath the /api/accounts URL prefix.
   app.use("/api/walkin", createWalkinRouter());
   // Mounts walk-in OCR and registration endpoints beneath the /api/walkin URL prefix.
+  app.use("/api/queue", createQueueRouter());
+  // Mounts patient-facing live queue endpoints beneath the /api/queue URL prefix.
   app.use("/api", createReferenceRouter());
   // Mounts shared reference-data endpoints beneath the /api URL prefix.
 

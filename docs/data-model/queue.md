@@ -48,5 +48,6 @@ status is projected after check-in and queue actions. F-09 owns the runtime proj
 
 - `original_position` is frozen at ticket issue.
 - `current_position` changes on emergency override (`F-10`) and on every call-next (`F-09`).
-- Missing: tie-break when two tickets share an issue timestamp, and concurrency safety when two
-  staff members call next simultaneously — `OQ-13`.
+- The F-08 live read orders active tickets by `current_position`, then `created_at`, then
+  `ticket_id`. Mutation ordering and concurrency safety when call-next and overrides race remain
+  open under `OQ-13`.

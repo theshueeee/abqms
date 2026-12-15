@@ -3,7 +3,7 @@ id: SPEC
 title: DentaQueue — Specification Router
 status: active
 parent: null
-last_verified: 2026-09-15
+last_verified: 2026-12-15
 ---
 
 # DentaQueue — Spec Router
@@ -29,6 +29,7 @@ The 15-patient-per-doctor/day cap is removed (`OQ-15`).** Details: `index/busine
 | **Frontend implementation plan** | `FRONTEND-BUILD-PLAN.md` → the owning feature/API files | Responsive Figma-driven vertical-slice delivery |
 | **Frontend frame implementation** | `frontend/_overview.md` → `frontend/_design-system.md` → `frontend/pages/` | One specification per inspected Figma frame |
 | A specific feature | `features/F-NN-*.md` → the `api/` and `data-model/` files it cites | Feature files are the delivery units |
+| Doctors, rooms, admin Settings | `features/F-17-doctor-room-management.md` → `data-model/clinic-resources.md` → `api/clinic-resources.md` | Planned; Settings page built last |
 | End-to-end user behaviour | `workflows/patient-journey.md`, `workflows/assistant-journey.md` | Narrative only; deep-links to features |
 | Database / Prisma schema | `data-model/_overview.md` → `data-model/<domain>.md` | Schema facts live only here |
 | An HTTP endpoint / contract | `api/_conventions.md` → `api/<domain>.md` | Contract facts live only here |
@@ -64,7 +65,7 @@ visibility. DentaQueue provides both in one system.
 
 ## Spec status
 
-- 41 files; 16 are feature delivery units (`F-01`…`F-16`).
+- 56 files; 17 are feature delivery units (`F-01`…`F-17`).
 - 25 open questions (`OQ-01`…`OQ-25`) and 6 stack decisions (`D-01`…`D-06`) are listed in
   `requirements/open-questions.md`; several block their feature, none block the whole spec.
 - Superseded monolith kept verbatim at `archive/SPEC-v1-monolith.md` for reference only.

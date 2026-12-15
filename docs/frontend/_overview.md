@@ -40,6 +40,7 @@ Figma. The individual page files preserve the visual observations and the implem
 | Patient Cancel | — | `/patient/cancel` | Patient | F-06 | implemented; reason select, actor contract and Cypress pass |
 | Staff Compliance Review | — | `/staff/compliance` | Staff | F-12 | implemented; suspend/reinstate queue, admin-only actions, empty/error/loading states and Cypress pass (F-12) |
 | Walk-In Registration | screenshot reference | `/staff/walk-ins` | Dental Assistant / Admin | F-07 | implemented; OCR/manual, upload validation, AM-mode error, mobile, and queue confirmation covered by Cypress; web typecheck/build pass |
+| Admin Settings — Doctors & Rooms | — | `/staff/settings` | Admin | F-17 | specified; deferred to the end (`pages/admin-settings.md`); not yet inspected in Figma |
 | Remaining prototype frames | — | — | — | — | pending inspection |
 
 ## Delivery rule

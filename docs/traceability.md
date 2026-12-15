@@ -4,7 +4,7 @@ title: Traceability Matrix
 status: active
 parent: docs/SPEC.md
 related: [requirements/open-questions.md, requirements/non-functional.md]
-last_verified: 2026-12-13
+last_verified: 2026-12-15
 ---
 
 # Traceability Matrix
@@ -26,9 +26,9 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-04` | Appointment Types & PM Booking | complete | tested | — | 11 | `feat(F-04)` |
 | `F-05` | Check-in & Late Handling | complete | built | FR-CHKIN-05 (queue model) | 6 | `feat(F-05)` |
 | `F-06` | Reschedule & Cancellation | complete | tested | — | 9 | `feat(F-06)` |
-| `F-07` | Walk-in Registration (OCR + Manual) | complete | built | — | 14 | `feat(F-07)` |
-| `F-08` | Live Queue View (patient-facing) | blocked | specified | OQ-16, OQ-17, OQ-18 | 7 | `feat(F-08)` |
-| `F-09` | Master View & Call-Next | blocked | specified | OQ-05, OQ-11, OQ-13, OQ-18 | 9 | `feat(F-09)` |
+| `F-07` | Walk-in Registration (OCR + Manual) | complete | built | — | 16 | `feat(F-07)` |
+| `F-08` | Live Queue View (patient-facing) | complete | built | FR-QUEUE-04 (patient client polling) | 7 | `feat(F-08)` |
+| `F-09` | Master View & Call-Next | blocked | specified | OQ-05, OQ-11, OQ-13, OQ-18 | 10 | `feat(F-09)` |
 | `F-10` | Emergency Override | blocked | specified | OQ-13, OQ-19 | 7 | `feat(F-10)` |
 | `F-11` | Time-Block Management | complete | tested | — | 7 | `feat(F-11)` |
 | `F-12` | Flagging & Suspension Review | complete | tested | — | 11 | `feat(F-12)` |
@@ -36,10 +36,13 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-14` | Notifications | blocked | specified | OQ-12, OQ-14, D-06 | 8 | `feat(F-14)` |
 | `F-15` | Audit Logging | blocked | specified | OQ-08, OQ-22 | 8 | `feat(F-15)` |
 | `F-16` | Follow-up Booking | blocked | specified | OQ-15 | 7 | `feat(F-16)` |
+| `F-17` | Doctor & Room Management (Admin Settings) | complete | specified | — | 12 | `feat(F-17)` |
 
 **Suggested build order** (respecting dependencies):
 `F-01` → `F-02`, `F-03` → `F-11` → `F-04` → `F-05`, `F-06` → `F-12` → `F-07` → `F-08`, `F-09` →
 `F-10` → `F-16` → `F-14`, `F-15` → `F-13`.
+`F-17` stage A (backend + walk-in selectors) lands with the walk-in rework; its stage B (admin Settings
+page) is built last, after `F-13`.
 
 ## 2. Business-rule coverage
 
@@ -52,13 +55,13 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `BR-05` | Override needs reason + audit | `F-10`, `F-13`, `F-15` | specified |
 | `BR-06` | Audit is silent and non-blocking | `F-15` | implemented — write path (`recordAudit` on booking/reschedule/cancel/timeblock/override) on every audited route; read UI is `F-15` |
 | `BR-07` | Server-side RBAC on every route | `F-03` | implemented — `requireAuth` guard on every route + 401/403 sweep tested |
-| `BR-08` | Doctors are not system users | `F-03`, `F-16` | ⚠ model conflict (`OQ-02`) |
+| `BR-08` | Doctors are not system users | `F-03`, `F-16`, `F-17` | `OQ-02` decided 2026-12-15: separate `Doctor` table, specified in `F-17`, not yet built |
 
 ## 3. Non-functional coverage
 
 | ID | Requirement | Verified by | Status |
 |---|---|---|---|
-| `NFR-RT-01` | Live queue / Master View feel live | `F-08`, `F-09` | ⚠ transport + budget missing (`OQ-18`) |
+| `NFR-RT-01` | Live queue / Master View feel live | `F-08`, `F-09` | F-08: 5-second polling, 10-second budget (`NFR-RT-02`), endpoint built; client pending. ⚠ F-09 transport open (`OQ-18`) |
 | `NFR-AUTO-01` | Notifications fire automatically | `F-14` | specified |
 | `NFR-AUD-01` | Audit logging silent, non-blocking | `F-15` (resilience test) | implemented — write path; resilience test with `F-15` |
 | `NFR-RBAC-01` | RBAC enforced server-side everywhere | `F-03` (guard sweep) | verified — `requireAuth` guard + 401/403 sweep tested |
@@ -81,10 +84,10 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | ID | Affects | Status |
 |---|---|---|
 | `OQ-01` | `F-02` | decided |
-| `OQ-02` | `F-03`, `F-04`, `F-07`, `F-09`, `F-11`, `F-16` | open |
+| `OQ-02` | `F-03`, `F-04`, `F-07`, `F-09`, `F-11`, `F-16`, `F-17` | decided 2026-12-15 (specified in `F-17`, not built) |
 | `OQ-03` | `F-06`, `F-12`, `F-13` | decided |
 | `OQ-04` | `F-07` | decided |
-| `OQ-05` | `F-09` | open |
+| `OQ-05` | `F-09`, `F-17` | open — narrowed 2026-12-15 to the capacity rule; `Room` entity specified in `F-17` |
 | `OQ-06` | `F-04`, `F-05`, `F-07` | decided |
 | `OQ-07` | `F-11`, `F-15` | decided |
 | `OQ-08` | `F-15`, `F-12`, `F-14` | open |
@@ -96,8 +99,8 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `OQ-14` | `F-05`, `F-07`, `F-13`, `F-14` | decided |
 | `OQ-15` | `F-04`, `F-07`, `F-13`, `F-16` | decided |
 | `OQ-16` | `F-07`, `F-08` | decided |
-| `OQ-17` | `F-08`, `F-13` | open |
-| `OQ-18` | `F-08`, `F-09` | open |
+| `OQ-17` | `F-08`, `F-13` | decided for F-08; open for F-13 |
+| `OQ-18` | `F-08`, `F-09` | decided for F-08; open for F-09 |
 | `OQ-19` | `F-02`, `F-04`, `F-06`, `F-10`, all | decided for F-04, F-06, F-12; open elsewhere |
 | `OQ-20` | `F-07`, `F-14` | decided |
 | `OQ-21` | `F-05`, `F-12`, `F-13`, `F-15` | decided for F-05/F-12; open for F-13/F-15 |
@@ -209,18 +212,20 @@ whether it is done. `Status` follows the same vocabulary.
 | `FR-WALKIN-12` | Auto RN/manual Registration No | `walkin.integration.test.ts` (integration pending) | built |
 | `FR-WALKIN-13` | parent-ID flag and matching | `walkin.integration.test.ts` (integration pending) | built |
 | `FR-WALKIN-14` | `/staff/walk-ins` expanded form and responsive behavior | `f07-walkin-ui.cy.ts` | tested |
+| `FR-WALKIN-15` | `POST /walkin/register` requires active `doctor_id` + `room_id` (`F-17`) | `walkin-clinic-resources` integration | specified |
+| `FR-WALKIN-16` | `/staff/walk-ins` doctor and room selectors (`F-17`) | `f07-walkin-ui.cy.ts` | specified |
 
 ### `F-08` Live Queue View — `features/F-08-queue-live-view.md`
 
 | ID | API / artifact | Test | Status |
 |---|---|---|---|
-| `FR-QUEUE-01` | `GET /queue/live/:doctor_staff_id` | integration | specified ⚠ |
-| `FR-QUEUE-02` | distance-to-turn | counting unit (ties/overrides) | specified |
-| `FR-QUEUE-03` | ETA | formula unit (blocked: `OQ-17`) | open  |
-| `FR-QUEUE-04` | realtime channel | E2E two-session | open ⚠ |
-| `FR-QUEUE-05` | response scoping | PII-inspection security test | specified |
-| `FR-QUEUE-06` | doctor + day scoping | integration | specified |
-| `FR-QUEUE-07` | override reflection | integration with `F-10` | specified ⚠ |
+| `FR-QUEUE-01` | `GET /queue/live/:doctor_staff_id` | `queue-live.integration.test.ts` (401/403/404/400 + own ticket) | built |
+| `FR-QUEUE-02` | distance-to-turn | `queue-live.integration.test.ts` (ties, override bump, 0 ahead) | built |
+| `FR-QUEUE-03` | ETA (sum of durations ahead, `OQ-17`) | `queue-live.integration.test.ts` (0 / N ahead) | built |
+| `FR-QUEUE-04` | 5-second client polling (`OQ-18`) | E2E two-session; patient client pending | open ⚠ |
+| `FR-QUEUE-05` | response scoping | `queue-live.integration.test.ts` (PII-inspection) | built |
+| `FR-QUEUE-06` | doctor + day scoping | `queue-live.integration.test.ts` (other doctor / other day) | built |
+| `FR-QUEUE-07` | override reflection | `queue-live.integration.test.ts` (simulated override); real flow with `F-10` | built ⚠ |
 
 ### `F-09` Master View & Call-Next — `features/F-09-master-view-call-next.md`
 
@@ -235,6 +240,7 @@ whether it is done. `Status` follows the same vocabulary.
 | `FR-MASTER-07` | empty queue | no-op integration | specified |
 | `FR-MASTER-08` | both routes | patient-refused negative | specified |
 | `FR-MASTER-09` | audit hook | integration | specified |
+| `FR-MASTER-10` | `GET /queue/master-view` doctor and room per ticket (`F-17`) | tickets carry names incl. soft-deleted | specified |
 
 ### `F-10` Emergency Override — `features/F-10-emergency-override.md`
 
@@ -326,6 +332,23 @@ whether it is done. `Status` follows the same vocabulary.
 | `FR-FUP-05` | chain traversal | depth 1/2 unit | specified |
 | `FR-FUP-06` | → `F-14` | email enqueue | specified |
 | `FR-FUP-07` | chain depth policy | per `OQ-15` | open ⚠ |
+
+### `F-17` Doctor & Room Management — `features/F-17-doctor-room-management.md`
+
+| ID | API / artifact | Test | Status |
+|---|---|---|---|
+| `FR-CLIN-01` | `POST /doctors` | admin create integration | specified |
+| `FR-CLIN-02` | `PATCH /doctors/:id` | rename integration | specified |
+| `FR-CLIN-03` | `DELETE /doctors/:id` | soft-delete + history integration | specified |
+| `FR-CLIN-04` | `POST /rooms` | admin create integration | specified |
+| `FR-CLIN-05` | `PATCH /rooms/:id` | rename integration | specified |
+| `FR-CLIN-06` | `DELETE /rooms/:id` | soft-delete + history integration | specified |
+| `FR-CLIN-07` | name validation and uniqueness | duplicate / trimming negatives | specified |
+| `FR-CLIN-08` | blocked deletion (`409` with counts) | active-ticket / upcoming-appointment integration | specified |
+| `FR-CLIN-09` | `GET /doctors`, `GET /rooms`; admin-only writes | role-guard sweep | specified |
+| `FR-CLIN-10` | delete vs walk-in registration | concurrency test | specified |
+| `FR-CLIN-11` | audit hook | audit-failure resilience | specified |
+| `FR-CLIN-12` | `/staff/settings` (stage B, built last) | `f17-settings-ui.cy.ts` | specified |
 
 ---
 

@@ -35,7 +35,8 @@ The booking UI cannot function without these lists. `OQ-19` was decided for `F-0
 | Needed by | Route | Content source | Status |
 |---|---|---|---|
 | Slot/appointment picker | `GET /appointment-types` | `data-model/scheduling.md` | implemented (`F-04`) |
-| Doctor picker | `GET /doctors` | Existing active staff records are used by F-04; `OQ-02` remains open for the authoritative doctor model | implemented (`F-04`) |
+| Doctor picker | `GET /doctors` | Existing active staff records are used by F-04. Planned (`F-17`, `OQ-02` decided 2026-12-15): the `Doctor` table, `api/clinic-resources.md` | implemented (`F-04`) |
+| Room picker | `GET /rooms` | `data-model/clinic-resources.md` | planned (`F-17`) |
 | Cancellation flow | `GET /cancellation-reasons` | `data-model/moderation.md` | implemented (`F-06`) |
 
 All three routes are authenticated and read-only. `GET /cancellation-reasons` returns only active,
@@ -52,6 +53,7 @@ non-system reasons.
 | `api/accounts.md` | `/accounts/*` |
 | `api/analytics.md` | `/analytics/*` |
 | `api/audit.md` | `/audit-logs` |
+| `api/clinic-resources.md` | `/doctors`, `/rooms` (planned, `F-17`) |
 | `api/_conventions.md` (this file) | system routes (`/health`) |
 
 ## System routes

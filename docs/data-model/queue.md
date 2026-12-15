@@ -48,5 +48,13 @@ status is projected after check-in and queue actions. F-09 owns the runtime proj
 
 - `original_position` is frozen at ticket issue.
 - `current_position` changes on emergency override (`F-10`) and on every call-next (`F-09`).
-- Missing: tie-break when two tickets share an issue timestamp, and concurrency safety when two
-  staff members call next simultaneously — `OQ-13`.
+- The F-08 live read orders active tickets by `current_position`, then `created_at`, then
+  `ticket_id`. Mutation ordering and concurrency safety when call-next and overrides race remain
+  open under `OQ-13`.
+
+## Planned change (`F-17`)
+
+Not built. `QueueTicket.doctor_staff_id → Staff` becomes `doctor_id → Doctor`, and a nullable
+`room_id → Room` is added. The column is nullable only so tickets issued before `F-17` stay valid;
+the API requires a room for every new walk-in (`FR-WALKIN-15`). The unique key becomes
+`(doctor_id, queue_date, queue_number)`. Details: `data-model/clinic-resources.md`.

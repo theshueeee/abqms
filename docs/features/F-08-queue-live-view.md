@@ -1,14 +1,14 @@
 ---
 id: F-08
 title: Live Queue View (Patient-Facing)
-spec_status: blocked
+spec_status: specified
 delivery_status: open
-blocked_by: [OQ-17, OQ-18, OQ-16]
+blocked_by: []
 parent: docs/SPEC.md
 related: [api/walkin-queue.md, data-model/queue.md, requirements/non-functional.md]
 rules: [BR-04]
 depends_on: [F-07]
-last_verified: 2026-09-15
+last_verified: 2026-12-13
 ---
 
 # F-08 — Live Queue View (Patient-Facing)
@@ -29,9 +29,11 @@ Queue mutation (`F-09`, `F-10`), staff Master View.
 
 ## Blockers
 
-- `OQ-18` — realtime transport is **undecided** (poll vs SSE vs WebSocket), including its auth and
-  contract. `NFR-RT-01` only says it must "feel live".
-- `OQ-17` — the estimated-wait formula is undefined; nothing in the spec derives a duration.
+- `OQ-17` — resolved for F-08: estimated wait sums expected service durations for active tickets
+  ahead. F-13 analytics formulas remain open.
+- `OQ-18` — resolved for F-08: the patient client polls every 5 seconds with a maximum
+  commit-to-view delay of 10 seconds. F-09 transport remains open.
+- `OQ-16` — resolved: queue numbers use `B-###` per doctor and clinic-local day.
 
 ## Requirements
 
@@ -55,6 +57,8 @@ Queue mutation (`F-09`, `F-10`), staff Master View.
    name, ID or contact detail is present.
 4. **Given** an emergency override jumps another patient ahead, **when** the view updates, **then**
    `distance_to_turn` increases accordingly and the position change is not silently swallowed.
+5. **Given** an active ticket exists for the patient, **when** the patient polls every 5 seconds,
+   **then** queue state changes appear within 10 seconds of the database change.
 
 ## Test plan
 
@@ -68,7 +72,7 @@ Queue mutation (`F-09`, `F-10`), staff Master View.
 
 ## Open questions
 
-`OQ-17` · `OQ-18` (both block the main requirements) · `OQ-16`.
+`OQ-17` (F-13 analytics only) · `OQ-18` (F-09 transport only).
 
 ## Commit scope
 

@@ -82,8 +82,8 @@ or commit it in an environment file.
 
 ## Open questions
 
-`OQ-02` — does not block staff provisioning itself, but decides how the "doctor resource" that
-bookings reference is modelled, which later features depend on.
+`OQ-02` — does not block staff provisioning itself. Decided 2026-12-15: doctors become a separate
+non-login `Doctor` table managed by admins (`F-17`); `FR-STAFF-03` is unchanged.
 
 ## Checkpoint notes (2026-11-17)
 

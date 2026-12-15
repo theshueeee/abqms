@@ -15,7 +15,7 @@ Owns AM walk-in registration (OCR + manual) and the live queue surface.
 |---|---|---|---|---|
 | `POST` | `/walkin/ocr` | patient / staff | Submit an ID image, get parsed fields back | `F-07` |
 | `POST` | `/walkin/register` | patient / staff | Manual or OCR-confirmed registration → creates `QueueTicket` | `F-07` |
-| `GET` | `/queue/live/:doctor_staff_id` | patient-facing | Live queue position ("distance-to-turn") | `F-08` |
+| `GET` | `/queue/live/:doctor_staff_id` | authenticated patient | Own live queue position, distance-to-turn, and estimated wait | `F-08` |
 | `GET` | `/queue/master-view` | **staff only** | Waiting / in-progress / completed dashboard | `F-09` |
 | `POST` | `/queue/call-next` | **staff only** | Single-button next-patient trigger | `F-09` |
 | `POST` | `/queue/emergency-override` | **staff only** | Body: `patient_id`, `reason` | `F-10` |
@@ -37,6 +37,18 @@ Owns AM walk-in registration (OCR + manual) and the live queue surface.
   parent's ID and the flag is retained on the Patient record.
 - `FR-QUEUE-01` `/queue/live/:doctor_staff_id` exposes position and distance-to-turn for the
   requesting patient's own ticket plus aggregate queue info only.
+- `GET /queue/live/:doctor_staff_id` uses the patient identity from the authenticated session and
+  scopes tickets to that doctor and the current `Asia/Kuala_Lumpur` queue day. It returns `queue_date`,
+  `active_ticket_count`, and the caller's `ticket` (`queue_number`, status, position,
+  `distance_to_turn`, `estimated_wait_minutes`, and `is_emergency_override`). Other patient or
+  appointment identity fields are never included.
+- Active queue order is `current_position`, then `created_at`, then `ticket_id`. `position` is the
+  one-based rank among active tickets; `distance_to_turn` is the number of active tickets ahead.
+- `estimated_wait_minutes` sums `AppointmentType.default_duration_minutes` for active tickets ahead,
+  including the full expected duration of a called or in-progress ticket; it is 0 when none are ahead.
+- The patient client polls every 5 seconds. Queue state changes must appear within 10 seconds.
+- Invalid doctor UUIDs return 400, non-patient sessions return 403, and a patient without an active
+  ticket for that doctor today receives 404.
 - `FR-MASTER-01` `/queue/master-view` groups tickets as waiting / in-progress / completed.
 - `FR-MASTER-02` `/queue/call-next` is a single action: previous ticket → `Completed`, new → `Ongoing`,
   with UI + DB synced.
@@ -70,8 +82,8 @@ includes the existing `appointment` and `queue_ticket` plus a `patient` object w
 | OCR provider, upload constraints (multipart, size, formats), PII retention | Resolved: Tesseract.js, JPEG/PNG, 5 MiB, in-memory only (`OQ-20` / `D-05`) |
 | Unregistered walk-ins have no `Patient`/`Appointment`, but `QueueTicket` requires both | Resolved: guest `Patient` row (`OQ-04`) |
 | `queue_number` prefix/reset cadence (`B-014`) | Resolved: `B-###` per doctor and local day (`OQ-16`) |
-| Estimated-wait formula for the live view | `OQ-17` |
-| Realtime transport (poll vs push) and its auth/contract | `OQ-18` |
+| Estimated-wait formula for the live view | Resolved for F-08: sum active-ticket durations ahead (`OQ-17`) |
+| Realtime delivery for the live view | Resolved for F-08: 5-second polling, 10-second maximum delay (`OQ-18`) |
 | Queue reordering tie-break and concurrency safety of call-next | `OQ-13` |
 | Emergency-override impact **preview** is promised by the spec but has no route | `OQ-19` |
 | Room capacity pause check has no route or entity | `OQ-05` |

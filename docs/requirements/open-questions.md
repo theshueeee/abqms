@@ -183,6 +183,9 @@ and retry is undefined.
 tickets share an issue timestamp, and nothing prevents two staff members calling next — or an override
 racing a call-next — from producing duplicate or skipped positions.
 **Affects:** `F-08` (distance-to-turn), `F-09` (`FR-MASTER-06`), `F-10` (`FR-OVR-02`)
+**Status: partially decided 2026-12-13.** F-08 live reads order active tickets by
+`current_position`, then `created_at`, then `ticket_id`. Mutation ordering and concurrency safety
+for call-next and emergency overrides remain open.
 ## OQ-14 — No timezone policy
 
 **Problem:** `QueueTicket.queue_date` is a `Date` while everything else is `DateTime`, and no timezone is
@@ -245,9 +248,13 @@ definition, a denominator and a rounding rule, otherwise their tests assert noth
 | No-show rate | Staff dashboard | `F-13` (`FR-AN-02`) |
 | Peak hours (bucketing) | Staff dashboard | `F-13` (`FR-AN-03`) |
 
-**Affects:** `F-08`, `F-13` — both blocked until fixed
+**Affects:** `F-08`, `F-13` — F-08 ETA resolved; F-13 remains blocked
 **Decision needed:** write each formula (e.g. no-show rate = no-shows ÷ booked appointments in range,
 walk-ins included or not), state the default date range, and the hour-bucketing rule.
+**Status: partially decided 2026-12-13.** For F-08, estimated wait is the sum of
+`AppointmentType.default_duration_minutes` for active tickets ahead (`waiting`, `called`, or
+`in_progress`), including the full expected duration for a called or in-progress ticket. It is zero
+when no tickets are ahead. The F-13 traffic, no-show-rate, and peak-hour definitions remain open.
 
 ## OQ-18 — Realtime transport is undecided
 
@@ -255,9 +262,13 @@ walk-ins included or not), state the default date range, and the hour-bucketing 
 push to the implementer, but no transport, update budget, auth model or contract for the channel is
 specified — so the requirement cannot be tested.
 **Affects:** `F-08` (`FR-QUEUE-04`, `FR-MASTER-04`), `F-09` · `requirements/non-functional.md`
-(`NFR-RT-02` is missing)
+(`NFR-RT-02` is now defined for F-08; the F-09 budget remains open)
 **Decision needed:** choose the mechanism (poll interval / SSE / WebSocket), define the maximum
 acceptable propagation delay, and specify authentication and scoping for the channel.
+**Status: partially decided 2026-12-13.** F-08 uses an authenticated patient read endpoint polled
+every 5 seconds, scoped to the caller's ticket, doctor, and current clinic-local day. Queue changes
+must appear in the patient view within 10 seconds (`NFR-RT-02`). F-09 transport/auth and its
+propagation budget remain open.
 
 ## OQ-19 — API conventions omitted and several required endpoints are missing
 

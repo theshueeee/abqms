@@ -37,3 +37,9 @@ last_verified: 2026-11-20
 - Patients may read blocks (the portal shows doctor availability) but never create or delete them.
 - Block creation/deletion must emit audit events (`F-15`) even though `TimeBlock` itself has no
   audit columns.
+
+## Planned change (`F-17`)
+
+Not built. `doctor_staff_id` becomes `doctor_id` in `GET /timeblocks` and `POST /timeblocks`, and the
+time-block doctor link points to the `Doctor` table. Deleting a doctor does not release or remove
+that doctor's time-blocks; they remain as history. See `api/clinic-resources.md`.

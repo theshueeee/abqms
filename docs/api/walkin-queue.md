@@ -3,7 +3,7 @@ id: API-WALKIN-QUEUE
 title: API — Walk-in & Queue
 status: active
 parent: docs/SPEC.md
-related: [api/_conventions.md, index/business-rules.md, data-model/queue.md, features/F-07-walkin-registration-ocr.md]
+related: [api/_conventions.md, index/business-rules.md, data-model/queue.md, features/F-07-walkin-registration-ocr.md, api/clinic-resources.md]
 last_verified: 2026-09-15
 ---
 
@@ -75,6 +75,23 @@ Legacy requests using the original registration fields remain supported. On succ
 includes the existing `appointment` and `queue_ticket` plus a `patient` object with
 `patient_id`, `registration_no`, and derived `age`.
 
+## Planned: doctor and room selection (`F-17`)
+
+Not built. When `F-17` ships:
+
+- `FR-WALKIN-15` `POST /walkin/register` requires `doctor_id` and `room_id`. Both must belong to a
+  non-deleted `Doctor` / `Room` (`data-model/clinic-resources.md`); otherwise the request is refused
+  (`400` malformed id, `404` unknown or deleted) and nothing is created. The room is stored on the
+  `QueueTicket`.
+- The doctor and room are validated inside the registration transaction, under the doctor-day lock,
+  so a concurrent delete cannot slip through (`FR-CLIN-10`).
+- `doctor_staff_id` is renamed `doctor_id` in this file's request and in `/queue/live/:doctor_id`.
+- The doctor and room lists come from `GET /doctors` and `GET /rooms` (`api/clinic-resources.md`).
+- `FR-MASTER-10` `GET /queue/master-view` returns, for every ticket, `doctor` (`{ doctor_id, full_name }`)
+  and `room` (`{ room_id, name }`) so staff see where each patient is going. Deleted doctors and rooms
+  still resolve for existing tickets; a ticket issued before `F-17` has `room: null`.
+- Whether the room is shown on the patient's live ticket (`F-08`) is not decided here.
+
 ## Gaps affecting this domain
 
 | Gap | Open question |
@@ -86,4 +103,4 @@ includes the existing `appointment` and `queue_ticket` plus a `patient` object w
 | Realtime delivery for the live view | Resolved for F-08: 5-second polling, 10-second maximum delay (`OQ-18`) |
 | Queue reordering tie-break and concurrency safety of call-next | `OQ-13` |
 | Emergency-override impact **preview** is promised by the spec but has no route | `OQ-19` |
-| Room capacity pause check has no route or entity | `OQ-05` |
+| Room capacity pause check has no capacity rule or route (rooms themselves are planned in `F-17`) | `OQ-05` |

@@ -49,6 +49,10 @@ represent a doctor under the current `role` enum. One of these must change:
 (a) add a non-login `doctor` role to the enum, (b) split out a `Doctor` entity, or
 (c) relabel bookings to reference an assistant-managed doctor resource table.
 
+**Decided 2026-12-15 (`OQ-02`): option (b).** Doctors move to their own `Doctor` table with no login,
+managed by admins. Planned in `F-17`; see `data-model/clinic-resources.md`. Until it ships, the
+staff-linked placeholder above remains the current behaviour.
+
 ## Authentication support records
 
 `Session` stores an opaque token hash, actor type, patient/staff reference, expiry, and optional

@@ -112,6 +112,12 @@ cancelled rows.
 
 Validation: Next.js typecheck/build pass; 13 API tests pass; all 12 Cypress specs pass (6 F-04).
 
+### Planned change (`F-17`)
+
+`OQ-02` is decided (2026-12-15): the doctor resource moves from the staff-linked placeholder to a
+`Doctor` table, and `doctor_staff_id` becomes `doctor_id`. Patient booking behaviour is unchanged.
+See `features/F-17-doctor-room-management.md`.
+
 ## Commit scope
 
 `feat(F-04): appointment types, slot availability and PM booking`

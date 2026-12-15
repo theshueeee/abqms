@@ -31,6 +31,7 @@ Terms used across the spec. If a term is defined here, no feature file re-define
 | **Hard cap** | 15 patients per doctor per day (`BR-01`). Whether walk-ins, follow-ups and overrides count against it is **undecided** — `OQ-15`. |
 | **Flagged / suspended** | Patient account states arising from compliance review. The mapping between `Patient.account_status` and `SuspensionRecord.outcome` is **undecided** — `OQ-10`. |
 | **OCR** | Automated extraction of patient identity fields from an ID document image during walk-in registration. Provider, upload limits and image retention are **undecided** — `OQ-20` / `D-05`. |
-| **Doctor (resource)** | The clinician a booking/ticket is assigned to. Doctors are **not** login users (`BR-08`); how they are modelled is **undecided** — `OQ-02`. |
+| **Doctor (resource)** | The clinician a booking/ticket is assigned to. Doctors are **not** login users (`BR-08`). Admin-managed `Doctor` records, planned in `F-17` (`OQ-02` decided 2026-12-15). |
+| **Room (visiting room)** | The consulting room a walk-in is sent to, chosen at registration independently of the doctor. Admin-managed, planned in `F-17`. Capacity is **undecided** — `OQ-05`. |
 | **Dental Assistant** | The staff role that performs every scheduling, queueing and moderation action on the doctors' behalf. |
 | **Patient record** | The patient's own history view (bookings, tickets, reschedules). |

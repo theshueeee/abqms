@@ -158,3 +158,10 @@ otherwise.
 ```json
 { "limit": 5, "window_days": 30, "used": 1, "remaining": 4, "window_start": "...", "evaluated_at": "..." }
 ```
+
+## Planned change (`F-17`)
+
+Not built. `doctor_staff_id` becomes `doctor_id` in the availability and booking requests, the
+`GET /appointments` filter, and the response `doctor` object (`{ doctor_id, full_name }`). The default
+doctor resolution is unchanged in behaviour. See `api/clinic-resources.md` and
+`data-model/clinic-resources.md`.

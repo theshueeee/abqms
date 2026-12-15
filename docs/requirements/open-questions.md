@@ -45,6 +45,12 @@ doctor.
 known password. It cannot sign in and exists only so default bookings have a valid FK. Revisit this
 row when the question is decided.
 
+**Status: decided 2026-12-15.** Option (b): a separate `Doctor` table with no login, managed by
+admins (add, edit, soft-delete). `Staff.role` stays `dental_assistant | admin` and `BR-08` stands.
+Appointments, queue tickets and time-blocks will reference `Doctor` (`doctor_id`); the placeholder
+above migrates to a `Doctor` row with the same id. Specified in `F-17`; **not yet built**, so the
+working assumption above is still the current behaviour. See `data-model/clinic-resources.md`.
+
 ## OQ-03 — Two competing reschedule-limit mechanisms
 
 **Problem:** `Patient.reschedule_credits` (decremented, resets on a rolling window) and
@@ -81,6 +87,10 @@ column or endpoint exists.
 **Affects:** `F-09` (`FR-MASTER-05`) · `data-model/audit-notification.md` (proposed `Room`)
 **Decision needed:** model rooms/capacity, or replace the rule with a manual pause toggle (and state who
 may toggle it).
+
+**Status: narrowed 2026-12-15.** A `Room` entity (name, active, soft delete) is now specified in
+`F-17`, admin-managed and chosen at walk-in registration. What stays open is the capacity rule only:
+whether a room can be "full", what that means, and how `F-09` pauses calls. `F-09` stays blocked on it.
 
 ## OQ-06 — AM/PM dual-mode boundaries are undefined
 

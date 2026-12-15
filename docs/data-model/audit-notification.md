@@ -32,7 +32,7 @@ These are needed by specified behaviour but do not exist in the model. Each is t
 | `PasswordResetToken` (or equivalent) | `POST /auth/forgot-password` → `POST /auth/reset-password` | `OQ-12` |
 | `Session` / refresh-token store | Session strategy is undecided | `OQ-12`, `OQ-22` |
 | `NotificationLog` | Automatic confirmation + reminder delivery, retry and auditability | `OQ-12` |
-| `Room` (or capacity config) | "Check room capacity (pause if full)" in `F-09` | `OQ-05` |
+| `Room` capacity rule | "Check room capacity (pause if full)" in `F-09`. The `Room` entity itself is planned in `F-17` (`data-model/clinic-resources.md`); only the capacity rule is open | `OQ-05` |
 | `ClinicHours` / mode config | AM/PM dual-mode boundaries (`BR-04`) | `OQ-06` |
 | `LoginId` (unique IC / Matric No.) | IC-or-Matric-No. login | `OQ-01` |
 

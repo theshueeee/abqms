@@ -55,10 +55,25 @@
   and mobile phones, next-of-kin details, and optional UM student information. Keep the existing
   API-supported legacy request behavior for other clients.
 - The current `/api/doctors` source is the selection source; the underlying doctor/`Staff` model
-  remains an existing `OQ-02` constraint outside this UI change.
+  remains an existing `OQ-02` constraint until `F-17` ships (see the planned change below).
 
 ## Accessibility
 
 - Associate labels with inputs, mark required fields, expose feedback with status/alert roles, and
   retain visible keyboard focus.
 - Keep actions usable at narrow viewports and while OCR or registration is in progress.
+
+## Planned change (`F-17`)
+
+Not built. Walk-in registration gains a required visiting-room selector next to the existing doctor
+selector (`FR-WALKIN-15`, `FR-WALKIN-16`).
+
+- Add a **Visiting room** select in the visit/queue card, beside **Doctor**. Both are required and
+  chosen independently; neither pre-fills the other.
+- Loading also fetches `GET /api/rooms`; doctors come from `GET /api/doctors`, which will return
+  only admin-managed doctors (`api/clinic-resources.md`).
+- Empty list: disable submit and explain that an admin must add a doctor or room in Settings.
+- Send `doctor_id` and `room_id` in `POST /api/walkin/register`.
+- A doctor or room refused by the API (for example deleted since the page loaded) shows the API error
+  and reloads the lists without clearing the rest of the form.
+- Staff keep the same layout: one extra select, stacked on mobile.

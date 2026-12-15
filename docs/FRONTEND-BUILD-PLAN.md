@@ -83,6 +83,8 @@ Continue in the dependency-safe order:
 11. F-14 — Notifications
 12. F-15 — Audit logging
 13. F-16 — Follow-up booking
+14. F-17 — Doctor and room management. The walk-in doctor/room selectors ship with the walk-in rework
+    (F-07); the admin Settings page (`/staff/settings`) is deferred to the very end.
 
 ## Completion rule
 

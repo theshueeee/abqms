@@ -39,10 +39,10 @@ before(async () => {
 
   const doctor = await prisma.staff.create({
     data: {
-      full_name: "Time Block Assistant",
+      full_name: "Time Block Admin",
       email: email("doctor"),
       phone_number: "0123456789",
-      role: StaffRole.dental_assistant,
+      role: StaffRole.admin,
       password_hash: await hashPassword(password),
     },
   });

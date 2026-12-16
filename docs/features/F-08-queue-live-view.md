@@ -66,7 +66,7 @@ Queue mutation (`F-09`, `F-10`), staff Master View.
 |---|---|---|
 | Unit | distance-to-turn counting, including ties and override bumps | `queue-ordering` |
 | Unit | ETA formula boundaries (0 ahead, N ahead) once `OQ-17` is fixed | `queue-ordering` |
-| Integration | live view reflects call-next within the realtime budget | `staff-assistant`, `queue-day` |
+| Integration | live view reflects call-next within the realtime budget | `staff-admin`, `queue-day` |
 | Security | response contains no other-patient PII | `queue-day` |
 | E2E | two browser sessions: staff calls next, patient view updates | `queue-day` |
 

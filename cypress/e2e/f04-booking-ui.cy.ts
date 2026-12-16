@@ -80,7 +80,7 @@ describe("F-04 patient booking", () => {
 
     cy.intercept("GET", "/api/auth/me", {
       statusCode: 200,
-      body: { user: { id: "staff-id", role: "dental_assistant" } },
+      body: { user: { id: "staff-id", role: "admin" } },
     }).as("staffSession");
     cy.intercept("GET", "/api/appointments", {}).as("patientAppointments");
     cy.intercept("GET", "/api/accounts/flagged", { statusCode: 200, body: { flagged: [] } });

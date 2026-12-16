@@ -50,7 +50,7 @@ Resolved on 2026-11-21, alongside `OQ-14` and `OQ-21`:
 - **Repeat check-in.** A second check-in on an already-`checked_in` appointment is refused with
   `409`, so that a single check-in can never create more than one queue entry once the queue model
   lands.
-- **Actor.** The owning patient or any active staff member (`dental_assistant`, `admin`) may check
+- **Actor.** The owning patient or any active admin may check
   in (`OQ-21`).
 
 ## Requirements
@@ -83,7 +83,7 @@ Resolved on 2026-11-21, alongside `OQ-14` and `OQ-21`:
 | Unit | window boundary at exactly 15:00 minutes — inclusive at +15:00.000, refused at +15:00.001 | `appointment-window` |
 | Integration | check-in inside/outside window | `patient-booker` |
 | Integration | decline → cancelled with actor | `patient-booker` — **deferred to `F-06`** |
-| Integration | Master View reflects `checked_in` | `staff-assistant` — **deferred to the queue slice** |
+| Integration | Master View reflects `checked_in` | `staff-admin` — **deferred to the queue slice** |
 | Negative | non-owner check-in; already-completed check-in | `patient-other` |
 | Negative | early check-in before the scheduled time | `patient-booker` |
 | Negative | repeat check-in on a `checked_in` appointment | `patient-booker` |

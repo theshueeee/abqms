@@ -108,7 +108,7 @@ before(async () => {
       full_name: "Queue Live Doctor",
       email: `${marker}-doctor@example.com`,
       phone_number: "0123456789",
-      role: StaffRole.dental_assistant,
+      role: StaffRole.admin,
       password_hash: await hashPassword(password),
     },
   });
@@ -119,7 +119,7 @@ before(async () => {
       full_name: "Other Queue Doctor",
       email: `${marker}-other-doctor@example.com`,
       phone_number: "0123456788",
-      role: StaffRole.dental_assistant,
+      role: StaffRole.admin,
       password_hash: await hashPassword(password),
     },
   });

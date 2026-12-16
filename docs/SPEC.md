@@ -30,7 +30,7 @@ The 15-patient-per-doctor/day cap is removed (`OQ-15`).** Details: `index/busine
 | **Frontend frame implementation** | `frontend/_overview.md` → `frontend/_design-system.md` → `frontend/pages/` | One specification per inspected Figma frame |
 | A specific feature | `features/F-NN-*.md` → the `api/` and `data-model/` files it cites | Feature files are the delivery units |
 | Doctors, rooms, admin Settings | `features/F-17-doctor-room-management.md` → `data-model/clinic-resources.md` → `api/clinic-resources.md` | API and walk-in selectors built; Settings page built last |
-| End-to-end user behaviour | `workflows/patient-journey.md`, `workflows/assistant-journey.md` | Narrative only; deep-links to features |
+| End-to-end user behaviour | `workflows/patient-journey.md`, `workflows/admin-journey.md` | Narrative only; deep-links to features |
 | Database / Prisma schema | `data-model/_overview.md` → `data-model/<domain>.md` | Schema facts live only here |
 | An HTTP endpoint / contract | `api/_conventions.md` → `api/<domain>.md` | Contract facts live only here |
 | A binding constraint (realtime, perf, security) | `requirements/non-functional.md` | Referenced by features, never restated |

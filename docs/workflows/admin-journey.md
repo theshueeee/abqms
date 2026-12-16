@@ -1,13 +1,13 @@
 ---
-id: WF-ASSISTANT
-title: Workflow — Dental Assistant Journey
+id: WF-ADMIN
+title: Workflow — Admin Journey
 status: active
 parent: docs/SPEC.md
 related: [workflows/patient-journey.md, index/roles-and-rbac.md]
-last_verified: 2026-09-15
+last_verified: 2026-12-17
 ---
 
-# Workflow — Dental Assistant Journey
+# Workflow — Admin Journey
 
 Narrative view of the staff day. Behaviour is specified in the linked feature files.
 
@@ -36,13 +36,13 @@ Book a follow-up if needed, otherwise end. → `F-16-followup-booking.md`
 | Stream | Feature | Open questions |
 |---|---|---|
 | Time-block management (lock/release the calendar for leave / academic duties) | `F-11-timeblock-management.md` | — |
-| Compliance review: flag → review (suspicious cancellations / excessive reschedules / override abuse) → suspend or clear | `F-12-flagging-and-suspension.md` | `OQ-10`, `OQ-21` |
-| Analytics dashboard (traffic, no-show rate, peak hours) | `F-13-analytics.md` | `OQ-17`, `OQ-21` |
+| Compliance review: flag → review (suspicious cancellations / excessive reschedules / override abuse) → suspend or clear | `F-12-flagging-and-suspension.md` | `OQ-10` |
+| Analytics dashboard (traffic, no-show rate, peak hours) | `F-13-analytics.md` | `OQ-17` |
 | Reading the audit trail | `F-15-audit-logging.md` | `OQ-08` |
-| Admin only: add / edit / delete doctors and visiting rooms in Settings (built last) | `F-17-doctor-room-management.md` | — |
+| Add / edit / delete doctors and visiting rooms in Settings (built last) | `F-17-doctor-room-management.md` | — |
 
-## 5. Cross-cutting constraints on the assistant's day
+## 5. Cross-cutting constraints on the admin's day
 
 - Every action is server-side authorised (`BR-07`) — no client-side-only hiding.
 - Every mutating action is audited silently (`BR-06`).
-- Doctors never appear as system users; the assistant acts on their behalf (`BR-08`).
+- Doctors never appear as system users; the admin acts on their behalf (`BR-08`).

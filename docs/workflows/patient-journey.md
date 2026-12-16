@@ -3,7 +3,7 @@ id: WF-PATIENT
 title: Workflow — Patient Journey
 status: active
 parent: docs/SPEC.md
-related: [workflows/assistant-journey.md, index/business-rules.md]
+related: [workflows/admin-journey.md, index/business-rules.md]
 last_verified: 2026-09-15
 ---
 

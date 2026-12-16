@@ -11,7 +11,7 @@ last_verified: 2026-09-15
 
 | Method | Path | Access | Purpose | Feature |
 |---|---|---|---|---|
-| `GET` | `/analytics/dashboard` | staff (`dental_assistant` / `admin`) | Traffic volume, no-show rate, peak hours | `F-13` |
+| `GET` | `/analytics/dashboard` | **admin only** | Traffic volume, no-show rate, peak hours | `F-13` |
 
 ## Requirements
 
@@ -26,5 +26,4 @@ last_verified: 2026-09-15
 
 - No metric definitions exist. "Traffic", "no-show rate" and "peak hours" need explicit formulas and
   a denominator (booked × attended? including walk-ins?) — `OQ-17`.
-- Whether `dental_assistant` or only `admin` may view analytics is unstated — `OQ-21`.
 - No requirement for caching, so an unbounded query could violate `NFR-PERF-01` — `OQ-22`.

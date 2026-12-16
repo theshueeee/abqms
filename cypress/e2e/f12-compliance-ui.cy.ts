@@ -78,19 +78,33 @@ describe("F-12 compliance review", () => {
     cy.contains("No accounts are currently suspended.").should("be.visible");
   });
 
-  it("hides action buttons for a dental assistant", () => {
+  it("redirects a patient away without loading the queues", () => {
     cy.intercept("GET", "/api/auth/me", {
       statusCode: 200,
-      body: { user: { id: "2", role: "dental_assistant" } },
+      body: { user: { id: "2", role: "patient" } },
     });
-    cy.intercept("GET", "/api/accounts/flagged", { statusCode: 200, body: { flagged: [flaggedRow] } });
-    cy.intercept("GET", "/api/accounts/suspended", { statusCode: 200, body: { suspended: [suspendedRow] } });
+    cy.intercept("GET", "/api/appointments*", { statusCode: 200, body: { appointments: [] } });
+    cy.intercept("GET", "/api/accounts/*", cy.spy().as("queueRequest"));
 
     cy.visit("http://localhost:3000/staff/compliance");
-    cy.contains("Jane Doe").should("be.visible");
-    cy.contains("John Smith").should("be.visible");
+    cy.location("pathname").should("eq", "/patient/dashboard");
+    cy.get("@queueRequest").should("not.have.been.called");
+  });
+
+  it("re-checks the session on retry when it could not be verified", () => {
+    let verified = false;
+    cy.intercept("GET", "/api/auth/me", (request) => {
+      if (verified) request.reply({ statusCode: 200, body: { user: { id: "1", role: "admin" } } });
+      else request.reply({ statusCode: 500, body: { error: "Unavailable" } });
+    });
+    cy.intercept("GET", "/api/accounts/flagged", { statusCode: 200, body: { flagged: [flaggedRow] } });
+    cy.intercept("GET", "/api/accounts/suspended", { statusCode: 200, body: { suspended: [] } });
+
+    cy.visit("http://localhost:3000/staff/compliance");
+    cy.contains("Unable to verify your session.").should("be.visible");
     cy.contains("button", "Suspend account").should("not.exist");
-    cy.contains("button", "Reinstate account").should("not.exist");
-    cy.contains("Suspension actions require an admin.").should("be.visible");
+    cy.then(() => { verified = true; });
+    cy.contains("button", "Try again").click();
+    cy.contains("button", "Suspend account").should("be.visible");
   });
 });

@@ -32,7 +32,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-10` | Emergency Override | blocked | specified | OQ-13, OQ-19 | 7 | `feat(F-10)` |
 | `F-11` | Time-Block Management | complete | tested | — | 7 | `feat(F-11)` |
 | `F-12` | Flagging & Suspension Review | complete | tested | — | 11 | `feat(F-12)` |
-| `F-13` | Analytics Dashboard | blocked | specified | OQ-17, OQ-21, OQ-22 | 8 | `feat(F-13)` |
+| `F-13` | Analytics Dashboard | blocked | specified | OQ-17, OQ-22 | 8 | `feat(F-13)` |
 | `F-14` | Notifications | blocked | specified | OQ-12, OQ-14, D-06 | 8 | `feat(F-14)` |
 | `F-15` | Audit Logging | blocked | specified | OQ-08, OQ-22 | 8 | `feat(F-15)` |
 | `F-16` | Follow-up Booking | blocked | specified | OQ-15 | 7 | `feat(F-16)` |
@@ -103,7 +103,8 @@ page) is built last, after `F-13`.
 | `OQ-18` | `F-08`, `F-09` | decided for F-08; open for F-09 |
 | `OQ-19` | `F-02`, `F-04`, `F-06`, `F-10`, all | decided for F-04, F-06, F-12; open elsewhere |
 | `OQ-20` | `F-07`, `F-14` | decided |
-| `OQ-21` | `F-05`, `F-12`, `F-13`, `F-15` | decided for F-05/F-12; open for F-13/F-15 |
+| `OQ-21` | `F-05`, `F-12`, `F-13`, `F-15` | decided; closed by `OQ-26` (2026-12-17) |
+| `OQ-26` | `F-03`, `F-11`, `F-12`, `F-13`, `F-15`, `F-17` | decided 2026-12-17: two roles, Patient and Admin; tested |
 | `OQ-22` | every feature | decided for F-02; open for remaining NFRs |
 | `OQ-23` | `F-07`, `F-02` | decided |
 | `OQ-24` | `F-05`, `F-09`, `F-13` | open |
@@ -144,7 +145,7 @@ whether it is done. `Status` follows the same vocabulary.
 
 | ID | API / artifact | Test | Status |
 |---|---|---|---|
-| `FR-STAFF-01` | `POST /auth/staff/create` | assistant-refused integration | tested |
+| `FR-STAFF-01` | `POST /auth/staff/create` | patient-refused integration | tested |
 | `FR-STAFF-02` | `Staff.provisioned_by` | integration | tested |
 | `FR-STAFF-03` | role validation | invalid-role negative | tested |
 | `FR-STAFF-04` | duplicate email | negative | tested |

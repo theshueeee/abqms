@@ -34,7 +34,6 @@ const NAME_FIELD = { doctor: "full_name", room: "name" } as const;
 let server: Server;
 let baseUrl: string;
 let adminCookie: string;
-let assistantCookie: string;
 let patientCookie: string;
 let patientId: string;
 let appointmentTypeId: string;
@@ -84,7 +83,7 @@ async function listNames(kind: Kind): Promise<string[]> {
 
 function register(doctorId: unknown, roomId: unknown): Promise<Result> {
   sequence += 1;
-  return call("POST", "/walkin/register", assistantCookie, {
+  return call("POST", "/walkin/register", adminCookie, {
     doctor_id: doctorId,
     room_id: roomId,
     appointment_type_id: appointmentTypeId,
@@ -134,11 +133,14 @@ before(async () => {
 
   const password_hash = await hashPassword(password);
   const contact = { phone_number: "0123456789", password_hash };
-  for (const role of [StaffRole.admin, StaffRole.dental_assistant]) {
-    await prisma.staff.create({
-      data: { ...contact, full_name: `${marker} ${role}`, email: `${marker}-${role}@example.com`, role },
-    });
-  }
+  await prisma.staff.create({
+    data: {
+      ...contact,
+      full_name: `${marker} admin`,
+      email: `${marker}-admin@example.com`,
+      role: StaffRole.admin,
+    },
+  });
   const patient = await prisma.patient.create({
     data: {
       ...contact,
@@ -149,7 +151,6 @@ before(async () => {
   });
   patientId = patient.patient_id;
   adminCookie = await login(`${marker}-admin@example.com`);
-  assistantCookie = await login(`${marker}-dental_assistant@example.com`);
   patientCookie = await login(patient.email);
 
   const type = await prisma.appointmentType.create({
@@ -200,7 +201,7 @@ for (const kind of KINDS) {
     const name = uniqueName(kind);
     const id = await createId(kind, name);
     const denied = uniqueName(`${kind} denied`);
-    for (const [cookie, expected] of [[assistantCookie, 403], [patientCookie, 403], [undefined, 401]] as const) {
+    for (const [cookie, expected] of [[patientCookie, 403], [undefined, 401]] as const) {
       const body = { [field]: denied };
       assert.equal((await call("POST", `/${kind}s`, cookie, body)).status, expected);
       assert.equal((await call("PATCH", `/${kind}s/${id}`, cookie, body)).status, expected);
@@ -430,7 +431,7 @@ test("a deleted doctor cannot receive bookings, time blocks or rescheduled appoi
     scheduled_datetime: UPCOMING_SLOT,
   });
   assert.equal(booking.status, 404);
-  const block = await call("POST", "/timeblocks", assistantCookie, {
+  const block = await call("POST", "/timeblocks", adminCookie, {
     doctor_id: doctorId,
     start_datetime: "2030-03-20T05:00:00.000Z",
     end_datetime: "2030-03-20T06:00:00.000Z",
@@ -444,11 +445,11 @@ test("a deleted doctor cannot receive bookings, time blocks or rescheduled appoi
 });
 
 test("BR-08: staff accounts are not doctors, and bookings expose only the doctor's id and name", async () => {
-  const assistant = await prisma.staff.findFirstOrThrow({
-    where: { full_name: `${marker} ${StaffRole.dental_assistant}` },
+  const admin = await prisma.staff.findFirstOrThrow({
+    where: { full_name: `${marker} admin` },
   });
-  assert.ok(!(await listNames("doctor")).includes(assistant.full_name));
-  assert.equal((await register(assistant.staff_id, await createId("room"))).status, 404);
+  assert.ok(!(await listNames("doctor")).includes(admin.full_name));
+  assert.equal((await register(admin.staff_id, await createId("room"))).status, 404);
 
   const doctorName = uniqueName("doctor");
   const doctorId = await createId("doctor", doctorName);

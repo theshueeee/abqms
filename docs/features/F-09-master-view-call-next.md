@@ -75,7 +75,7 @@ Emergency overrides (`F-10`), registration (`F-07`). Showing the room on the pat
 | Integration | call-next happy path; empty-queue no-op | `queue-day` |
 | Concurrency | two parallel call-next calls advance exactly one ticket (transaction/row-lock proof) | `queue-day` |
 | Integration | realtime propagation to a subscribed client | `queue-day` |
-| Negative | assistant-less session (patient) refused on both routes | `patient-booker` |
+| Negative | patient session refused on both routes | `patient-booker` |
 | Integration | tickets carry doctor and room names, including for soft-deleted ones | `queue-day` |
 
 ## Open questions

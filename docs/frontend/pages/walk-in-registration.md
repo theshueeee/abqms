@@ -8,9 +8,9 @@
 ## Application mapping
 
 - Route: `/staff/walk-ins`
-- Role: Dental Assistant or Admin
+- Role: Admin
 - Owning feature: F-07
-- Entry: authenticated staff member
+- Entry: authenticated admin
 - Success: show the issued queue number; staff may register another patient
 
 ## Layout and components

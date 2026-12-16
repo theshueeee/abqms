@@ -8,7 +8,7 @@ parent: docs/SPEC.md
 related: [api/auth.md, index/roles-and-rbac.md, api/_conventions.md]
 rules: [BR-07, BR-08]
 depends_on: [F-02]
-last_verified: 2026-12-12
+last_verified: 2026-12-17
 ---
 
 # F-03 — Staff Provisioning & RBAC Enforcement
@@ -49,7 +49,7 @@ or commit it in an environment file.
 |---|---|---|
 | `FR-STAFF-01` | Only `admin` may create staff accounts | `POST /auth/staff/create` |
 | `FR-STAFF-02` | The creator is recorded in `Staff.provisioned_by` | `POST /auth/staff/create` |
-| `FR-STAFF-03` | `role` accepts only `dental_assistant` \| `admin` — **no doctor role** (`BR-08`) | `POST /auth/staff/create` |
+| `FR-STAFF-03` | `role` accepts only `admin` (`OQ-26`) — **no doctor role** (`BR-08`) | `POST /auth/staff/create` |
 | `FR-STAFF-04` | Duplicate staff email is rejected | `POST /auth/staff/create` |
 | `FR-STAFF-05` | An `is_active = false` staff member fails authentication with correct credentials | `POST /auth/login` |
 | `FR-STAFF-06` | Every route is guarded server-side; unauthenticated and wrong-role calls are refused with no data leakage | all |
@@ -58,11 +58,11 @@ or commit it in an environment file.
 
 ## Acceptance criteria
 
-1. **Given** a `dental_assistant` session, **when** `POST /auth/staff/create` is called, **then** the
+1. **Given** a patient session, **when** `POST /auth/staff/create` is called, **then** the
    response is `403` and no staff row is created.
 2. **Given** an `admin` session, **when** a valid staff payload is posted, **then** the row exists with
    `provisioned_by` set to the admin's `staff_id`.
-3. **Given** an `admin` session, **when** `role: "doctor"` is posted, **then** the request is rejected
+3. **Given** an `admin` session, **when** `role: "doctor"` or `role: "dental_assistant"` is posted, **then** the request is rejected
    by validation.
 4. **Given** a deactivated staff account, **when** it attempts login, **then** authentication fails even
    with the correct password.
@@ -73,23 +73,23 @@ or commit it in an environment file.
 
 | Level | What | Fixtures |
 |---|---|---|
-| Integration | admin creates staff; assistant is refused | `staff-admin`, `staff-assistant` |
+| Integration | admin creates an admin account; patient is refused | `staff-admin`, `patient-booker` |
 | Integration | invalid role rejected | `staff-admin` |
 | Integration | deactivated account cannot authenticate | `staff-inactive` |
-| Guard sweep | every registered route is covered by the guard (list routes from the router, assert protected) | `staff-assistant` |
+| Guard sweep | every registered route is covered by the guard (list routes from the router, assert protected) | `patient-booker` |
 | Negative | no-session call on each protected route returns 401 | none |
 | E2E | no-session staff provisioning returns 401 through the running API | `cypress/e2e/auth.cy.ts` |
 
 ## Open questions
 
 `OQ-02` — does not block staff provisioning itself. Decided 2026-12-15: doctors become a separate
-non-login `Doctor` table managed by admins (`F-17`); `FR-STAFF-03` is unchanged.
+non-login `Doctor` table managed by admins (`F-17`); `FR-STAFF-03` still has no doctor role.
 
 ## Checkpoint notes (2026-11-17)
 
 The shared session guard and role checks typecheck successfully. Database-backed login throttling
 is now shared across API instances. Integration coverage now passes for admin provisioning, creator
-tracking, invalid roles, inactive staff, assistant refusal, and unauthenticated access.
+tracking, invalid roles, inactive staff, patient refusal, and unauthenticated access.
 
 ## Commit scope
 

@@ -5,6 +5,7 @@ import { after, before, test } from "node:test";
 import { StaffRole } from "@prisma/client";
 import { createApp } from "../src/app";
 import { prisma } from "../src/db";
+import { createDoctorWithId } from "./fixtures";
 import { hashPassword } from "../src/auth/security";
 
 const marker = `walkin-test-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -13,6 +14,7 @@ let server: Server | undefined;
 let baseUrl: string;
 let staffCookie: string;
 let doctorId: string;
+let roomId: string;
 let appointmentTypeId: string;
 
 function cookieFrom(response: Response): string {
@@ -27,7 +29,8 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
 
 function expandedWalkinInput(overrides: Record<string, unknown> = {}) {
   return {
-    doctor_staff_id: doctorId,
+    doctor_id: doctorId,
+    room_id: roomId,
     appointment_type_id: appointmentTypeId,
     full_name: "Expanded Walk-in Patient",
     date_of_birth: "1995-04-10",
@@ -68,6 +71,8 @@ before(async () => {
     },
   });
   doctorId = doctor.staff_id;
+  await createDoctorWithId(doctorId, marker);
+  roomId = (await prisma.room.create({ data: { name: `${marker} room` } })).room_id;
 
   const login = await request("/api/auth/login", {
     method: "POST",
@@ -90,12 +95,18 @@ after(async () => {
   delete process.env.CLINIC_MOCK_NOW;
   try {
     if (doctorId) {
-      await prisma.queueTicket.deleteMany({ where: { doctor_staff_id: doctorId } });
-      await prisma.appointment.deleteMany({ where: { doctor_staff_id: doctorId } });
-      await prisma.patient.deleteMany({ where: { email: { startsWith: "walkin-" } } });
+      const registered = await prisma.appointment.findMany({
+        where: { doctor_id: doctorId },
+        select: { patient_id: true },
+      });
+      await prisma.queueTicket.deleteMany({ where: { doctor_id: doctorId } });
+      await prisma.appointment.deleteMany({ where: { doctor_id: doctorId } });
+      await prisma.patient.deleteMany({ where: { patient_id: { in: registered.map((row) => row.patient_id) } } });
       await prisma.patient.deleteMany({ where: { email: { startsWith: marker } } });
-      await prisma.auditLog.deleteMany({ where: { resource: "/walkin/register" } });
+      await prisma.auditLog.deleteMany({ where: { resource: "/walkin/register", user_id: doctorId } });
       await prisma.session.deleteMany({ where: { staff_id: doctorId } });
+      await prisma.doctor.deleteMany({ where: { doctor_id: doctorId } });
+      await prisma.room.deleteMany({ where: { room_id: roomId } });
       await prisma.staff.deleteMany({ where: { staff_id: doctorId } });
     }
     if (appointmentTypeId) {
@@ -118,7 +129,8 @@ test("staff can register a guest walk-in atomically", async () => {
     method: "POST",
     headers: { "content-type": "application/json", cookie: staffCookie },
     body: JSON.stringify({
-      doctor_staff_id: doctorId,
+      doctor_id: doctorId,
+      room_id: roomId,
       appointment_type_id: appointmentTypeId,
       full_name: "Walk-in Guest",
       phone_number: "0112345678",
@@ -165,7 +177,8 @@ test("walk-in registration is refused in PM mode", async () => {
       method: "POST",
       headers: { "content-type": "application/json", cookie: staffCookie },
       body: JSON.stringify({
-        doctor_staff_id: doctorId,
+        doctor_id: doctorId,
+        room_id: roomId,
         appointment_type_id: appointmentTypeId,
         full_name: "PM Guest",
         phone_number: "0112345678",
@@ -300,7 +313,8 @@ test("expanded walk-in requests require marked patient and next-of-kin fields", 
     method: "POST",
     headers: { "content-type": "application/json", cookie: staffCookie },
     body: JSON.stringify({
-      doctor_staff_id: doctorId,
+      doctor_id: doctorId,
+      room_id: roomId,
       appointment_type_id: appointmentTypeId,
       full_name: "Incomplete Patient",
       date_of_birth: "1995-04-10",

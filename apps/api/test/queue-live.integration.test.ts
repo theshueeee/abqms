@@ -6,6 +6,7 @@ import { QueueStatus, StaffRole } from "@prisma/client";
 import { createApp } from "../src/app";
 import { hashPassword } from "../src/auth/security";
 import { prisma } from "../src/db";
+import { createDoctorWithId } from "./fixtures";
 
 const marker = `queue-live-test-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const password = "correct horse battery staple";
@@ -69,7 +70,7 @@ async function createTicket(options: {
     data: {
       patient_id: options.patientId,
       appointment_type_id: options.appointmentTypeId,
-      doctor_staff_id: options.doctorId,
+      doctor_id: options.doctorId,
       scheduled_datetime: new Date(clinicNow),
       booking_channel: "walk_in",
       status: "checked_in",
@@ -80,7 +81,7 @@ async function createTicket(options: {
       ticket_id: options.ticketId,
       appointment_id: appointment.appointment_id,
       patient_id: options.patientId,
-      doctor_staff_id: options.doctorId,
+      doctor_id: options.doctorId,
       queue_date: options.date,
       queue_number: options.queueNumber,
       queue_status: options.status ?? "waiting",
@@ -112,6 +113,7 @@ before(async () => {
     },
   });
   doctorId = doctor.staff_id;
+  await createDoctorWithId(doctorId, marker);
   const otherDoctor = await prisma.staff.create({
     data: {
       full_name: "Other Queue Doctor",
@@ -122,6 +124,7 @@ before(async () => {
     },
   });
   otherDoctorId = otherDoctor.staff_id;
+  await createDoctorWithId(otherDoctorId, marker);
 
   const staffLogin = await request("/api/auth/login", {
     method: "POST",
@@ -157,10 +160,10 @@ after(async () => {
   const patientIds = [patientId, aheadPatientId, strangerPatientId].filter(Boolean);
   const doctorIds = [doctorId, otherDoctorId].filter(Boolean);
   await prisma.queueTicket.deleteMany({
-    where: { OR: [{ doctor_staff_id: { in: doctorIds } }, { patient_id: { in: patientIds } }] },
+    where: { OR: [{ doctor_id: { in: doctorIds } }, { patient_id: { in: patientIds } }] },
   });
   await prisma.appointment.deleteMany({
-    where: { OR: [{ doctor_staff_id: { in: doctorIds } }, { patient_id: { in: patientIds } }] },
+    where: { OR: [{ doctor_id: { in: doctorIds } }, { patient_id: { in: patientIds } }] },
   });
   await prisma.session.deleteMany({
     where: {
@@ -171,6 +174,7 @@ after(async () => {
     },
   });
   await prisma.patient.deleteMany({ where: { patient_id: { in: patientIds } } });
+  await prisma.doctor.deleteMany({ where: { doctor_id: { in: doctorIds } } });
   await prisma.staff.deleteMany({ where: { staff_id: { in: doctorIds } } });
   await prisma.appointmentType.deleteMany({
     where: { appointment_type_id: { in: appointmentTypeIds ?? [] } },

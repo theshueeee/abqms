@@ -5,11 +5,12 @@ import { after, before, beforeEach, test } from "node:test";
 import { StaffRole } from "@prisma/client";
 import { createApp } from "../src/app";
 import { prisma } from "../src/db";
+import { createDoctorWithId } from "./fixtures";
 import { hashPassword } from "../src/auth/security";
 
 const marker = `reschedule-test-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const password = "correct horse battery staple";
-const DEFAULT_DOCTOR_STAFF_ID = "20000000-0000-4000-8000-000000000001";
+const DEFAULT_DOCTOR_ID = "20000000-0000-4000-8000-000000000001";
 let server: Server;
 let baseUrl: string;
 let doctorId: string;
@@ -62,7 +63,7 @@ async function createAppointment(
     data: {
       patient_id: ownerPatientId,
       appointment_type_id: appointmentTypeId,
-      doctor_staff_id: doctorId,
+      doctor_id: doctorId,
       scheduled_datetime: new Date(scheduledDatetime),
       booking_channel: "online",
       status: status as never,
@@ -144,6 +145,7 @@ before(async () => {
     },
   });
   doctorId = doctor.staff_id;
+  await createDoctorWithId(doctorId, marker);
 
   const staffLogin = await request("/api/auth/login", {
     method: "POST",
@@ -227,7 +229,7 @@ after(async () => {
   await prisma.appointment.deleteMany({
     where: { patient_id: { in: [patientId, otherPatientId] } },
   });
-  await prisma.timeBlock.deleteMany({ where: { doctor_staff_id: doctorId } });
+  await prisma.timeBlock.deleteMany({ where: { doctor_id: doctorId } });
   await prisma.appointmentType.deleteMany({ where: { appointment_type_id: appointmentTypeId } });
   await prisma.auditLog.deleteMany({ where: { resource: "/appointments" } });
   await prisma.auditLog.deleteMany({ where: { resource: { startsWith: "/appointments/" } } });
@@ -239,6 +241,7 @@ after(async () => {
   await prisma.patient.deleteMany({
     where: { patient_id: { in: [patientId, otherPatientId] } },
   });
+  await prisma.doctor.deleteMany({ where: { doctor_id: doctorId } });
   await prisma.staff.deleteMany({ where: { staff_id: doctorId } });
   await prisma.$disconnect();
   await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
@@ -367,7 +370,7 @@ test("rescheduling onto a blocked slot is refused", async () => {
     method: "POST",
     headers: { "content-type": "application/json", cookie: staffCookie },
     body: JSON.stringify({
-      doctor_staff_id: doctorId,
+      doctor_id: doctorId,
       start_datetime: "2030-03-18T05:00:00.000Z",
       end_datetime: "2030-03-18T06:00:00.000Z",
       block_reason: "Academic duty",

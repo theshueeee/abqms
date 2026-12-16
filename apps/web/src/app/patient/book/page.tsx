@@ -14,7 +14,7 @@ type AppointmentType = {
 };
 
 type Doctor = {
-  staff_id: string;
+  doctor_id: string;
   full_name: string;
 };
 

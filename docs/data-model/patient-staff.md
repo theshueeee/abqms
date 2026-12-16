@@ -4,7 +4,7 @@ title: Data Model — Patient & Staff
 status: active
 parent: docs/SPEC.md
 related: [data-model/_overview.md, index/roles-and-rbac.md, index/business-rules.md]
-last_verified: 2026-11-17
+last_verified: 2026-12-17
 ---
 
 # Data Model — Patient & Staff
@@ -39,7 +39,7 @@ Patient login uses the unique email address plus password (`OQ-01`, decided 2026
 | `email` | String (unique) | |
 | `password_hash` | String | |
 | `phone_number` | String | |
-| `role` | Enum(`dental_assistant`, `admin`) | Doctors are **NOT** a role here (`BR-08`); see `OQ-02` for how the doctor resource is modelled |
+| `role` | Enum(`admin`) | The only staff role (`OQ-26`). Doctors are **NOT** a role here (`BR-08`); see `OQ-02` for how the doctor resource is modelled |
 | `is_active` | Boolean | Inactive staff must fail authentication (`F-03`) |
 | `provisioned_by` | FK → `Staff.staff_id` (self-ref, nullable) | Tracks who created the account |
 | `created_at` / `updated_at` | DateTime | |
@@ -47,7 +47,7 @@ Patient login uses the unique email address plus password (`OQ-01`, decided 2026
 **Former gap (`OQ-02`):** `Appointment.doctor_staff_id` was a FK to `Staff`, but no `Staff` row can
 represent a doctor under the current `role` enum. One of these must change:
 (a) add a non-login `doctor` role to the enum, (b) split out a `Doctor` entity, or
-(c) relabel bookings to reference an assistant-managed doctor resource table.
+(c) relabel bookings to reference a staff-managed doctor resource table.
 
 **Decided 2026-12-15 (`OQ-02`): option (b).** Doctors move to their own `Doctor` table with no login,
 managed by admins. Built in `F-17`; see `data-model/clinic-resources.md`.

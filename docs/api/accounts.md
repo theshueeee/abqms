@@ -11,13 +11,13 @@ last_verified: 2026-09-15
 
 | Method | Path | Access | Purpose | Feature |
 |---|---|---|---|---|
-| `GET` | `/accounts/flagged` | **staff only** (view) | Queue of flagged accounts awaiting review | `F-12` |
-| `GET` | `/accounts/suspended` | **staff only** (view) | Accounts under an active suspension, for reinstate review | `F-12` |
+| `GET` | `/accounts/flagged` | **admin only** | Queue of flagged accounts awaiting review | `F-12` |
+| `GET` | `/accounts/suspended` | **admin only** | Accounts under an active suspension, for reinstate review | `F-12` |
 | `PATCH` | `/accounts/:id/suspend` | **admin only** | Suspend a flagged account | `F-12` |
 | `PATCH` | `/accounts/:id/reinstate` | **admin only** | Clear a flag / reinstate | `F-12` |
 
-Access follows `index/roles-and-rbac.md`: the two review lists are readable by any staff member, while
-suspend/reinstate are admin-only (`OQ-21`, decided 2026-11-22).
+Access follows `index/roles-and-rbac.md`: the review lists and suspend/reinstate are all
+admin-only (`OQ-26`, decided 2026-12-17).
 
 ## Requirements
 
@@ -36,5 +36,5 @@ suspend/reinstate are admin-only (`OQ-21`, decided 2026-11-22).
 - `OQ-10` (2026-11-22): mapping is `pending ⇒ flagged`, `suspended ⇒ suspended`, `reinstated ⇒ active`
   (see `data-model/moderation.md`). Only the reschedule signal has a numeric trigger; the other two
   review signals are manual-review-only.
-- `OQ-21` (2026-11-22): suspend/reinstate are **admin only**; the review lists (`flagged`, `suspended`)
-  are readable by any staff member.
+- `OQ-21` (2026-11-22): suspend/reinstate are **admin only**. Since `OQ-26` (2026-12-17) the review
+  lists are too.

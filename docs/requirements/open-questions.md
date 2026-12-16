@@ -46,7 +46,7 @@ known password. It cannot sign in and exists only so default bookings have a val
 row when the question is decided.
 
 **Status: decided 2026-12-15.** Option (b): a separate `Doctor` table with no login, managed by
-admins (add, edit, soft-delete). `Staff.role` stays `dental_assistant | admin` and `BR-08` stands.
+admins (add, edit, soft-delete). `Staff.role` gains no doctor value and `BR-08` stands.
 Appointments, queue tickets and time-blocks reference `Doctor` (`doctor_id`); the placeholder
 above was migrated to a `Doctor` row with the same id. Built in `F-17` stage A, which
 replaces the working assumption above. See `data-model/clinic-resources.md`.
@@ -107,7 +107,7 @@ availability and booking. Holiday and override behavior remains with the respect
 **Problem:** `TimeBlock` has no soft-delete/active flag, yet `DELETE /timeblocks/:id` exists. A hard
 delete removes the explanation for a calendar that is now open.
 **Affects:** `F-11` (`FR-TB-06`) · `F-15`
-**Status: decided 2026-11-20.** Use `deleted_at` soft deletion. Dental Assistants release blocks
+**Status: decided 2026-11-20.** Use `deleted_at` soft deletion. Admins release blocks
 through a confirmation step; released blocks are excluded from normal time-block results but remain
 represented for audit history.
 
@@ -343,6 +343,10 @@ patient (self-service) or by any active staff member (`dental_assistant`, `admin
 `index/roles-and-rbac.md`. The analytics, suspension/reinstatement and audit-log-reading rows of
 this question remain open and are owned by `F-13`, `F-12` and `F-15` respectively.
 
+**Status: closed 2026-12-17 by `OQ-26`.** The dental assistant role no longer exists, so analytics,
+audit-log reading and the compliance review lists are all admin only. This supersedes the
+staff-readable review lists and the `dental_assistant` mention above.
+
 ## OQ-22 — No measurable non-functional targets
 
 **Status: decided 2026-10-29 for F-02.** Passwords use Argon2id with a minimum length of 12
@@ -396,6 +400,16 @@ appeared to conflict.
 transition, used exclusively by the decline-reschedule path. It uses the seeded system cancellation
 reason (`reason_id ...0099`, `is_system = true`) and audits with `details.path = "decline_reschedule"`.
 All other cancels remain refused on `no_show`.
+
+## OQ-26 — Which login roles exist
+
+**Problem:** Dental assistant and admin were separate staff roles with overlapping permissions.
+**Affects:** `F-03`, `F-11`, `F-12`, `F-13`, `F-15`, `F-17` · `index/roles-and-rbac.md`
+**Status: decided 2026-12-17.** Only **Patient** and **Admin** exist. Everything a dental assistant
+could do belongs to the admin, and patient permissions are unchanged. Migration
+`20261217000000_remove_dental_assistant_role` turns existing assistant accounts into admins, keeps
+`is_active` as it was, and deletes the unused staff placeholder from `OQ-02`. The `Staff` table, the
+`/staff` pages and `POST /auth/staff/create` keep their names.
 
 ---
 

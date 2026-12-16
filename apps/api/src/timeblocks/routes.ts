@@ -86,8 +86,8 @@ export function createTimeblocksRouter(): Router {
   });
   // Completes registration of the time-block listing route.
 
-  router.post("/", requireAuth([StaffRole.dental_assistant, StaffRole.admin]), async (
-    // Creates a time block only for authorized dental assistants or administrators.
+  router.post("/", requireAuth([StaffRole.admin]), async (
+    // Creates a time block only for administrators.
     request: AuthenticatedRequest,
     // Receives the authenticated request, including the current staff identity.
     response,
@@ -169,7 +169,7 @@ export function createTimeblocksRouter(): Router {
     }
   });
 
-  router.delete("/:id", requireAuth([StaffRole.dental_assistant, StaffRole.admin]), async (
+  router.delete("/:id", requireAuth([StaffRole.admin]), async (
     request: AuthenticatedRequest,
     response,
   ) => {

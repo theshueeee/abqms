@@ -367,7 +367,7 @@ export default function WalkinRegistrationPage() {
     async function loadPage() {
       try {
         const session = await apiRequest<{ user: { role?: string } }>("/auth/me", { method: "GET" });
-        if (session.user.role !== "admin" && session.user.role !== "dental_assistant") {
+        if (session.user.role !== "admin") {
           window.location.assign("/patient/dashboard");
           return;
         }

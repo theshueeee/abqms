@@ -8,7 +8,7 @@ parent: docs/SPEC.md
 related: [api/accounts.md, data-model/moderation.md, features/F-06-reschedule-and-cancel.md]
 rules: [BR-02, BR-05, BR-07]
 depends_on: [F-03, F-06]
-last_verified: 2026-11-22
+last_verified: 2026-12-17
 ---
 
 # F-12 — Flagging & Suspension Review
@@ -31,8 +31,8 @@ The reschedule logic that triggers flagging (`F-06`), analytics aggregation (`F-
 - `OQ-10` — status↔outcome mapping is `pending ⇒ flagged`, `suspended ⇒ suspended`,
   `reinstated ⇒ active` (enforced in `apps/api/src/moderation/mapping.ts`). Only `BR-02` has a numeric
   trigger; suspicious cancellations and override abuse are manual-review-only.
-- `OQ-21` — suspend/reinstate are **admin only** (`BR-07`); the pending/suspended review lists are
-  readable by any staff member.
+- `OQ-21` — suspend/reinstate are **admin only** (`BR-07`); since `OQ-26` (2026-12-17)
+  the pending/suspended review lists are too.
 
 Delivered in `apps/api/src/accounts/routes.ts` mounted at `/api/accounts` and in the staff compliance
 UI at `/staff/compliance`.
@@ -51,7 +51,7 @@ UI at `/staff/compliance`.
 | `FR-MOD-08` | Review actions are audited (`BR-06`) | → `F-15` |
 | `FR-MOD-09` | Emergency-override frequency is available as an abuse signal for reviewers (`BR-05`) | → `F-13` |
 | `FR-MOD-10` | `/accounts/suspended` lists accounts under an active suspension for reinstatement | `GET /accounts/suspended` |
-| `FR-MOD-11` | The client can read the current actor's `{ id, role }` to gate admin-only actions | `GET /auth/me` |
+| `FR-MOD-11` | The client can read the current actor's `{ id, role }` to gate the admin pages | `GET /auth/me` |
 
 ## Acceptance criteria
 
@@ -71,12 +71,12 @@ UI at `/staff/compliance`.
 | Level | What | Fixtures |
 |---|---|---|
 | Unit | status ↔ outcome mapping transitions (`OQ-10`) | `apps/api/test/accounts.integration.test.ts` (no DB) |
-| Integration | pending/suspended review lists; role gating (patient ❌, assistant view ✅, admin action ✅) | `accounts.integration.test.ts` |
+| Integration | pending/suspended review lists; role gating (patient ❌, admin ✅) | `accounts.integration.test.ts` |
 | Integration | suspend consumes the pending flag and records reviewer, reason, notes, audit | flagged patient + admin |
 | Integration | reinstate returns account to active and records audited outcome | suspended patient + admin |
 | Integration | suspended patient cannot log in; pre-existing session blocked on booking (`FR-MOD-06`) | suspended patient |
 | Negative | suspend without a pending flag; double suspend; reinstate without a suspension | clean / suspended patient |
-| UI (Cypress) | staff compliance queue renders, suspends, empty states, assistant hides actions | `cypress/e2e/f12-compliance-ui.cy.ts` |
+| UI (Cypress) | staff compliance queue renders, suspends, empty states, patient redirected, session re-check on retry | `cypress/e2e/f12-compliance-ui.cy.ts` |
 
 ## Open questions
 

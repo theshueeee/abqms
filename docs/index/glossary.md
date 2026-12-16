@@ -33,5 +33,5 @@ Terms used across the spec. If a term is defined here, no feature file re-define
 | **OCR** | Automated extraction of patient identity fields from an ID document image during walk-in registration. Provider, upload limits and image retention are **undecided** — `OQ-20` / `D-05`. |
 | **Doctor (resource)** | The clinician a booking/ticket is assigned to. Doctors are **not** login users (`BR-08`). Admin-managed `Doctor` records, built in `F-17` (`OQ-02` decided 2026-12-15). |
 | **Room (visiting room)** | The consulting room a walk-in is sent to, chosen at registration independently of the doctor. Admin-managed (`F-17`). Capacity is **undecided** — `OQ-05`. |
-| **Dental Assistant** | The staff role that performs every scheduling, queueing and moderation action on the doctors' behalf. |
+| **Admin** | The only staff role (`OQ-26`); performs every scheduling, queueing and moderation action on the doctors' behalf. |
 | **Patient record** | The patient's own history view (bookings, tickets, reschedules). |

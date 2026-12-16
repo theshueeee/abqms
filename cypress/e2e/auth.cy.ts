@@ -44,7 +44,7 @@ describe("authentication API flows", () => {
         full_name: "Unauthenticated Cypress Staff",
         email: `cypress-staff-${Date.now()}@example.com`,
         phone_number: "0123456789",
-        role: "dental_assistant",
+        role: "admin",
         password,
       },
     }).then((response) => {

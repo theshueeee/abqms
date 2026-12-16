@@ -3,7 +3,7 @@ id: F-13
 title: Analytics Dashboard
 spec_status: blocked
 delivery_status: open
-blocked_by: [OQ-17, OQ-21, OQ-22]
+blocked_by: [OQ-17, OQ-22]
 parent: docs/SPEC.md
 related: [api/analytics.md, requirements/non-functional.md, features/F-12-flagging-and-suspension.md]
 rules: [BR-01, BR-05]
@@ -30,7 +30,6 @@ Real-time queue surfaces (`F-08`, `F-09`), compliance decisions (`F-12`).
 - `OQ-17` — **no metric is defined**. "Traffic", "no-show rate" and "peak hours" each need a formula
   and a denominator (does traffic include walk-ins? is the no-show denominator booked or arrived?).
   Without this, any implementation is unverifiable.
-- `OQ-21` — whether `dental_assistant` may view analytics or only `admin`.
 - `OQ-22` — no caching or performance target, so an unbounded query can violate `NFR-PERF-01`.
 
 ## Requirements
@@ -44,7 +43,7 @@ Real-time queue surfaces (`F-08`, `F-09`), compliance decisions (`F-12`).
 | `FR-AN-05` | Aggregate results only — no patient-identifying fields | same |
 | `FR-AN-06` | Daily-cap utilisation per doctor (`BR-01`) is visible, so the cap can be operated | same |
 | `FR-AN-07` | Emergency-override counts per actor are visible as an abuse signal (`BR-05`) | same |
-| `FR-AN-08` | Only staff may read analytics (`BR-07`) | same |
+| `FR-AN-08` | Only admins may read analytics (`BR-07`) | same |
 
 ## Acceptance criteria
 
@@ -64,11 +63,11 @@ Real-time queue surfaces (`F-08`, `F-09`), compliance decisions (`F-12`).
 | Unit | each formula against a hand-computed expected value (the core test of this feature) | `analytics-seed` |
 | Unit | hour-of-day bucketing across a day boundary and across the timezone rule (`OQ-14`) | `analytics-seed` |
 | Integration | date-range filtering inclusivity at both ends | `analytics-seed` |
-| Security | aggregate-only payload; staff-only access | `patient-booker` |
+| Security | aggregate-only payload; admin-only access | `patient-booker` |
 
 ## Open questions
 
-`OQ-17` (blocks all metrics) · `OQ-21` · `OQ-22`.
+`OQ-17` (blocks all metrics) · `OQ-22`.
 
 ## Commit scope
 

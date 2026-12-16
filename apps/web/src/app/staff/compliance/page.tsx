@@ -4,8 +4,6 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, apiRequest } from "@/lib/api";
 
-type UserRole = "patient" | "dental_assistant" | "admin";
-
 type Flag = {
   suspension_id: string;
   flagging_reason: string;
@@ -87,11 +85,9 @@ function ActionMessage({ state }: { state: ActionState }) {
 
 function FlaggedCard({
   row,
-  canAct,
   onChanged,
 }: {
   row: FlaggedRow;
-  canAct: boolean;
   onChanged: () => void;
 }) {
   const { state, start, fail } = useAction("suspend");
@@ -134,43 +130,41 @@ function FlaggedCard({
               Flagged {formatClinicDate(row.flag.flagged_at)}
             </time>
           ) : null}
-          {canAct ? (
-            <div className="mt-4">
-              <label htmlFor={`reason-${row.patient.patient_id}`} className="mb-1 block text-sm font-semibold text-slate-800">
-                Suspension reason
-              </label>
-              <input
-                id={`reason-${row.patient.patient_id}`}
-                name="reason"
-                value={reason}
-                onChange={(event) => setReason(event.target.value)}
-                placeholder="e.g. Repeat booking abuse"
-                disabled={state.busy}
-                className="h-10 w-full rounded-xl border border-[#cbd8d4] bg-white px-3 text-base outline-none transition focus:border-[#087b78] focus:ring-2 focus:ring-[#087b78]/20"
-              />
-              <label htmlFor={`notes-${row.patient.patient_id}`} className="mb-1 mt-3 block text-sm font-semibold text-slate-800">
-                Admin notes <span className="font-normal text-slate-400">(optional)</span>
-              </label>
-              <textarea
-                id={`notes-${row.patient.patient_id}`}
-                name="admin_notes"
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-                rows={2}
-                disabled={state.busy}
-                className="w-full rounded-xl border border-[#cbd8d4] bg-white px-3 py-2 text-base outline-none transition focus:border-[#087b78] focus:ring-2 focus:ring-[#087b78]/20"
-              />
-              <button
-                type="button"
-                onClick={submit}
-                disabled={state.busy}
-                className="mt-3 inline-flex h-10 items-center justify-center rounded-full bg-[#087b78] px-5 text-sm font-bold text-white transition hover:bg-[#066764] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {state.busy ? "Suspending..." : "Suspend account"}
-              </button>
-              <ActionMessage state={state} />
-            </div>
-          ) : null}
+          <div className="mt-4">
+            <label htmlFor={`reason-${row.patient.patient_id}`} className="mb-1 block text-sm font-semibold text-slate-800">
+              Suspension reason
+            </label>
+            <input
+              id={`reason-${row.patient.patient_id}`}
+              name="reason"
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              placeholder="e.g. Repeat booking abuse"
+              disabled={state.busy}
+              className="h-10 w-full rounded-xl border border-[#cbd8d4] bg-white px-3 text-base outline-none transition focus:border-[#087b78] focus:ring-2 focus:ring-[#087b78]/20"
+            />
+            <label htmlFor={`notes-${row.patient.patient_id}`} className="mb-1 mt-3 block text-sm font-semibold text-slate-800">
+              Admin notes <span className="font-normal text-slate-400">(optional)</span>
+            </label>
+            <textarea
+              id={`notes-${row.patient.patient_id}`}
+              name="admin_notes"
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+              rows={2}
+              disabled={state.busy}
+              className="w-full rounded-xl border border-[#cbd8d4] bg-white px-3 py-2 text-base outline-none transition focus:border-[#087b78] focus:ring-2 focus:ring-[#087b78]/20"
+            />
+            <button
+              type="button"
+              onClick={submit}
+              disabled={state.busy}
+              className="mt-3 inline-flex h-10 items-center justify-center rounded-full bg-[#087b78] px-5 text-sm font-bold text-white transition hover:bg-[#066764] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {state.busy ? "Suspending..." : "Suspend account"}
+            </button>
+            <ActionMessage state={state} />
+          </div>
         </div>
       </div>
     </li>
@@ -179,11 +173,9 @@ function FlaggedCard({
 
 function SuspendedCard({
   row,
-  canAct,
   onChanged,
 }: {
   row: SuspendedRow;
-  canAct: boolean;
   onChanged: () => void;
 }) {
   const { state, start, fail } = useAction("reinstate");
@@ -218,16 +210,14 @@ function SuspendedCard({
               Suspended {formatClinicDate(row.record.reviewed_at)}
             </time>
           ) : null}
-          {canAct ? (
-            <button
-              type="button"
-              onClick={submit}
-              disabled={state.busy}
-              className="mt-3 inline-flex h-10 items-center justify-center rounded-full border border-[#087b78] px-5 text-sm font-bold text-[#087b78] transition hover:bg-[#eaf4e5] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {state.busy ? "Reinstating..." : "Reinstate account"}
-            </button>
-          ) : null}
+          <button
+            type="button"
+            onClick={submit}
+            disabled={state.busy}
+            className="mt-3 inline-flex h-10 items-center justify-center rounded-full border border-[#087b78] px-5 text-sm font-bold text-[#087b78] transition hover:bg-[#eaf4e5] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {state.busy ? "Reinstating..." : "Reinstate account"}
+          </button>
           <ActionMessage state={state} />
         </div>
       </div>
@@ -251,7 +241,7 @@ function StaffHeader() {
 }
 
 export default function CompliancePage() {
-  const [role, setRole] = useState<UserRole | "guest" | "pending">("pending");
+  const [role, setRole] = useState<"admin" | "guest" | "pending">("pending");
   const [flagged, setFlagged] = useState<FlaggedRow[]>([]);
   const [suspended, setSuspended] = useState<SuspendedRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -277,7 +267,7 @@ export default function CompliancePage() {
       .then((body) => {
         if (cancelled) return;
         const currentRole = body.user?.role;
-        if (currentRole === "admin" || currentRole === "dental_assistant") {
+        if (currentRole === "admin") {
           setRole(currentRole);
           setLoading(false);
         } else {
@@ -298,7 +288,7 @@ export default function CompliancePage() {
   }, []);
 
   useEffect(() => {
-    if (role === "pending" || role === "guest") return;
+    if (role !== "admin") return;
     refresh();
   }, [role, refresh]);
 
@@ -310,25 +300,19 @@ export default function CompliancePage() {
     );
   }
 
-  const canAct = role === "admin";
-
   return (
     <div className="min-h-screen bg-[#f7f8f6]">
       <StaffHeader />
       <main className="mx-auto max-w-5xl px-5 py-8">
         <h1 className="text-2xl font-black tracking-tight text-slate-900">Compliance Review</h1>
-        {canAct ? (
-          <p className="mt-1 text-sm text-slate-600">Review flagged accounts and manage suspensions.</p>
-        ) : (
-          <p className="mt-1 text-sm text-slate-600">Review queue. Suspension actions require an admin.</p>
-        )}
+        <p className="mt-1 text-sm text-slate-600">Review flagged accounts and manage suspensions.</p>
 
         {error ? (
           <div role="alert" className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
             <p>{error}</p>
             <button
               type="button"
-              onClick={refresh}
+              onClick={role === "admin" ? refresh : () => window.location.reload()}
               className="mt-3 inline-flex h-10 items-center justify-center rounded-full border border-red-300 px-4 font-bold"
             >
               Try again
@@ -347,7 +331,7 @@ export default function CompliancePage() {
           ) : (
             <ul className="mt-4 grid gap-4">
               {flagged.map((row) => (
-                <FlaggedCard key={row.patient.patient_id} row={row} canAct={canAct} onChanged={refresh} />
+                <FlaggedCard key={row.patient.patient_id} row={row} onChanged={refresh} />
               ))}
             </ul>
           )}
@@ -364,7 +348,7 @@ export default function CompliancePage() {
           ) : (
             <ul className="mt-4 grid gap-4">
               {suspended.map((row) => (
-                <SuspendedCard key={row.patient.patient_id} row={row} canAct={canAct} onChanged={refresh} />
+                <SuspendedCard key={row.patient.patient_id} row={row} onChanged={refresh} />
               ))}
             </ul>
           )}

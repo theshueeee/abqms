@@ -25,7 +25,7 @@ Slot generation itself (`F-04`), staff provisioning (`F-03`).
 
 ## Decision
 
-- `OQ-07` is resolved with `deleted_at` soft deletion. The Dental Assistant confirms a release,
+- `OQ-07` is resolved with `deleted_at` soft deletion. The admin confirms a release,
   active listings and availability exclude released blocks, and the release is audited.
 
 ## Requirements
@@ -58,7 +58,7 @@ Slot generation itself (`F-04`), staff provisioning (`F-03`).
 |---|---|---|
 | Unit | overlap detection across boundary cases (touching ends, containment) | none |
 | Integration | create → availability shrinks; release → availability returns | `doctor-slots` |
-| Integration | audit row written on create and release | `staff-assistant` |
+| Integration | audit row written on create and release | `staff-admin` |
 | Integration | confirmed appointment conflicts with block creation and confirmation | `doctor-slots` |
 | Concurrency | block creation and appointment confirmation use the doctor-day lock | `doctor-slots` |
 | Negative | patient actor; inverted date range; unknown or already released id | `patient-booker` |

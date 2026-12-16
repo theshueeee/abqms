@@ -105,7 +105,7 @@ before(async () => {
       full_name: "Appointment Doctor",
       email: email("doctor"),
       phone_number: "0123456789",
-      role: StaffRole.dental_assistant,
+      role: StaffRole.admin,
       password_hash: await hashPassword(password),
     },
   });

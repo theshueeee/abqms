@@ -21,7 +21,7 @@ const queueTicket = {
 function stubWalkinPage() {
   cy.intercept("GET", "/api/auth/me", {
     statusCode: 200,
-    body: { user: { id: "1", role: "dental_assistant" } },
+    body: { user: { id: "1", role: "admin" } },
   });
   cy.intercept("GET", "/api/doctors", { statusCode: 200, body: { doctors: [doctor] } });
   cy.intercept("GET", "/api/rooms", { statusCode: 200, body: { rooms: [room] } });

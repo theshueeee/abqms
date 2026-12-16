@@ -62,7 +62,7 @@ Patient self-booking (`F-04`), any clinical content.
 |---|---|---|
 | Unit | cap arithmetic with follow-ups counted and exempt (two cases, one enabled by `OQ-15`) | `doctor-slots` |
 | Unit | chain assembly for depth 1 and depth 2 | `followup-chain` |
-| Integration | completed visit → follow-up created with correct parent | `staff-assistant` |
+| Integration | completed visit → follow-up created with correct parent | `staff-admin` |
 | Integration | confirmation email enqueued for the follow-up | `email-stub` |
 | Negative | non-completed parent; patient actor | `patient-booker` |
 

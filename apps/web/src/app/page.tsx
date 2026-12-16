@@ -112,7 +112,7 @@ export default function HomePage() {
             <p className="mt-1 text-sm text-slate-600">Monday to Friday · 8:00 AM – 5:00 PM</p>
           </div>
           <p className="max-w-md text-sm leading-6 text-slate-600">
-            Need help with your visit? Our dental assistants are here to help you at the clinic.
+            Need help with your visit? Our clinic team is here to help you at the clinic.
           </p>
         </div>
       </section>

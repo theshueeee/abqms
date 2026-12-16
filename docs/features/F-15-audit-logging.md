@@ -44,7 +44,7 @@ Analytics aggregation (`F-13`) — audit data is an operational trail, not a met
 | `FR-AUDIT-03` | Non-HTTP events are representable (login, password reset, cron send, automatic flag, override) — requires an action-namespace change (`OQ-08`) | — |
 | `FR-AUDIT-04` | The actor's type (patient vs staff) is resolvable from every entry (`OQ-08`) | `GET /audit-logs` |
 | `FR-AUDIT-05` | `details` records enough context to reconstruct what changed, with no secrets or password material | all |
-| `FR-AUDIT-06` | `GET /audit-logs` is staff/admin only (`BR-07`) | `GET /audit-logs` |
+| `FR-AUDIT-06` | `GET /audit-logs` is admin only (`BR-07`) | `GET /audit-logs` |
 | `FR-AUDIT-07` | Supports filtering by actor, action, resource and date range | `GET /audit-logs` |
 | `FR-AUDIT-08` | Entries are immutable — no update or delete route exists | — |
 
@@ -63,9 +63,9 @@ Analytics aggregation (`F-13`) — audit data is an operational trail, not a met
 | Level | What | Fixtures |
 |---|---|---|
 | Unit | event-shaping function for each action type, including non-HTTP events | none |
-| Integration | each mutating route emits exactly one row (route sweep driven by `api/*` inventory) | `staff-assistant` |
+| Integration | each mutating route emits exactly one row (route sweep driven by `api/*` inventory) | `staff-admin` |
 | Resilience | audit sink failure does not affect the response or status code | `db-failpoint` |
-| Security | staff-only read; no secret material in `details` | `patient-booker` |
+| Security | admin-only read; no secret material in `details` | `patient-booker` |
 | Integration | filters return the expected subsets | `audit-seed` |
 
 ## Open questions

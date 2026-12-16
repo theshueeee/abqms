@@ -8,6 +8,8 @@ import { recordAudit } from "../audit";
 // Imports the audit helper that records successful appointment actions.
 import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
 // Imports authentication types and middleware for ownership and permission checks.
+import { lockActiveDoctor } from "../clinic-resources/locks";
+import { doctorSelection } from "../clinic-resources/service";
 import { prisma } from "../db";
 // Imports the shared Prisma database client used by every appointment query.
 import {
@@ -35,7 +37,7 @@ const TIME_ZONE = "Asia/Kuala_Lumpur";
 // Defines the clinic-local timezone used to interpret all displayed and validated appointment times.
 const DEFAULT_APPOINTMENT_TYPE_ID = "10000000-0000-4000-8000-000000000001";
 // Supplies the seeded default appointment type used when a patient omits one.
-const DEFAULT_DOCTOR_STAFF_ID = "20000000-0000-4000-8000-000000000001";
+const DEFAULT_DOCTOR_ID = "20000000-0000-4000-8000-000000000001";
 // Supplies the seeded default doctor used when a patient omits a doctor.
 const CHECKIN_WINDOW_MINUTES = 15;
 // Defines how many minutes after the scheduled time remain available for check-in.
@@ -44,7 +46,7 @@ const appointmentInclude = {
   // Declares the related records that should accompany appointment response objects.
   appointment_type: true,
   // Includes the service type and its duration.
-  doctor: true,
+  doctor: { select: doctorSelection },
   // Includes the assigned doctor record.
   patient: true,
   // Includes the assigned patient record.
@@ -62,7 +64,7 @@ const bookingSchema = z.object({
   // Validates optional booking defaults and the required appointment datetime.
   appointment_type_id: z.string().uuid().optional(),
   // Accepts an optional valid UUID for the chosen appointment type.
-  doctor_staff_id: z.string().uuid().optional(),
+  doctor_id: z.string().uuid().optional(),
   // Accepts an optional valid UUID for the chosen doctor.
   scheduled_datetime: z.coerce.date(),
   // Coerces a submitted ISO/date value into a JavaScript Date.
@@ -371,35 +373,33 @@ async function resolveAppointmentType(
 }
 // Ends the appointment-type resolver.
 
-async function resolveDoctor(client: DbClient, doctorStaffId?: string) {
+async function resolveDoctor(client: DbClient, doctorId?: string) {
   // Resolves an active doctor, optionally honoring a caller-selected doctor.
-  const selection = { staff_id: true, full_name: true } as const;
-  // Limits doctor result fields to the identifier and display name.
-  if (doctorStaffId) {
+  if (doctorId) {
     // Branches when the caller supplied a specific doctor.
-    return client.staff.findFirst({
-      // Searches for an active staff row with the exact doctor ID.
-      where: { staff_id: doctorStaffId, is_active: true },
-      // Excludes inactive and unrelated staff.
-      select: selection,
+    return client.doctor.findFirst({
+      // Searches for an active doctor row with the exact doctor ID.
+      where: { doctor_id: doctorId, deleted_at: null },
+      // Excludes deleted and unrelated doctors.
+      select: doctorSelection,
       // Returns only the selected doctor fields.
     });
     // Returns the requested active doctor or null.
   }
-  const preferred = await client.staff.findFirst({
+  const preferred = await client.doctor.findFirst({
     // Looks for the clinic's seeded default doctor.
-    where: { staff_id: DEFAULT_DOCTOR_STAFF_ID, is_active: true },
-    // Restricts fallback lookup to active staff.
-    select: selection,
+    where: { doctor_id: DEFAULT_DOCTOR_ID, deleted_at: null },
+    // Restricts fallback lookup to active doctors.
+    select: doctorSelection,
     // Keeps the doctor response shape consistent.
   });
-  return preferred ?? client.staff.findFirst({
+  return preferred ?? client.doctor.findFirst({
     // Falls back to the earliest active doctor when the seeded default is unavailable.
-    where: { is_active: true },
-    // Excludes inactive staff.
+    where: { deleted_at: null },
+    // Excludes deleted doctors.
     orderBy: { created_at: "asc" },
     // Uses creation order as a deterministic fallback.
-    select: selection,
+    select: doctorSelection,
     // Returns only identifier and display name.
   });
   // Returns the preferred, fallback, or null doctor.
@@ -433,7 +433,7 @@ async function assertNoConflict(
     // Loads potentially conflicting appointments from the proposed doctor's same clinic day.
     where: {
       // Defines candidate filters for active appointments.
-      doctor_staff_id: doctorId,
+      doctor_id: doctorId,
       // Matches only appointments assigned to the proposed doctor.
       scheduled_datetime: { gte: dayStart, lt: dayEnd },
       // Limits candidates to the proposed local day.
@@ -482,7 +482,7 @@ async function assertNoConflict(
     // Searches for an active time block that intersects the proposed slot.
     where: {
       // Defines block conflict filters.
-      doctor_staff_id: doctorId,
+      doctor_id: doctorId,
       // Matches blocks belonging to the proposed doctor.
       deleted_at: null,
       // Excludes released soft-deleted blocks.
@@ -529,9 +529,9 @@ export function createAppointmentsRouter(): Router {
     // Returns all currently available PM slots for a date, doctor, and appointment type.
     const date = typeof request.query.date === "string" ? request.query.date : undefined;
     // Reads the optional date query parameter and keeps only string values.
-    const doctorId = typeof request.query.doctor_staff_id === "string"
+    const doctorId = typeof request.query.doctor_id === "string"
       // Reads the optional doctor filter and keeps only string values.
-      ? request.query.doctor_staff_id
+      ? request.query.doctor_id
       // Uses the supplied doctor UUID when present.
       : undefined;
       // Uses no doctor filter when the parameter is absent or not a string.
@@ -587,7 +587,7 @@ export function createAppointmentsRouter(): Router {
       const [blocks, appointments] = await Promise.all([
         prisma.timeBlock.findMany({
           where: {
-            doctor_staff_id: doctor.staff_id,
+            doctor_id: doctor.doctor_id,
             deleted_at: null,
             start_datetime: { lt: dayEnd },
             end_datetime: { gt: dayStart },
@@ -595,7 +595,7 @@ export function createAppointmentsRouter(): Router {
         }),
         prisma.appointment.findMany({
           where: {
-            doctor_staff_id: doctor.staff_id,
+            doctor_id: doctor.doctor_id,
             scheduled_datetime: { gte: dayStart, lt: dayEnd },
             status: { in: [
               AppointmentStatus.pending,
@@ -642,8 +642,8 @@ export function createAppointmentsRouter(): Router {
   router.get("/", requireAuth(), async (request: AuthenticatedRequest, response) => {
     // Lists appointments owned by a patient or filtered/searchable appointments for clinic staff.
     const date = typeof request.query.date === "string" ? request.query.date : undefined;
-    const doctorId = typeof request.query.doctor_staff_id === "string"
-      ? request.query.doctor_staff_id
+    const doctorId = typeof request.query.doctor_id === "string"
+      ? request.query.doctor_id
       : undefined;
     try {
       let where: Prisma.AppointmentWhereInput = {};
@@ -663,15 +663,15 @@ export function createAppointmentsRouter(): Router {
         }
         if (doctorId) {
           if (!z.string().uuid().safeParse(doctorId).success) {
-            response.status(400).json({ error: "Invalid doctor_staff_id" });
+            response.status(400).json({ error: "Invalid doctor_id" });
             return;
           }
-          where.doctor_staff_id = doctorId;
+          where.doctor_id = doctorId;
         }
       }
       const appointments = await prisma.appointment.findMany({
         where,
-        include: { appointment_type: true, doctor: true, patient: true },
+        include: { appointment_type: true, doctor: { select: doctorSelection }, patient: true },
         orderBy: { scheduled_datetime: "asc" },
       });
       response.json({ appointments });
@@ -750,7 +750,7 @@ export function createAppointmentsRouter(): Router {
           // Resolves the service and doctor concurrently within the transaction.
           resolveAppointmentType(transaction, input.appointment_type_id),
           // Loads the requested or fallback active appointment type.
-          resolveDoctor(transaction, input.doctor_staff_id),
+          resolveDoctor(transaction, input.doctor_id),
           // Loads the requested or fallback active doctor.
         ]);
         // Completes concurrent resolution of booking resources.
@@ -759,8 +759,10 @@ export function createAppointmentsRouter(): Router {
         if (!appointmentType) return { kind: "type" as const };
         // Returns a typed appointment-type-not-found result.
 
-        await lockDoctorDay(transaction, doctor.staff_id, input.scheduled_datetime);
+        await lockDoctorDay(transaction, doctor.doctor_id, input.scheduled_datetime);
         // Serializes all writes for this doctor and local clinic day.
+        if (!(await lockActiveDoctor(transaction, doctor.doctor_id))) return { kind: "doctor" as const };
+        // Refuses a doctor deleted since it was resolved, and blocks a delete until this booking commits.
         const patient = await transaction.patient.findUnique({ where: { patient_id: patientId } });
         // Loads the target patient to verify account existence and suspension state.
         if (!patient || patient.account_status === "suspended") return { kind: "patient" as const };
@@ -775,7 +777,7 @@ export function createAppointmentsRouter(): Router {
 
         const conflict = await assertNoConflict(
           transaction,
-          doctor.staff_id,
+          doctor.doctor_id,
           input.scheduled_datetime,
           appointmentType.default_duration_minutes,
         );
@@ -785,12 +787,12 @@ export function createAppointmentsRouter(): Router {
           data: {
             patient_id: patientId!,
             appointment_type_id: appointmentType.appointment_type_id,
-            doctor_staff_id: doctor.staff_id,
+            doctor_id: doctor.doctor_id,
             scheduled_datetime: input.scheduled_datetime,
             booking_channel: "online",
             status: AppointmentStatus.confirmed,
           },
-          include: { appointment_type: true, doctor: true, patient: true },
+          include: { appointment_type: true, doctor: { select: doctorSelection }, patient: true },
         });
         return { kind: "created" as const, appointment };
       });
@@ -929,12 +931,12 @@ export function createAppointmentsRouter(): Router {
         const arrivedAt = now;
         const queueDate = startOfLocalDay(scheduled);
         const local = localDateParts(scheduled);
-        const lockKey = `${appointment.doctor_staff_id}:${local.year}-${String(local.month).padStart(2, "0")}-${String(local.day).padStart(2, "0")}`;
+        const lockKey = `${appointment.doctor_id}:${local.year}-${String(local.month).padStart(2, "0")}-${String(local.day).padStart(2, "0")}`;
         await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
 
         const position = await transaction.queueTicket.count({
           where: {
-            doctor_staff_id: appointment.doctor_staff_id,
+            doctor_id: appointment.doctor_id,
             queue_date: queueDate,
           },
         });
@@ -942,7 +944,7 @@ export function createAppointmentsRouter(): Router {
           data: {
             appointment_id: appointmentId,
             patient_id: appointment.patient_id,
-            doctor_staff_id: appointment.doctor_staff_id,
+            doctor_id: appointment.doctor_id,
             queue_date: queueDate,
             queue_number: `B-${String(position + 1).padStart(3, "0")}`,
             queue_status: "waiting",
@@ -1075,7 +1077,8 @@ export function createAppointmentsRouter(): Router {
           return { kind: "exhausted" as const, used };
         }
 
-        await lockDoctorDay(transaction, appointment.doctor_staff_id, input.scheduled_datetime);
+        await lockDoctorDay(transaction, appointment.doctor_id, input.scheduled_datetime);
+        if (!(await lockActiveDoctor(transaction, appointment.doctor_id))) return { kind: "doctor" as const };
 
         const slotValidation = validatePmSlot(
           input.scheduled_datetime,
@@ -1086,7 +1089,7 @@ export function createAppointmentsRouter(): Router {
 
         const conflict = await assertNoConflict(
           transaction,
-          appointment.doctor_staff_id,
+          appointment.doctor_id,
           input.scheduled_datetime,
           appointment.appointment_type.default_duration_minutes,
           appointment.appointment_id,
@@ -1097,7 +1100,7 @@ export function createAppointmentsRouter(): Router {
         const updated = await transaction.appointment.update({
           where: { appointment_id: appointmentId },
           data: { scheduled_datetime: input.scheduled_datetime },
-          include: { appointment_type: true, doctor: true, patient: true },
+          include: { appointment_type: true, doctor: { select: doctorSelection }, patient: true },
         });
         await transaction.rescheduleLog.create({
           data: {
@@ -1128,6 +1131,10 @@ export function createAppointmentsRouter(): Router {
           reschedules_used: result.used,
           limit: RESCHEDULE_LIMIT,
         });
+        return;
+      }
+      if (result.kind === "doctor") {
+        response.status(409).json({ error: "The assigned doctor is no longer available" });
         return;
       }
       if (result.kind === "hours") {

@@ -1,6 +1,11 @@
 const doctor = {
-  staff_id: "20000000-0000-4000-8000-000000000001",
+  doctor_id: "20000000-0000-4000-8000-000000000001",
   full_name: "General Clinic Doctor",
+};
+
+const room = {
+  room_id: "30000000-0000-4000-8000-000000000001",
+  name: "General Clinic Room",
 };
 
 const appointmentType = {
@@ -19,6 +24,7 @@ function stubWalkinPage() {
     body: { user: { id: "1", role: "dental_assistant" } },
   });
   cy.intercept("GET", "/api/doctors", { statusCode: 200, body: { doctors: [doctor] } });
+  cy.intercept("GET", "/api/rooms", { statusCode: 200, body: { rooms: [room] } });
   cy.intercept("GET", "/api/appointment-types", {
     statusCode: 200,
     body: { appointment_types: [appointmentType] },
@@ -65,7 +71,8 @@ function fillWalkinDetails(enterIdNumber = true, autoRn = false) {
   cy.get("#matric-year").type("2020");
   cy.get("#faculty").type("Dentistry");
   if (enterIdNumber) cy.get("#id-number").clear().type("950101145123");
-  cy.get("#doctor").select(doctor.staff_id);
+  cy.get("#doctor").select(doctor.doctor_id);
+  cy.get("#room").select(room.room_id);
   cy.get("#appointment-type").select(appointmentType.appointment_type_id);
 }
 
@@ -83,7 +90,8 @@ describe("F-07 staff walk-in registration", () => {
     cy.contains("button", "Save & Add to Queue").click();
 
     cy.wait("@registerWalkin").its("request.body").should("deep.include", {
-      doctor_staff_id: doctor.staff_id,
+      doctor_id: doctor.doctor_id,
+      room_id: room.room_id,
       appointment_type_id: appointmentType.appointment_type_id,
       full_name: "Ahmad bin Abdullah",
       registration_no: "RN-TEST-001",
@@ -129,6 +137,7 @@ describe("F-07 staff walk-in registration", () => {
       is_checkin_verified: false,
     });
     cy.contains("h2", "Walk-in registered").should("be.visible");
+    cy.contains("Assigned to General Clinic Doctor in General Clinic Room").should("be.visible");
     cy.contains("B-001").should("be.visible");
   });
 
@@ -262,6 +271,53 @@ describe("F-07 staff walk-in registration", () => {
     cy.get("#full-name").should("have.value", "Ahmad bin Abdullah");
   });
 
+  it("blocks submission until both a doctor and a room are chosen", () => {
+    stubWalkinPage();
+    cy.intercept("POST", "/api/walkin/register", cy.spy().as("registerSpy"));
+    cy.visit("http://localhost:3000/staff/walk-ins");
+    fillWalkinDetails();
+
+    cy.get("#room").find("option").should("have.length", 2).and("contain", room.name);
+    for (const field of ["#doctor", "#room"]) {
+      const chosen = field === "#doctor" ? doctor.doctor_id : room.room_id;
+      cy.get(field).select("");
+      cy.contains("button", "Save & Add to Queue").click();
+      cy.get(`${field}:invalid`).should("exist");
+      cy.get(field).select(chosen);
+    }
+    cy.get("@registerSpy").should("not.have.been.called");
+  });
+
+  for (const { label, path, body } of [
+    { label: "doctor", path: "/api/doctors", body: { doctors: [] } },
+    { label: "visiting room", path: "/api/rooms", body: { rooms: [] } },
+  ]) {
+    it(`disables registration and explains why when there is no ${label}`, () => {
+      stubWalkinPage();
+      cy.intercept("GET", path, { statusCode: 200, body });
+      cy.visit("http://localhost:3000/staff/walk-ins");
+
+      cy.contains('[role="alert"]', `no active ${label}`).should("be.visible");
+      cy.contains("button", "Save & Add to Queue").should("be.disabled");
+    });
+  }
+
+  it("reloads the lists and keeps the form when the chosen room was deleted", () => {
+    const otherRoom = { room_id: "30000000-0000-4000-8000-000000000002", name: "Room 2" };
+    stubWalkinPage();
+    cy.intercept("POST", "/api/walkin/register", { statusCode: 404, body: { error: "Room not found" } }).as("registerWalkin");
+    cy.visit("http://localhost:3000/staff/walk-ins");
+    fillWalkinDetails();
+    cy.intercept("GET", "/api/rooms", { statusCode: 200, body: { rooms: [otherRoom] } }).as("reloadRooms");
+    cy.contains("button", "Save & Add to Queue").click();
+
+    cy.wait(["@registerWalkin", "@reloadRooms"]);
+    cy.contains('[role="alert"]', "Room not found").should("be.visible");
+    cy.get("#room").should("have.value", "").and("contain", otherRoom.name).and("not.contain", room.name);
+    cy.get("#doctor").should("have.value", doctor.doctor_id);
+    cy.get("#full-name").should("have.value", "Ahmad bin Abdullah");
+  });
+
   it("keeps the form usable without horizontal overflow on mobile", () => {
     stubWalkinPage();
     cy.viewport(390, 844);
@@ -270,6 +326,7 @@ describe("F-07 staff walk-in registration", () => {
     cy.contains("h1", "Walk-In Registration").should("be.visible");
     cy.get("#full-name").should("be.visible");
     cy.get("#doctor").should("be.visible");
+    cy.get("#room").should("be.visible");
     cy.document().its("documentElement.scrollWidth").should("be.lte", 390);
   });
 });

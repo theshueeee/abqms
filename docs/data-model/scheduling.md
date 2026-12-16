@@ -27,7 +27,7 @@ Entities: `AppointmentType`, `Appointment`, `RescheduleLog`, `TimeBlock`.
 | `appointment_id` | UUID (PK) | |
 | `patient_id` | FK → `Patient` | Nullable for unregistered walk-ins? — `OQ-04` |
 | `appointment_type_id` | FK → `AppointmentType` | |
-| `doctor_staff_id` | FK → `Staff` | The assigned "doctor" record, managed as a staff-linked resource, not a login role (`OQ-02`). Planned (`F-17`): becomes `doctor_id → Doctor` (`data-model/clinic-resources.md`) |
+| `doctor_id` | FK → `Doctor` | The assigned doctor, a non-login resource (`OQ-02`, `data-model/clinic-resources.md`) |
 | `scheduled_datetime` | DateTime | |
 | `booking_channel` | Enum(`online`, `walk_in`) | |
 | `status` | Enum(`pending`, `confirmed`, `checked_in`, `completed`, `cancelled`, `no_show`) | Authoritative status machine; successful F-04 bookings start as `confirmed` — `OQ-11` |
@@ -66,7 +66,7 @@ lower bound, evaluated in UTC instants. Indexed on `(patient_id, rescheduled_at)
 | Field | Type | Notes |
 |---|---|---|
 | `block_id` | UUID (PK) | |
-| `doctor_staff_id` | FK → `Staff` | |
+| `doctor_id` | FK → `Doctor` | |
 | `blocked_by_staff_id` | FK → `Staff` | |
 | `start_datetime` / `end_datetime` | DateTime | |
 | `block_reason` | String | e.g. "Annual Leave", "Academic Duty" |
@@ -103,11 +103,7 @@ produce more than one queue entry once the queue model lands.
 ## Default booking resources
 
 The patient booking flow does not select a service or doctor. When `appointment_type_id` or
-`doctor_staff_id` are omitted, the API resolves the active default `AppointmentType` (seeded
-`General Checkup`) and the seeded staff-linked doctor resource `General Clinic Doctor`
-(`20000000-0000-4000-8000-000000000001`). `StaffRole` has no doctor value, so the resource is a
-placeholder row that cannot sign in — the model conflict stays tracked by `OQ-02`.
-
-Planned (`F-17`, `OQ-02` decided 2026-12-15): the default becomes the migrated `General Clinic Doctor`
-`Doctor` row. If no active doctor exists, availability and booking return the existing `404`.
-`TimeBlock.doctor_staff_id` also becomes `doctor_id → Doctor`.
+`doctor_id` are omitted, the API resolves the active default `AppointmentType` (seeded
+`General Checkup`) and the seeded `General Clinic Doctor` `Doctor` row
+(`20000000-0000-4000-8000-000000000001`), falling back to the earliest-created active doctor. If no
+active doctor exists, availability and booking return `404`.

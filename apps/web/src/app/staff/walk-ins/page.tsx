@@ -7,10 +7,12 @@ import { ApiError, apiRequest } from "@/lib/api";
 import {
   listWalkinAppointmentTypes,
   listWalkinDoctors,
+  listWalkinRooms,
   readWalkinIdImage,
   registerWalkin,
   WalkinAppointmentType,
   WalkinDoctor,
+  WalkinRoom,
   WalkinRegistrationResult,
 } from "@/lib/walkin";
 
@@ -295,10 +297,12 @@ function SectionCard({
 function QueueSuccess({
   registration,
   doctorName,
+  roomName,
   onRegisterAnother,
 }: {
   registration: WalkinRegistrationResult;
   doctorName: string;
+  roomName: string;
   onRegisterAnother: () => void;
 }) {
   return (
@@ -315,7 +319,7 @@ function QueueSuccess({
       <div className="mt-6 rounded-xl bg-teal-50 px-5 py-4">
         <p className="text-xs font-bold uppercase tracking-wider text-teal-800">Queue number</p>
         <p className="mt-1 text-3xl font-black tracking-wide text-teal-900">{registration.queue_ticket.queue_number}</p>
-        <p className="mt-2 text-sm text-teal-800">Assigned to {doctorName}</p>
+        <p className="mt-2 text-sm text-teal-800">Assigned to {doctorName} in {roomName}</p>
       </div>
       <button
         type="button"
@@ -330,6 +334,7 @@ function QueueSuccess({
 
 export default function WalkinRegistrationPage() {
   const [doctors, setDoctors] = useState<WalkinDoctor[]>([]);
+  const [rooms, setRooms] = useState<WalkinRoom[]>([]);
   const [appointmentTypes, setAppointmentTypes] = useState<WalkinAppointmentType[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -341,6 +346,7 @@ export default function WalkinRegistrationPage() {
   const [isCheckinVerified, setIsCheckinVerified] = useState(false);
   const [registration, setRegistration] = useState<WalkinRegistrationResult | null>(null);
   const [doctorId, setDoctorId] = useState("");
+  const [roomId, setRoomId] = useState("");
   const [appointmentTypeId, setAppointmentTypeId] = useState("");
   const [fullName, setFullName] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
@@ -365,12 +371,14 @@ export default function WalkinRegistrationPage() {
           window.location.assign("/patient/dashboard");
           return;
         }
-        const [doctorRows, typeRows] = await Promise.all([
+        const [doctorRows, roomRows, typeRows] = await Promise.all([
           listWalkinDoctors(),
+          listWalkinRooms(),
           listWalkinAppointmentTypes(),
         ]);
         if (!cancelled) {
           setDoctors(doctorRows);
+          setRooms(roomRows);
           setAppointmentTypes(typeRows);
         }
       } catch (requestError) {
@@ -390,6 +398,18 @@ export default function WalkinRegistrationPage() {
     };
   }, []);
 
+  async function reloadClinicResources() {
+    try {
+      const [doctorRows, roomRows] = await Promise.all([listWalkinDoctors(), listWalkinRooms()]);
+      setDoctors(doctorRows);
+      setRooms(roomRows);
+      setDoctorId((current) => (doctorRows.some((doctor) => doctor.doctor_id === current) ? current : ""));
+      setRoomId((current) => (roomRows.some((room) => room.room_id === current) ? current : ""));
+    } catch {
+      // The registration error is already on screen; the current lists stay usable for a retry.
+    }
+  }
+
   function resetForm() {
     setRegistration(null);
     setError("");
@@ -398,6 +418,7 @@ export default function WalkinRegistrationPage() {
     setOcrSucceeded(false);
     setIsCheckinVerified(false);
     setDoctorId("");
+    setRoomId("");
     setAppointmentTypeId("");
     setFullName("");
     setDateOfBirth("");
@@ -458,7 +479,8 @@ export default function WalkinRegistrationPage() {
     try {
       const checkinMethod: "ocr" | "manual" = ocrSucceeded ? "ocr" : "manual";
       const registrationFields = {
-        doctor_staff_id: doctorId,
+        doctor_id: doctorId,
+        room_id: roomId,
         appointment_type_id: appointmentTypeId,
         full_name: fullName.trim(),
         date_of_birth: dateOfBirth,
@@ -513,10 +535,18 @@ export default function WalkinRegistrationPage() {
       setRegistration(result);
     } catch (requestError) {
       setError(requestError instanceof ApiError ? requestError.message : "Unable to register this walk-in.");
+      // A 404 means a selected option was removed after the page loaded.
+      if (requestError instanceof ApiError && requestError.status === 404) await reloadClinicResources();
     } finally {
       setSubmitting(false);
     }
   }
+
+  const missingOptions = [
+    doctors.length === 0 && "doctor",
+    rooms.length === 0 && "visiting room",
+    appointmentTypes.length === 0 && "appointment type",
+  ].filter(Boolean);
 
   return (
     <div className="min-h-screen bg-[#f5f7f6] text-slate-900">
@@ -539,7 +569,8 @@ export default function WalkinRegistrationPage() {
           {!loading && registration ? (
             <QueueSuccess
               registration={registration}
-              doctorName={doctors.find((doctor) => doctor.staff_id === doctorId)?.full_name ?? "the selected doctor"}
+              doctorName={doctors.find((doctor) => doctor.doctor_id === doctorId)?.full_name ?? "the selected doctor"}
+              roomName={rooms.find((room) => room.room_id === roomId)?.name ?? "the selected room"}
               onRegisterAnother={resetForm}
             />
           ) : null}
@@ -960,7 +991,15 @@ export default function WalkinRegistrationPage() {
                     label="Doctor"
                     value={doctorId}
                     onChange={setDoctorId}
-                    options={doctors.map((doctor) => ({ value: doctor.staff_id, label: doctor.full_name }))}
+                    options={doctors.map((doctor) => ({ value: doctor.doctor_id, label: doctor.full_name }))}
+                    required
+                  />
+                  <SelectField
+                    id="room"
+                    label="Visiting Room"
+                    value={roomId}
+                    onChange={setRoomId}
+                    options={rooms.map((room) => ({ value: room.room_id, label: room.name }))}
                     required
                   />
                   <SelectField
@@ -975,9 +1014,9 @@ export default function WalkinRegistrationPage() {
                     required
                   />
                 </div>
-                {doctors.length === 0 || appointmentTypes.length === 0 ? (
+                {missingOptions.length > 0 ? (
                   <p role="alert" className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                    Registration options are unavailable. Try again later or contact an administrator.
+                    Walk-ins cannot be registered because there is no active {missingOptions.join(" or ")}. Ask an administrator to add one.
                   </p>
                 ) : null}
                 <div className="mt-5 flex flex-col-reverse gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
@@ -991,7 +1030,7 @@ export default function WalkinRegistrationPage() {
                   </button>
                   <button
                     type="submit"
-                    disabled={submitting || ocrLoading || doctors.length === 0 || appointmentTypes.length === 0}
+                    disabled={submitting || ocrLoading || missingOptions.length > 0}
                     className="inline-flex h-11 items-center justify-center rounded-full bg-teal-800 px-6 text-sm font-bold text-white transition hover:bg-teal-900 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {submitting ? "Registering…" : "Save & Add to Queue"}

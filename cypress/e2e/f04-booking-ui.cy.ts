@@ -5,7 +5,7 @@ const defaultAppointmentType = {
 };
 
 const defaultDoctor = {
-  staff_id: "20000000-0000-4000-8000-000000000001",
+  doctor_id: "20000000-0000-4000-8000-000000000001",
   full_name: "General Clinic Doctor",
 };
 
@@ -146,7 +146,7 @@ describe("F-04 patient booking", () => {
     cy.wait("@booking").its("request.body").then((body: Record<string, unknown>) => {
       expect(body).to.have.property("scheduled_datetime");
       expect(body).to.not.have.property("appointment_type_id");
-      expect(body).to.not.have.property("doctor_staff_id");
+      expect(body).to.not.have.property("doctor_id");
     });
     cy.contains("Appointment booked").should("be.visible");
     cy.contains("General Checkup · General Clinic Doctor").should("be.visible");

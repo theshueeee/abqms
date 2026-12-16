@@ -44,14 +44,13 @@ Patient login uses the unique email address plus password (`OQ-01`, decided 2026
 | `provisioned_by` | FK → `Staff.staff_id` (self-ref, nullable) | Tracks who created the account |
 | `created_at` / `updated_at` | DateTime | |
 
-**Gap (blocking `OQ-02`):** `Appointment.doctor_staff_id` is a FK to `Staff`, but no `Staff` row can
+**Former gap (`OQ-02`):** `Appointment.doctor_staff_id` was a FK to `Staff`, but no `Staff` row can
 represent a doctor under the current `role` enum. One of these must change:
 (a) add a non-login `doctor` role to the enum, (b) split out a `Doctor` entity, or
 (c) relabel bookings to reference an assistant-managed doctor resource table.
 
 **Decided 2026-12-15 (`OQ-02`): option (b).** Doctors move to their own `Doctor` table with no login,
-managed by admins. Planned in `F-17`; see `data-model/clinic-resources.md`. Until it ships, the
-staff-linked placeholder above remains the current behaviour.
+managed by admins. Built in `F-17`; see `data-model/clinic-resources.md`.
 
 ## Authentication support records
 

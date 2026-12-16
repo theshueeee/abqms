@@ -39,8 +39,8 @@ Queue mutation (`F-09`, `F-10`), staff Master View.
 
 | ID | Requirement | API |
 |---|---|---|
-| `FR-QUEUE-01` | The patient sees their own ticket's position and status | `GET /queue/live/:doctor_staff_id` |
-| `FR-QUEUE-02` | **Distance-to-turn** = number of tickets ahead in the same doctor's queue | `GET /queue/live/:doctor_staff_id` |
+| `FR-QUEUE-01` | The patient sees their own ticket's position and status | `GET /queue/live/:doctor_id` |
+| `FR-QUEUE-02` | **Distance-to-turn** = number of tickets ahead in the same doctor's queue | `GET /queue/live/:doctor_id` |
 | `FR-QUEUE-03` | An estimated wait is shown, derived from `OQ-17`'s formula | same |
 | `FR-QUEUE-04` | Updates reach the patient without manual refresh (`NFR-RT-01`) | per `OQ-18` |
 | `FR-QUEUE-05` | The response never exposes other patients' identity data — counts and the caller's own ticket only | same |

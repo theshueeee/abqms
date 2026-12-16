@@ -9,13 +9,15 @@ import { createTimeblocksRouter } from "./timeblocks/routes";
 import { createAppointmentsRouter } from "./appointments/routes";
 // Loads the route factory responsible for appointment booking, rescheduling, cancellation, and check-in.
 import { createReferenceRouter } from "./reference/routes";
-// Loads the route factory responsible for appointment types, doctors, and cancellation reasons.
+// Loads the route factory responsible for appointment types and cancellation reasons.
 import { createAccountsRouter } from "./accounts/routes";
 // Loads the route factory responsible for account moderation and suspension review.
 import { createWalkinRouter } from "./walkin/routes";
 // Loads the walk-in OCR and registration route factory.
 import { createQueueRouter } from "./queue/routes";
 // Loads the patient-facing live queue route factory.
+import { createClinicResourcesRouter } from "./clinic-resources/routes";
+// Loads the route factory for admin-managed doctors and rooms.
 
 export function createApp() {
   // Creates and configures one Express application instance for use by the server.
@@ -36,6 +38,8 @@ export function createApp() {
   // Mounts walk-in OCR and registration endpoints beneath the /api/walkin URL prefix.
   app.use("/api/queue", createQueueRouter());
   // Mounts patient-facing live queue endpoints beneath the /api/queue URL prefix.
+  app.use("/api", createClinicResourcesRouter());
+  // Mounts the doctor and room endpoints beneath the /api URL prefix.
   app.use("/api", createReferenceRouter());
   // Mounts shared reference-data endpoints beneath the /api URL prefix.
 

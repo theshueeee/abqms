@@ -21,7 +21,7 @@ every citing feature is affected by design.
 | `BR-05` | An **emergency override requires a mandatory reason** (quick-select: Medical Emergency / Doctor Referral / Admin Priority, or free text) and is **logged for abuse monitoring**. | Active | Quick-select values are a closed list; adding values is a spec change. |
 | `BR-06` | **Audit logging is silent and background** — it must not block a request or surface in the UI. | Active | See `NFR-AUD-01`; implementation is `F-15`. |
 | `BR-07` | **RBAC is enforced server-side on every route**, not merely hidden client-side. | Active | See `NFR-RBAC-01`; implementation is `F-03`. |
-| `BR-08` | **Doctors are not system users.** Every scheduling/queue/scheduling action is performed by a Dental Assistant on their behalf. | Active | The doctor resource is a separate non-login `Doctor` table (`OQ-02` decided 2026-12-15; planned in `F-17`). Until it ships, `Appointment.doctor_staff_id → Staff` uses a placeholder row. |
+| `BR-08` | **Doctors are not system users.** Every scheduling/queue/scheduling action is performed by a Dental Assistant on their behalf. | Active | The doctor resource is a separate non-login `Doctor` table (`OQ-02` decided 2026-12-15; built in `F-17`). |
 
 ## Prompting/derived behaviours owned by rules
 

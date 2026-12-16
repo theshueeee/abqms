@@ -16,7 +16,8 @@ last_verified: 2026-09-15
 | `ticket_id` | UUID (PK) | |
 | | `appointment_id` | FK → `Appointment` (1:1) | Non-null; enforced by a unique foreign key |
 | `patient_id` | FK → `Patient` | Required; guest walk-ins use a guest `Patient` row (`OQ-04`) |
-| `doctor_staff_id` | FK → `Staff` | |
+| `doctor_id` | FK → `Doctor` | `data-model/clinic-resources.md` |
+| `room_id` | FK → `Room`, nullable | Null only on tickets with no room: issued before `F-17`, or from a PM booking check-in |
 | `queue_date` | Date | Local clinic calendar day; UTC midnight storage convention (`OQ-14`) |
 | `queue_number` | String | `B-###`, reset per doctor per local clinic day (`OQ-16`) |
 | `queue_status` | Enum(`waiting`, `called`, `in_progress`, `completed`, `no_show`) | Distinct from `Appointment.status`; see mapping note below |
@@ -52,9 +53,7 @@ status is projected after check-in and queue actions. F-09 owns the runtime proj
   `ticket_id`. Mutation ordering and concurrency safety when call-next and overrides race remain
   open under `OQ-13`.
 
-## Planned change (`F-17`)
+## Doctor and room links (`F-17`)
 
-Not built. `QueueTicket.doctor_staff_id → Staff` becomes `doctor_id → Doctor`, and a nullable
-`room_id → Room` is added. The column is nullable only so tickets issued before `F-17` stay valid;
-the API requires a room for every new walk-in (`FR-WALKIN-15`). The unique key becomes
+The API requires a room for every new walk-in (`FR-WALKIN-15`). The unique key is
 `(doctor_id, queue_date, queue_number)`. Details: `data-model/clinic-resources.md`.

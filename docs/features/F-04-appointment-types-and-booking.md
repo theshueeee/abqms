@@ -93,8 +93,7 @@ Check-in and late handling (`F-05`), reschedule/cancel (`F-06`), walk-ins (`F-07
 
 ## Open questions
 
-Resolved by `OQ-06`, `OQ-11`, `OQ-15`, and `OQ-19`. The default doctor resource is a placeholder
-until `OQ-02` is decided.
+Resolved by `OQ-06`, `OQ-11`, `OQ-15`, and `OQ-19`. The doctor resource is the `Doctor` table (`OQ-02`).
 
 ## Implementation status
 
@@ -112,10 +111,10 @@ cancelled rows.
 
 Validation: Next.js typecheck/build pass; 13 API tests pass; all 12 Cypress specs pass (6 F-04).
 
-### Planned change (`F-17`)
+### Doctor resource change (`F-17`)
 
-`OQ-02` is decided (2026-12-15): the doctor resource moves from the staff-linked placeholder to a
-`Doctor` table, and `doctor_staff_id` becomes `doctor_id`. Patient booking behaviour is unchanged.
+`OQ-02` is decided (2026-12-15): the doctor resource moved from the staff-linked placeholder to a
+`Doctor` table, and `doctor_staff_id` became `doctor_id`. Patient booking behaviour is unchanged.
 See `features/F-17-doctor-room-management.md`.
 
 ## Commit scope

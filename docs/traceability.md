@@ -36,12 +36,12 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-14` | Notifications | blocked | specified | OQ-12, OQ-14, D-06 | 8 | `feat(F-14)` |
 | `F-15` | Audit Logging | blocked | specified | OQ-08, OQ-22 | 8 | `feat(F-15)` |
 | `F-16` | Follow-up Booking | blocked | specified | OQ-15 | 7 | `feat(F-16)` |
-| `F-17` | Doctor & Room Management (Admin Settings) | complete | specified | — | 12 | `feat(F-17)` |
+| `F-17` | Doctor & Room Management (Admin Settings) | complete | built | stage B (Settings page) outstanding | 12 | `feat(F-17)` |
 
 **Suggested build order** (respecting dependencies):
 `F-01` → `F-02`, `F-03` → `F-11` → `F-04` → `F-05`, `F-06` → `F-12` → `F-07` → `F-08`, `F-09` →
 `F-10` → `F-16` → `F-14`, `F-15` → `F-13`.
-`F-17` stage A (backend + walk-in selectors) lands with the walk-in rework; its stage B (admin Settings
+`F-17` stage A (backend + walk-in selectors) is built; its stage B (admin Settings
 page) is built last, after `F-13`.
 
 ## 2. Business-rule coverage
@@ -55,7 +55,7 @@ page) is built last, after `F-13`.
 | `BR-05` | Override needs reason + audit | `F-10`, `F-13`, `F-15` | specified |
 | `BR-06` | Audit is silent and non-blocking | `F-15` | implemented — write path (`recordAudit` on booking/reschedule/cancel/timeblock/override) on every audited route; read UI is `F-15` |
 | `BR-07` | Server-side RBAC on every route | `F-03` | implemented — `requireAuth` guard on every route + 401/403 sweep tested |
-| `BR-08` | Doctors are not system users | `F-03`, `F-16`, `F-17` | `OQ-02` decided 2026-12-15: separate `Doctor` table, specified in `F-17`, not yet built |
+| `BR-08` | Doctors are not system users | `F-03`, `F-16`, `F-17` | `OQ-02` decided 2026-12-15: separate `Doctor` table, built in `F-17` |
 
 ## 3. Non-functional coverage
 
@@ -84,10 +84,10 @@ page) is built last, after `F-13`.
 | ID | Affects | Status |
 |---|---|---|
 | `OQ-01` | `F-02` | decided |
-| `OQ-02` | `F-03`, `F-04`, `F-07`, `F-09`, `F-11`, `F-16`, `F-17` | decided 2026-12-15 (specified in `F-17`, not built) |
+| `OQ-02` | `F-03`, `F-04`, `F-07`, `F-09`, `F-11`, `F-16`, `F-17` | decided 2026-12-15 (built in `F-17`) |
 | `OQ-03` | `F-06`, `F-12`, `F-13` | decided |
 | `OQ-04` | `F-07` | decided |
-| `OQ-05` | `F-09`, `F-17` | open — narrowed 2026-12-15 to the capacity rule; `Room` entity specified in `F-17` |
+| `OQ-05` | `F-09`, `F-17` | open — narrowed 2026-12-15 to the capacity rule; `Room` entity built in `F-17` |
 | `OQ-06` | `F-04`, `F-05`, `F-07` | decided |
 | `OQ-07` | `F-11`, `F-15` | decided |
 | `OQ-08` | `F-15`, `F-12`, `F-14` | open |
@@ -212,14 +212,14 @@ whether it is done. `Status` follows the same vocabulary.
 | `FR-WALKIN-12` | Auto RN/manual Registration No | `walkin.integration.test.ts` (integration pending) | built |
 | `FR-WALKIN-13` | parent-ID flag and matching | `walkin.integration.test.ts` (integration pending) | built |
 | `FR-WALKIN-14` | `/staff/walk-ins` expanded form and responsive behavior | `f07-walkin-ui.cy.ts` | tested |
-| `FR-WALKIN-15` | `POST /walkin/register` requires active `doctor_id` + `room_id` (`F-17`) | `walkin-clinic-resources` integration | specified |
-| `FR-WALKIN-16` | `/staff/walk-ins` doctor and room selectors (`F-17`) | `f07-walkin-ui.cy.ts` | specified |
+| `FR-WALKIN-15` | `POST /walkin/register` requires active `doctor_id` + `room_id` (`F-17`) | `clinic-resources.integration.test.ts` | tested |
+| `FR-WALKIN-16` | `/staff/walk-ins` doctor and room selectors (`F-17`) | `f07-walkin-ui.cy.ts` | tested |
 
 ### `F-08` Live Queue View — `features/F-08-queue-live-view.md`
 
 | ID | API / artifact | Test | Status |
 |---|---|---|---|
-| `FR-QUEUE-01` | `GET /queue/live/:doctor_staff_id` | `queue-live.integration.test.ts` (401/403/404/400 + own ticket) | built |
+| `FR-QUEUE-01` | `GET /queue/live/:doctor_id` | `queue-live.integration.test.ts` (401/403/404/400 + own ticket) | built |
 | `FR-QUEUE-02` | distance-to-turn | `queue-live.integration.test.ts` (ties, override bump, 0 ahead) | built |
 | `FR-QUEUE-03` | ETA (sum of durations ahead, `OQ-17`) | `queue-live.integration.test.ts` (0 / N ahead) | built |
 | `FR-QUEUE-04` | 5-second client polling (`OQ-18`) | E2E two-session; patient client pending | open ⚠ |
@@ -337,17 +337,17 @@ whether it is done. `Status` follows the same vocabulary.
 
 | ID | API / artifact | Test | Status |
 |---|---|---|---|
-| `FR-CLIN-01` | `POST /doctors` | admin create integration | specified |
-| `FR-CLIN-02` | `PATCH /doctors/:id` | rename integration | specified |
-| `FR-CLIN-03` | `DELETE /doctors/:id` | soft-delete + history integration | specified |
-| `FR-CLIN-04` | `POST /rooms` | admin create integration | specified |
-| `FR-CLIN-05` | `PATCH /rooms/:id` | rename integration | specified |
-| `FR-CLIN-06` | `DELETE /rooms/:id` | soft-delete + history integration | specified |
-| `FR-CLIN-07` | name validation and uniqueness | duplicate / trimming negatives | specified |
-| `FR-CLIN-08` | blocked deletion (`409` with counts) | active-ticket / upcoming-appointment integration | specified |
-| `FR-CLIN-09` | `GET /doctors`, `GET /rooms`; admin-only writes | role-guard sweep | specified |
-| `FR-CLIN-10` | delete vs walk-in registration | concurrency test | specified |
-| `FR-CLIN-11` | audit hook | audit-failure resilience | specified |
+| `FR-CLIN-01` | `POST /doctors` | admin create integration | tested |
+| `FR-CLIN-02` | `PATCH /doctors/:id` | rename integration | tested |
+| `FR-CLIN-03` | `DELETE /doctors/:id` | soft-delete + history integration | tested |
+| `FR-CLIN-04` | `POST /rooms` | admin create integration | tested |
+| `FR-CLIN-05` | `PATCH /rooms/:id` | rename integration | tested |
+| `FR-CLIN-06` | `DELETE /rooms/:id` | soft-delete + history integration | tested |
+| `FR-CLIN-07` | name validation and uniqueness | duplicate / trimming negatives | tested |
+| `FR-CLIN-08` | blocked deletion (`409` with counts) | active-ticket / upcoming-appointment integration | tested |
+| `FR-CLIN-09` | `GET /doctors`, `GET /rooms`; admin-only writes | role-guard sweep | tested |
+| `FR-CLIN-10` | delete vs walk-in registration | concurrency test | tested |
+| `FR-CLIN-11` | audit hook | audit-failure resilience | tested |
 | `FR-CLIN-12` | `/staff/settings` (stage B, built last) | `f17-settings-ui.cy.ts` | specified |
 
 ---

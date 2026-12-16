@@ -32,11 +32,11 @@ Slot generation itself (`F-04`), staff provisioning (`F-03`).
 
 | ID | Requirement | API |
 |---|---|---|
-| `FR-TB-01` | Creating a block records `doctor_staff_id` and `blocked_by_staff_id` | `POST /timeblocks` |
+| `FR-TB-01` | Creating a block records `doctor_id` and `blocked_by_staff_id` | `POST /timeblocks` |
 | `FR-TB-02` | `start_datetime < end_datetime` is enforced; overlapping blocks or `confirmed` appointments for the same doctor are refused | `POST /timeblocks` |
 | `FR-TB-03` | Blocks are excluded from bookable-slot generation (`FR-BOOK-05`) | → `F-04` |
 | `FR-TB-04` | `block_reason` is free text with optional `notes` | `POST /timeblocks` |
-| `FR-TB-05` | Blocks can be listed, filtered by `doctor_staff_id` | `GET /timeblocks` |
+| `FR-TB-05` | Blocks can be listed, filtered by `doctor_id` | `GET /timeblocks` |
 | `FR-TB-06` | Releasing a block requires staff confirmation, sets `deleted_at`, excludes it from normal results, and is recorded in the audit trail; unknown or already released ids return `404` | `DELETE /timeblocks/:id` |
 | `FR-TB-07` | Only staff may create or delete blocks; patients may read availability generally | `POST`/`DELETE` |
 

@@ -2,7 +2,7 @@
 id: F-17
 title: Doctor & Room Management (Admin Settings)
 spec_status: complete
-delivery_status: specified
+delivery_status: built
 blocked_by: []
 parent: docs/SPEC.md
 related: [api/clinic-resources.md, data-model/clinic-resources.md, features/F-07-walkin-registration-ocr.md, frontend/pages/admin-settings.md]
@@ -112,7 +112,17 @@ capacity rule only.
 
 ## Implementation status
 
-Specified 2026-12-15. No code, schema or migration exists yet.
+**Stage A built and tested 2026-12-15:** schema, migration, the `/doctors` and `/rooms` routes, and the
+walk-in doctor and room selectors. `FR-CLIN-01`…`FR-CLIN-11` are covered by
+`clinic-resources.integration.test.ts` and `clinic-resources.migration.test.ts`; the walk-in form by
+`f07-walkin-ui.cy.ts`.
+
+**Stage B (`FR-CLIN-12`, the Settings page) is not built.** Until then doctors and rooms are managed
+through the API. The feature stays `built` until stage B ships.
+
+Known edge: an appointment whose start time has passed no longer blocks deletion, so a doctor can be
+deleted while a patient is still inside the 15-minute check-in window. Check-in still works and the ticket
+keeps the deleted doctor's name.
 
 ## Commit scope
 

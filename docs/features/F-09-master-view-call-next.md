@@ -29,7 +29,7 @@ Emergency overrides (`F-10`), registration (`F-07`). Showing the room on the pat
 ## Blockers
 
 - `OQ-05` — "check room capacity (pause if full)" has no capacity rule and no route. A `Room` entity is
-  planned in `F-17`, but it carries no capacity, so the rule remains undefined.
+  built in `F-17`, but it carries no capacity, so the rule remains undefined.
 - `OQ-13` — queue ordering has no tie-break rule and no concurrency guard, so two simultaneous
   call-next actions can corrupt `current_position`.
 - `OQ-11` — the contract that keeps `Appointment.status` and `QueueTicket.queue_status` in sync is
@@ -49,7 +49,7 @@ Emergency overrides (`F-10`), registration (`F-07`). Showing the room on the pat
 | `FR-MASTER-07` | Calling next with an empty queue returns a clear no-op response, not an error | `POST /queue/call-next` |
 | `FR-MASTER-08` | Only staff may read Master View or call next (`BR-07`) | both |
 | `FR-MASTER-09` | Every call-next is audited silently (`BR-06`) | → `F-15` |
-| `FR-MASTER-10` | **Planned (`F-17`).** Every ticket in Master View shows its visiting doctor's name and visiting room's name, in all three groups. Names of a doctor or room deleted later still display (history) | `GET /queue/master-view` |
+| `FR-MASTER-10` | Every ticket in Master View shows its visiting doctor's name and visiting room's name, in all three groups. Names of a doctor or room deleted later still display (history) | `GET /queue/master-view` |
 
 ## Acceptance criteria
 
@@ -62,7 +62,7 @@ Emergency overrides (`F-10`), registration (`F-07`). Showing the room on the pat
 4. **Given** a successful call-next, **when** a patient's live view is open, **then** it updates within
    the `NFR-RT-02` budget.
 5. **Given** a non-staff session, **when** Master View is requested, **then** the response is `403`.
-6. **Given** (planned, `F-17`) a walk-in registered with a doctor and a room, **when** Master View is next
+6. **Given** a walk-in registered with a doctor and a room, **when** Master View is next
    fetched, **then** its ticket shows that doctor's and room's names; **and given** that doctor or room is
    later deleted, **then** the existing ticket still shows the names.
 
@@ -76,7 +76,7 @@ Emergency overrides (`F-10`), registration (`F-07`). Showing the room on the pat
 | Concurrency | two parallel call-next calls advance exactly one ticket (transaction/row-lock proof) | `queue-day` |
 | Integration | realtime propagation to a subscribed client | `queue-day` |
 | Negative | assistant-less session (patient) refused on both routes | `patient-booker` |
-| Integration | (planned, `F-17`) tickets carry doctor and room names, including for soft-deleted ones | `queue-day` |
+| Integration | tickets carry doctor and room names, including for soft-deleted ones | `queue-day` |
 
 ## Open questions
 

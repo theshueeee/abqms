@@ -11,7 +11,7 @@ last_verified: 2026-09-15
 
 | Method | Path | Access | Purpose | Feature |
 |---|---|---|---|---|
-| `GET` | `/audit-logs` | **staff / admin only** | Read the audit trail | `F-15` |
+| `GET` | `/audit-logs` | **admin only** | Read the audit trail | `F-15` |
 
 ## Requirements
 
@@ -21,7 +21,7 @@ last_verified: 2026-09-15
   and must not surface in the UI (`BR-06`, `NFR-AUD-01`).
 - `FR-AUDIT-03` `user_id` must be resolvable to an actor type (patient vs staff) — the column alone
   cannot do this (`OQ-08`).
-- `FR-AUDIT-04` `GET /audit-logs` is readable by staff/admin only (`BR-07`).
+- `FR-AUDIT-04` `GET /audit-logs` is readable by admins only (`BR-07`).
 - `FR-AUDIT-05` Supports filtering (by actor, action, resource, date range) — filter set is undecided
   (`OQ-08`).
 

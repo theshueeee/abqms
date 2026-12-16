@@ -13,13 +13,8 @@ import { prisma } from "../db";
 import { mapStatusFromOutcome } from "../moderation/mapping";
 // Imports the shared mapping that converts a review outcome into the patient account status.
 
-// OQ-21 decided for F-12: suspension/reinstatement is a privileged compliance
-// decision and is admin-only (BR-07). The review queue itself stays readable
-// by any staff member so assistants can surface flagged accounts to an admin.
-const QUEUE_ROLES = [StaffRole.admin, StaffRole.dental_assistant];
-// Allows administrators and dental assistants to view moderation queues.
-const REVIEW_ROLES = [StaffRole.admin];
-// Restricts suspension and reinstatement actions to administrators.
+// BR-07: the review queues and the suspend/reinstate actions are admin-only.
+const ADMIN_ROLES = [StaffRole.admin];
 
 const suspendSchema = z.object({
   // Defines validation rules for a request that suspends a patient account.
@@ -112,7 +107,7 @@ export function createAccountsRouter(): Router {
   // Creates an isolated router for the /api/accounts mount point.
 
   // FR-MOD-02: the queue lists patients with at least one unreviewed flag.
-  router.get("/flagged", requireAuth(QUEUE_ROLES), async (_request, response) => {
+  router.get("/flagged", requireAuth(ADMIN_ROLES), async (_request, response) => {
     // Lists unreviewed flagged accounts for authorized queue viewers.
     try {
       // Separates database and mapping failures from successful queue responses.
@@ -186,8 +181,8 @@ export function createAccountsRouter(): Router {
   // Completes registration of the flagged-account queue route.
 
   // FR-MOD-04 support: lists patients under an active suspension so an admin
-  // can review and reinstate them. Readable by staff; actions stay admin-only.
-  router.get("/suspended", requireAuth(QUEUE_ROLES), async (_request, response) => {
+  // can review and reinstate them. Admin-only, like the actions.
+  router.get("/suspended", requireAuth(ADMIN_ROLES), async (_request, response) => {
     // Lists patients with an active suspended account state for staff review.
     try {
       // Contains database errors inside a JSON HTTP 500 response.
@@ -264,7 +259,7 @@ export function createAccountsRouter(): Router {
 
   // FR-MOD-03 + FR-MOD-05: suspending consumes the pending flag and records
   // the reviewer, timestamp, reason and optional notes, audited (BR-06).
-  router.patch("/:id/suspend", requireAuth(REVIEW_ROLES), async (request: AuthenticatedRequest, response) => {
+  router.patch("/:id/suspend", requireAuth(ADMIN_ROLES), async (request: AuthenticatedRequest, response) => {
     // Suspends a patient only after administrator authorization and request validation.
     const patientId = parsePatientId(request, response);
     // Reads and validates the patient UUID from the route.
@@ -369,7 +364,7 @@ export function createAccountsRouter(): Router {
   // Completes registration of the suspension route.
 // FR-MOD-04 + FR-MOD-05: reinstatement returns the account to active and
   // records the same review fields (audited by BR-06).
-  router.patch("/:id/reinstate", requireAuth(REVIEW_ROLES), async (request: AuthenticatedRequest, response) => {
+  router.patch("/:id/reinstate", requireAuth(ADMIN_ROLES), async (request: AuthenticatedRequest, response) => {
     // Reinstates a suspended patient account only for authorized administrators.
     const patientId = parsePatientId(request, response);
     // Validates the patient UUID route parameter.

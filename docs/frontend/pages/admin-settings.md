@@ -7,7 +7,7 @@ before implementation.
 ## Application mapping
 
 - Route: `/staff/settings`
-- Role: Admin only. A Dental Assistant is redirected to `/staff/compliance`; unauthenticated users go to
+- Role: Admin only. Unauthenticated users go to
   `/login`; patients go to the patient portal. The API stays authoritative (`BR-07`).
 - Owning feature: `F-17`
 - Entry: admin navigation item "Settings"

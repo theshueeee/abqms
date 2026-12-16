@@ -8,7 +8,7 @@ parent: docs/SPEC.md
 related: [api/clinic-resources.md, data-model/clinic-resources.md, features/F-07-walkin-registration-ocr.md, frontend/pages/admin-settings.md]
 rules: [BR-07, BR-08]
 depends_on: [F-03, F-07]
-last_verified: 2026-12-15
+last_verified: 2026-12-17
 ---
 
 # F-17 — Doctor & Room Management (Admin Settings)
@@ -58,7 +58,7 @@ doctor and a room for each walk-in at registration. Doctors stay non-login resou
 | `FR-CLIN-09` | Any authenticated user can list non-deleted doctors and rooms for selection; writes are admin-only (`BR-07`) | `GET /doctors`, `GET /rooms` |
 | `FR-CLIN-10` | The walk-in doctor/room check and a concurrent delete cannot race: registering against an item deleted a moment earlier is refused, never accepted | `POST /walkin/register`, `DELETE` routes |
 | `FR-CLIN-11` | Every create, edit and delete is audited silently (`BR-06`, `F-15`) | all writes |
-| `FR-CLIN-12` | The admin Settings page lists doctors and rooms and offers add, edit and delete with a confirmation step; non-admin staff cannot open it (stage B) | `/staff/settings` |
+| `FR-CLIN-12` | The admin Settings page lists doctors and rooms and offers add, edit and delete with a confirmation step; patients cannot open it (stage B) | `/staff/settings` |
 
 ### What blocks a deletion (`FR-CLIN-08`)
 
@@ -74,7 +74,7 @@ body names the item and returns the counts so the admin knows what to clear firs
 
 1. **Given** an `admin` session, **when** a valid doctor name is posted, **then** the doctor exists and is
    returned by `GET /doctors`.
-2. **Given** a `dental_assistant` or patient session, **when** any doctor or room write is attempted,
+2. **Given** a patient session, **when** any doctor or room write is attempted,
    **then** the response is `403` and nothing changes.
 3. **Given** a doctor named "Dr Lim", **when** "dr lim " is posted, **then** the request is refused with `409`.
 4. **Given** a doctor with a waiting ticket today, **when** the admin deletes the doctor, **then** the
@@ -89,14 +89,14 @@ body names the item and returns the counts so the admin knows what to clear firs
 9. **Given** the migration runs on a database with existing bookings, **when** it finishes, **then** every
    existing appointment, ticket and time-block still resolves to the same doctor name.
 10. **Given** stage B, **when** an admin opens `/staff/settings`, **then** both lists render, and a
-    dental assistant is redirected away.
+    patient is redirected away.
 
 ## Test plan
 
 | Level | What | Fixtures |
 |---|---|---|
 | Integration | create / edit / list doctors and rooms | `staff-admin` |
-| Integration | role guard: assistant and patient refused on every write | `staff-assistant`, `patient-booker` |
+| Integration | role guard: patient refused on every write | `patient-booker` |
 | Integration | duplicate and case-insensitive name refusal; trimming; length bounds | `staff-admin` |
 | Integration | delete blocked by an active ticket or upcoming appointment; allowed otherwise | `queue-day` |
 | Integration | soft-deleted item hidden from lists but still resolved by history reads | `queue-day` |

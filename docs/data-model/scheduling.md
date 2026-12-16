@@ -72,7 +72,7 @@ lower bound, evaluated in UTC instants. Indexed on `(patient_id, rescheduled_at)
 | `block_reason` | String | e.g. "Annual Leave", "Academic Duty" |
 | `notes` | String? | |
 | `created_at` | DateTime | |
-| `deleted_at` | DateTime? | Set when a Dental Assistant releases the block; null means active |
+| `deleted_at` | DateTime? | Set when an admin releases the block; null means active |
 
 Time ranges use half-open intervals `[start_datetime, end_datetime)`. Released blocks are excluded
 from availability, overlap checks, and normal time-block listings.

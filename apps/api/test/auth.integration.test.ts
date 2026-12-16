@@ -211,7 +211,7 @@ test("repeated invalid logins are blocked after five failures", async () => {
 
 test("admin provisioning enforces roles and inactive staff cannot log in", async () => {
   const adminEmail = email("admin");
-  const assistantEmail = email("assistant");
+  const provisionedEmail = email("provisioned");
   const inactiveEmail = email("inactive");
   const admin = await prisma.staff.create({
     data: {
@@ -227,7 +227,7 @@ test("admin provisioning enforces roles and inactive staff cannot log in", async
       full_name: "Inactive Staff",
       email: inactiveEmail,
       phone_number: "0123456789",
-      role: StaffRole.dental_assistant,
+      role: StaffRole.admin,
       password_hash: await hashPassword(password),
       is_active: false,
     },
@@ -245,10 +245,10 @@ test("admin provisioning enforces roles and inactive staff cannot log in", async
     method: "POST",
     headers: { "content-type": "application/json", cookie: adminCookie },
     body: JSON.stringify({
-      full_name: "Integration Assistant",
-      email: assistantEmail,
+      full_name: "Provisioned Admin",
+      email: provisionedEmail,
       phone_number: "0123456789",
-      role: "dental_assistant",
+      role: "admin",
       password,
     }),
   });
@@ -258,42 +258,58 @@ test("admin provisioning enforces roles and inactive staff cannot log in", async
     method: "POST",
     headers: { "content-type": "application/json", cookie: adminCookie },
     body: JSON.stringify({
-      full_name: "Duplicate Assistant",
-      email: assistantEmail,
+      full_name: "Duplicate Admin",
+      email: provisionedEmail,
       phone_number: "0123456789",
-      role: "dental_assistant",
+      role: "admin",
       password,
     }),
   });
   assert.equal(duplicate.status, 409);
 
-  const invalidRole = await request("/api/auth/staff/create", {
+  for (const role of ["doctor", "dental_assistant"]) {
+    const invalidRole = await request("/api/auth/staff/create", {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: adminCookie },
+      body: JSON.stringify({
+        full_name: "Invalid Role",
+        email: email(role),
+        phone_number: "0123456789",
+        role,
+        password,
+      }),
+    });
+    assert.equal(invalidRole.status, 400, role);
+  }
+
+  const provisionedLogin = await request("/api/auth/login", {
     method: "POST",
-    headers: { "content-type": "application/json", cookie: adminCookie },
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: provisionedEmail, password }),
+  });
+  assert.equal(provisionedLogin.status, 200);
+
+  const patientSignup = await request("/api/auth/signup", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
     body: JSON.stringify({
-      full_name: "Invalid Role",
-      email: email("doctor"),
+      full_name: "Refused Patient",
+      email: email("refused-patient"),
       phone_number: "0123456789",
-      role: "doctor",
+      date_of_birth: "1990-01-01",
       password,
     }),
   });
-  assert.equal(invalidRole.status, 400);
-
-  const assistantLogin = await request("/api/auth/login", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: assistantEmail, password }),
-  });
-  const assistantCookie = cookieFrom(assistantLogin);
+  assert.equal(patientSignup.status, 201);
+  const patientCookie = cookieFrom(patientSignup);
   const refused = await request("/api/auth/staff/create", {
     method: "POST",
-    headers: { "content-type": "application/json", cookie: assistantCookie },
+    headers: { "content-type": "application/json", cookie: patientCookie },
     body: JSON.stringify({
       full_name: "Refused Staff",
       email: email("refused"),
       phone_number: "0123456789",
-      role: "dental_assistant",
+      role: "admin",
       password,
     }),
   });
@@ -306,7 +322,7 @@ test("admin provisioning enforces roles and inactive staff cannot log in", async
       full_name: "Unauthenticated Staff",
       email: email("unauthenticated"),
       phone_number: "0123456789",
-      role: "dental_assistant",
+      role: "admin",
       password,
     }),
   });

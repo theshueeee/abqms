@@ -141,7 +141,7 @@ End the task and report when any of these is true:
 - Functions under 50 lines — decompose aggressively.
 - Comments explain "why", not "what" — no line-by-line narration.
 - Frontend and backend stay decoupled: frontend calls the Express API via a typed client layer, never imports backend/Prisma code directly.
-- RBAC (Patient vs Dental Assistant) must be enforced at the middleware/route level, not just hidden in the UI.
+- RBAC (Patient vs Admin) must be enforced at the middleware/route level, not just hidden in the UI.
 - Dark-theme-friendly, utility-class-driven design system (per existing UI mockups: teal/green primary, clean card layouts).
 - Every new API route: validate input, enforce role, wrap DB calls in try/catch, log via the audit log pattern (see SPEC.md AuditLog entity).
 

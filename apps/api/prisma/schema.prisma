@@ -15,7 +15,6 @@ enum AccountStatus {
 }
 
 enum StaffRole {
-  dental_assistant
   admin
 }
 

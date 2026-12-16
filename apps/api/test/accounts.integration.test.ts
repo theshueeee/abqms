@@ -17,9 +17,7 @@ const TARGET_SLOT = "2030-04-10T05:00:00.000Z"; // 13:00 Asia/Kuala_Lumpur
 let server: Server;
 let baseUrl: string;
 let adminCookie: string;
-let assistantCookie: string;
 let adminId: string;
-let assistantId: string;
 let doctorId: string;
 let flaggedPatientId: string;
 let patientId: string;
@@ -132,16 +130,13 @@ before(async () => {
   const admin = await createStaff(email("admin"), StaffRole.admin);
   adminCookie = admin.cookie;
   adminId = admin.id;
-  const assistant = await createStaff(email("assistant"), StaffRole.dental_assistant);
-  assistantCookie = assistant.cookie;
-  assistantId = assistant.id;
 
   const doctor = await prisma.staff.create({
     data: {
       full_name: "Compliance Doctor",
       email: email("doctor"),
       phone_number: "0123456789",
-      role: StaffRole.dental_assistant,
+      role: StaffRole.admin,
       password_hash: await hashPassword(password),
     },
   });
@@ -171,10 +166,10 @@ after(async () => {
   await prisma.appointment.deleteMany({ where: { patient_id: { in: [flaggedPatientId, patientId] } } });
   await prisma.appointmentType.deleteMany({ where: { appointment_type_id: appointmentTypeId } });
   await prisma.auditLog.deleteMany({ where: { resource: { startsWith: "/accounts/" } } });
-  await prisma.session.deleteMany({ where: { staff_id: { in: [adminId, assistantId, doctorId] } } });
+  await prisma.session.deleteMany({ where: { staff_id: { in: [adminId, doctorId] } } });
   await prisma.patient.deleteMany({ where: { patient_id: { in: [flaggedPatientId, patientId] } } });
   await prisma.doctor.deleteMany({ where: { doctor_id: doctorId } });
-  await prisma.staff.deleteMany({ where: { staff_id: { in: [adminId, assistantId, doctorId] } } });
+  await prisma.staff.deleteMany({ where: { staff_id: { in: [adminId, doctorId] } } });
   await prisma.$disconnect();
   await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
 });
@@ -285,13 +280,19 @@ test("reinstate returns a suspended account to active and audited outcome", asyn
   assert.ok(audit, "expected a reinstate audit row");
 });
 
-test("a dental assistant cannot suspend or reinstate (OQ-21: admin only)", async () => {
+test("a patient cannot suspend or reinstate (BR-07: admin only)", async () => {
   await seedFlag(flaggedPatientId, SuspensionTrigger.staff);
+  const login = await request("/api/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: email("regular"), password }),
+  });
+  const patientCookie = cookieFrom(login);
 
-  const suspendResult = await suspend(flaggedPatientId, assistantCookie, { reason: "attempt" });
+  const suspendResult = await suspend(flaggedPatientId, patientCookie, { reason: "attempt" });
   assert.equal(suspendResult.status, 403, JSON.stringify(suspendResult.body));
 
-  const reinstateResult = await reinstate(flaggedPatientId, assistantCookie, {});
+  const reinstateResult = await reinstate(flaggedPatientId, patientCookie, {});
   assert.equal(reinstateResult.status, 403, JSON.stringify(reinstateResult.body));
 });
 

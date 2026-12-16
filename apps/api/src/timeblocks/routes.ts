@@ -2,11 +2,12 @@ import { Response, Router } from "express";
 import { AppointmentStatus, Prisma, StaffRole } from "@prisma/client";
 import { z } from "zod";
 import { recordAudit } from "../audit";
+import { lockActiveDoctor } from "../clinic-resources/locks";
 import { prisma } from "../db";
 import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
 
 const blockSchema = z.object({
-  doctor_staff_id: z.string().uuid(),
+  doctor_id: z.string().uuid(),
   start_datetime: z.coerce.date(),
   end_datetime: z.coerce.date(),
   block_reason: z.string().trim().min(1),
@@ -53,11 +54,11 @@ export function createTimeblocksRouter(): Router {
 
   router.get("/", requireAuth(), async (request: AuthenticatedRequest, response) => {
     // Returns active time blocks, optionally filtered by a valid doctor ID.
-    const doctorId = request.query.doctor_staff_id;
-    // Reads the optional doctor_staff_id query parameter supplied by the client.
+    const doctorId = request.query.doctor_id;
+    // Reads the optional doctor_id query parameter supplied by the client.
     if (doctorId !== undefined && (typeof doctorId !== "string" || !z.string().uuid().safeParse(doctorId).success)) {
       // Rejects the request when a supplied doctor filter is not a string UUID.
-      response.status(400).json({ error: "Invalid doctor_staff_id" });
+      response.status(400).json({ error: "Invalid doctor_id" });
       // Sends HTTP 400 so the client can correct the filter value.
       return;
       // Stops route execution after responding with the validation error.
@@ -66,7 +67,7 @@ export function createTimeblocksRouter(): Router {
       // Keeps database listing errors inside a controlled HTTP error response.
       const blocks = await prisma.timeBlock.findMany({
         // Queries time blocks and waits for matching rows.
-        where: { doctor_staff_id: doctorId as string | undefined, deleted_at: null },
+        where: { doctor_id: doctorId as string | undefined, deleted_at: null },
         // Applies an optional doctor filter and excludes records soft-deleted by a release.
         orderBy: { start_datetime: "asc" },
         // Sorts blocks chronologically from earliest to latest.
@@ -108,21 +109,13 @@ export function createTimeblocksRouter(): Router {
       // Contains all transactional conflict checks and the final insert.
       const block = await prisma.$transaction(async (transaction) => {
         // Runs doctor-day locking and database checks in one serializable database transaction.
-        await lockDoctorDays(transaction, input.doctor_staff_id, input.start_datetime, input.end_datetime);
+        await lockDoctorDays(transaction, input.doctor_id, input.start_datetime, input.end_datetime);
         // Locks every local/UTC day touched by the block to prevent competing writes.
-        const doctor = await transaction.staff.findUnique({
-          // Loads the requested doctor inside the transaction.
-          where: { staff_id: input.doctor_staff_id },
-          // Searches by the submitted staff UUID.
-          select: { staff_id: true },
-          // Returns only the identifier needed to verify that the doctor exists.
-        });
-        // Finishes the doctor lookup.
-        if (!doctor) return null;
+        if (!(await lockActiveDoctor(transaction, input.doctor_id))) return null;
         // Uses null to represent a missing doctor to the outer handler.
         const overlap = await transaction.timeBlock.findFirst({
           where: {
-            doctor_staff_id: input.doctor_staff_id,
+            doctor_id: input.doctor_id,
             deleted_at: null,
             start_datetime: { lt: input.end_datetime },
             end_datetime: { gt: input.start_datetime },
@@ -131,7 +124,7 @@ export function createTimeblocksRouter(): Router {
         if (overlap) return undefined;
         const appointmentOverlap = await transaction.appointment.findFirst({
           where: {
-            doctor_staff_id: input.doctor_staff_id,
+            doctor_id: input.doctor_id,
             status: {
               in: [
                 AppointmentStatus.confirmed,

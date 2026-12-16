@@ -35,39 +35,6 @@ export function createReferenceRouter(): Router {
   });
   // Completes registration of the appointment-types route.
 
-  router.get("/doctors", requireAuth(), async (_request, response) => {
-    // Registers an authenticated endpoint that lists active doctors.
-    try {
-      // Contains any database failure while retrieving doctor records.
-      const doctors = await prisma.staff.findMany({
-        // Queries staff records and waits for matching doctor rows.
-        where: { is_active: true },
-        // Limits the result to active staff accounts.
-        select: {
-          // Restricts returned fields to identifiers and display names.
-          staff_id: true,
-          // Includes the UUID used when booking or filtering by doctor.
-          full_name: true,
-          // Includes the human-readable doctor name.
-        },
-        // Finishes the selected-field projection.
-        orderBy: { full_name: "asc" },
-        // Sorts doctors alphabetically for predictable UI options.
-      });
-      // Finishes the active-doctor query.
-      response.json({ doctors });
-      // Returns the doctor collection in a JSON field named doctors.
-    } catch (error) {
-      // Handles database failures while listing doctors.
-      console.error("Doctor listing failed", error);
-      // Writes the underlying failure to server logs.
-      response.status(500).json({ error: "Unable to list doctors" });
-      // Sends a generic HTTP 500 response to the client.
-    }
-    // Ends the doctors route handler.
-  });
-  // Completes registration of the doctors route.
-
   router.get("/cancellation-reasons", requireAuth(), async (_request, response) => {
     // Registers an authenticated endpoint for appointment cancellation choices.
     try {

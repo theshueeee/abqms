@@ -5,7 +5,7 @@ const defaultAppointmentType = {
 };
 
 const defaultDoctor = {
-  staff_id: "20000000-0000-4000-8000-000000000001",
+  doctor_id: "20000000-0000-4000-8000-000000000001",
   full_name: "General Clinic Doctor",
 };
 

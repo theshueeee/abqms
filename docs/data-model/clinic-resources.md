@@ -1,17 +1,15 @@
 ---
 id: DATA-CLINIC-RESOURCES
 title: Data Model — Doctors & Rooms
-status: planned
+status: active
 parent: docs/SPEC.md
 related: [data-model/_overview.md, data-model/scheduling.md, data-model/queue.md, features/F-17-doctor-room-management.md]
 last_verified: 2026-12-15
 ---
 
-# Data Model — Doctors & Rooms (planned, `F-17`)
+# Data Model — Doctors & Rooms (`F-17`)
 
-**Planned, not built.** Until `F-17` ships, the doctor is still a staff-linked row
-(`data-model/scheduling.md`, "Default booking resources") and no room exists. This file decides
-`OQ-02`.
+Built in `F-17` stage A (migration `20261215120000_clinic_resources`). This file decides `OQ-02`.
 
 ## `Doctor`
 
@@ -55,7 +53,8 @@ rows are never hard-deleted, so history keeps resolving names.
 ## Deletion rules
 
 Soft delete only. Blocking conditions are owned by `FR-CLIN-08`. The doctor-day advisory lock used by
-booking, time-blocks and queue-number allocation keys on `doctor_id` after the rename.
+booking, time-blocks and queue-number allocation keys on `doctor_id`. Deletion is serialised by row
+locks on `Doctor` and `Room` instead (`api/clinic-resources.md`).
 
 ## Migration
 
@@ -69,4 +68,5 @@ booking, time-blocks and queue-number allocation keys on `doctor_id` after the r
 5. Rename the three `doctor_staff_id` columns and repoint their foreign keys and indexes to `Doctor`.
 6. Add `QueueTicket.room_id`.
 
-Existing tests and fixtures that insert doctors as `Staff` rows must be updated in the same change.
+The old `General Clinic Doctor` `Staff` row is left in place. The partial unique indexes exist only in the
+migration, because the Prisma schema cannot express them.

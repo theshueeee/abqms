@@ -12,7 +12,7 @@ type Availability = {
     appointment_type: string;
     default_duration_minutes: number;
   };
-  doctor: { staff_id: string; full_name: string };
+  doctor: { doctor_id: string; full_name: string };
 };
 
 function localDateKey(date: Date): string {

@@ -1,16 +1,15 @@
 ---
 id: API-CLINIC-RESOURCES
 title: API — Doctors & Rooms
-status: planned
+status: active
 parent: docs/SPEC.md
 related: [api/_conventions.md, data-model/clinic-resources.md, features/F-17-doctor-room-management.md, api/walkin-queue.md]
 last_verified: 2026-12-15
 ---
 
-# API — Doctors & Rooms (planned, `F-17`)
+# API — Doctors & Rooms (`F-17`)
 
-**Planned, not built.** Today `GET /doctors` returns every active staff member
-(`api/_conventions.md`). `F-17` replaces that source with the `Doctor` table. Permissions follow
+Built in `F-17` stage A. Permissions follow
 `index/roles-and-rbac.md`; error bodies use `{ "error": "message" }` (`OQ-19`).
 
 | Method | Path | Access | Purpose | Requirement |
@@ -26,29 +25,24 @@ last_verified: 2026-12-15
 
 ## Contracts
 
-- `GET /doctors` returns `{ doctors: [{ doctor_id, full_name }] }`, ordered by name. This replaces the
-  current `{ staff_id, full_name }` item shape; the field is renamed `doctor_id`, so the booking and
-  walk-in web clients change with it.
+- `GET /doctors` returns `{ doctors: [{ doctor_id, full_name }] }`, ordered by name. Staff
+  accounts are never listed.
 - `GET /rooms` returns `{ rooms: [{ room_id, name }] }`, ordered by name.
-- `POST` bodies are `{ full_name }` (doctor) or `{ name }` (room) and return the created row with `201`.
-- `PATCH` accepts the same single field and returns the updated row.
+- `POST` bodies are `{ full_name }` (doctor) or `{ name }` (room) and return `201` with
+  `{ doctor: { doctor_id, full_name } }` or `{ room: { room_id, name } }`.
+- `PATCH` accepts the same single field and returns the same shape with `200`.
 - `DELETE` returns `204`.
 - Names are trimmed and must be 1–100 characters (`400` otherwise). A duplicate among non-deleted rows
   returns `409`. Ids must be UUIDs (`400`); a missing or already-deleted id returns `404`.
 - A blocked delete returns `409` with `{ "error": "...", "blocking": { "active_tickets": n,
   "upcoming_appointments": n } }` (`upcoming_appointments` is present for doctors only).
 - Non-admin writes return `403`; unauthenticated calls return `401` (`BR-07`).
-- Deleting and registering use the same doctor-day transaction lock so they cannot race
-  (`FR-CLIN-10`). Audit writes are silent (`BR-06`).
+- Assigning work (walk-in, booking, reschedule, time-block) takes a shared row lock on the `Doctor`, and on
+  the `Room` for walk-ins; deleting takes an exclusive one, so they cannot race (`FR-CLIN-10`). The
+  doctor-day lock is not enough: rooms are shared between doctors and bookings may be for another day.
+- Audit writes are silent (`BR-06`).
 
-## Related renames in other contracts
+## Related contracts
 
-Planned with `F-17`, each owned by the file named:
-
-- `api/walkin-queue.md`: `/queue/live/:doctor_staff_id` becomes `/queue/live/:doctor_id`; walk-in
-  registration requires `doctor_id` and `room_id`.
-- `api/appointments.md`: `doctor_staff_id` becomes `doctor_id` in the availability and booking
-  requests and the appointment filter, and in the response `doctor` object.
-- `api/timeblocks.md`: `doctor_staff_id` becomes `doctor_id`.
-
-The old names stay valid until `F-17` stage A ships.
+`doctor_staff_id` was renamed `doctor_id` in `api/walkin-queue.md`, `api/appointments.md` and
+`api/timeblocks.md`. The old name is no longer accepted.

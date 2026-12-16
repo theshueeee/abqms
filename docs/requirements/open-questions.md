@@ -47,9 +47,9 @@ row when the question is decided.
 
 **Status: decided 2026-12-15.** Option (b): a separate `Doctor` table with no login, managed by
 admins (add, edit, soft-delete). `Staff.role` stays `dental_assistant | admin` and `BR-08` stands.
-Appointments, queue tickets and time-blocks will reference `Doctor` (`doctor_id`); the placeholder
-above migrates to a `Doctor` row with the same id. Specified in `F-17`; **not yet built**, so the
-working assumption above is still the current behaviour. See `data-model/clinic-resources.md`.
+Appointments, queue tickets and time-blocks reference `Doctor` (`doctor_id`); the placeholder
+above was migrated to a `Doctor` row with the same id. Built in `F-17` stage A, which
+replaces the working assumption above. See `data-model/clinic-resources.md`.
 
 ## OQ-03 — Two competing reschedule-limit mechanisms
 
@@ -243,7 +243,7 @@ uniqueness constraint.
 
 **Status: decided 2026-12-12.** Queue numbers use `B-###`, with three zero-padded digits. Numbering
 starts at `B-001` for each doctor and local clinic day and increments by queue-ticket position.
-Uniqueness is enforced by `(doctor_staff_id, queue_date, queue_number)`, and allocation is serialized
+Uniqueness is enforced by `(doctor_id, queue_date, queue_number)`, and allocation is serialized
 under the same doctor-day transaction lock.
 
 ## OQ-17 — Derived figures have no definitions

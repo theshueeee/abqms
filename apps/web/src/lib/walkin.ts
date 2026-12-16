@@ -1,8 +1,13 @@
 import { apiRequest } from "@/lib/api";
 
 export type WalkinDoctor = {
-  staff_id: string;
+  doctor_id: string;
   full_name: string;
+};
+
+export type WalkinRoom = {
+  room_id: string;
+  name: string;
 };
 
 export type WalkinAppointmentType = {
@@ -19,7 +24,8 @@ export type WalkinOcrResult = {
 };
 
 type WalkinRegistrationCommon = {
-  doctor_staff_id: string;
+  doctor_id: string;
+  room_id: string;
   appointment_type_id: string;
   id_type: "ic" | "matric" | "passport";
   id_number: string;
@@ -96,6 +102,11 @@ export type WalkinRegistrationResult = {
 export async function listWalkinDoctors(): Promise<WalkinDoctor[]> {
   const body = await apiRequest<{ doctors: WalkinDoctor[] }>("/doctors", { method: "GET" });
   return body.doctors;
+}
+
+export async function listWalkinRooms(): Promise<WalkinRoom[]> {
+  const body = await apiRequest<{ rooms: WalkinRoom[] }>("/rooms", { method: "GET" });
+  return body.rooms;
 }
 
 export async function listWalkinAppointmentTypes(): Promise<WalkinAppointmentType[]> {

@@ -5,6 +5,7 @@ import { after, before, test } from "node:test";
 import { StaffRole } from "@prisma/client";
 import { createApp } from "../src/app";
 import { prisma } from "../src/db";
+import { createDoctorWithId } from "./fixtures";
 import { hashPassword } from "../src/auth/security";
 
 const marker = `timeblock-test-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -46,6 +47,7 @@ before(async () => {
     },
   });
   doctorId = doctor.staff_id;
+  await createDoctorWithId(doctorId, marker);
   const staffLogin = await request("/api/auth/login", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -68,7 +70,8 @@ before(async () => {
 });
 
 after(async () => {
-  await prisma.timeBlock.deleteMany({ where: { doctor_staff_id: doctorId } });
+  await prisma.timeBlock.deleteMany({ where: { doctor_id: doctorId } });
+  await prisma.doctor.deleteMany({ where: { doctor_id: doctorId } });
   await prisma.auditLog.deleteMany({ where: { resource: { contains: "/timeblocks" } } });
   const staff = await prisma.staff.findMany({ where: { email: { startsWith: marker } }, select: { staff_id: true } });
   const patients = await prisma.patient.findMany({ where: { email: { startsWith: marker } }, select: { patient_id: true } });
@@ -86,7 +89,7 @@ test("staff can create, list, and release time blocks with half-open overlap rul
     method: "POST",
     headers: { "content-type": "application/json", cookie: staffCookie },
     body: JSON.stringify({
-      doctor_staff_id: doctorId,
+      doctor_id: doctorId,
       start_datetime: "2030-01-10T09:00:00.000Z",
       end_datetime: "2030-01-10T12:00:00.000Z",
       block_reason: "Annual leave",
@@ -99,7 +102,7 @@ test("staff can create, list, and release time blocks with half-open overlap rul
     method: "POST",
     headers: { "content-type": "application/json", cookie: staffCookie },
     body: JSON.stringify({
-      doctor_staff_id: doctorId,
+      doctor_id: doctorId,
       start_datetime: "2030-01-10T12:00:00.000Z",
       end_datetime: "2030-01-10T13:00:00.000Z",
       block_reason: "Academic duty",
@@ -111,7 +114,7 @@ test("staff can create, list, and release time blocks with half-open overlap rul
     method: "POST",
     headers: { "content-type": "application/json", cookie: staffCookie },
     body: JSON.stringify({
-      doctor_staff_id: doctorId,
+      doctor_id: doctorId,
       start_datetime: "2030-01-10T11:00:00.000Z",
       end_datetime: "2030-01-10T13:00:00.000Z",
       block_reason: "Conflicting duty",
@@ -138,14 +141,14 @@ test("staff can create, list, and release time blocks with half-open overlap rul
 });
 
 test("patients can read active blocks but cannot create or release them", async () => {
-  const list = await request(`/api/timeblocks?doctor_staff_id=${doctorId}`, { headers: { cookie: patientCookie } });
+  const list = await request(`/api/timeblocks?doctor_id=${doctorId}`, { headers: { cookie: patientCookie } });
   assert.equal(list.status, 200);
 
   const create = await request("/api/timeblocks", {
     method: "POST",
     headers: { "content-type": "application/json", cookie: patientCookie },
     body: JSON.stringify({
-      doctor_staff_id: doctorId,
+      doctor_id: doctorId,
       start_datetime: "2030-02-10T09:00:00.000Z",
       end_datetime: "2030-02-10T10:00:00.000Z",
       block_reason: "Unauthorized",

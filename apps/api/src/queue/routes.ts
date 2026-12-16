@@ -5,7 +5,7 @@ import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
 import { prisma } from "../db";
 
 const TIME_ZONE = "Asia/Kuala_Lumpur";
-const ACTIVE_QUEUE_STATUSES: QueueStatus[] = ["waiting", "called", "in_progress"];
+export const ACTIVE_QUEUE_STATUSES: QueueStatus[] = ["waiting", "called", "in_progress"];
 const doctorIdSchema = z.string().uuid();
 
 function localDateParts(date: Date): { year: number; month: number; day: number } {
@@ -20,7 +20,7 @@ function localDateParts(date: Date): { year: number; month: number; day: number 
   return { year: value("year"), month: value("month"), day: value("day") };
 }
 
-function queueDateFor(date: Date): Date {
+export function queueDateFor(date: Date): Date {
   const local = localDateParts(date);
   return new Date(Date.UTC(local.year, local.month - 1, local.day, -8));
 }
@@ -30,7 +30,7 @@ function localDateString(date: Date): string {
   return `${local.year}-${String(local.month).padStart(2, "0")}-${String(local.day).padStart(2, "0")}`;
 }
 
-function clinicNow(): Date {
+export function clinicNow(): Date {
   const mockNow = process.env.CLINIC_MOCK_NOW;
   return mockNow ? new Date(mockNow) : new Date();
 }
@@ -38,16 +38,16 @@ function clinicNow(): Date {
 export function createQueueRouter(): Router {
   const router = Router();
 
-  router.get("/live/:doctor_staff_id", requireAuth(), async (request: AuthenticatedRequest, response) => {
+  router.get("/live/:doctor_id", requireAuth(), async (request: AuthenticatedRequest, response) => {
     response.setHeader("Cache-Control", "no-store");
     if (request.auth?.actorType !== "patient" || !request.auth.patientId) {
       response.status(403).json({ error: "Patient access required" });
       return;
     }
 
-    const doctorId = doctorIdSchema.safeParse(request.params.doctor_staff_id);
+    const doctorId = doctorIdSchema.safeParse(request.params.doctor_id);
     if (!doctorId.success) {
-      response.status(400).json({ error: "Invalid doctor_staff_id" });
+      response.status(400).json({ error: "Invalid doctor_id" });
       return;
     }
 
@@ -56,7 +56,7 @@ export function createQueueRouter(): Router {
     try {
       const activeTickets = await prisma.queueTicket.findMany({
         where: {
-          doctor_staff_id: doctorId.data,
+          doctor_id: doctorId.data,
           queue_date: queueDate,
           queue_status: { in: ACTIVE_QUEUE_STATUSES },
         },

@@ -11,13 +11,13 @@ last_verified: 2026-11-20
 
 | Method | Path | Access | Purpose | Feature |
 |---|---|---|---|---|
-| `GET` | `/timeblocks?doctor_staff_id=` | staff / read-only patient | List blocks for a doctor | `F-11` |
+| `GET` | `/timeblocks?doctor_id=` | staff / read-only patient | List blocks for a doctor | `F-11` |
 | `POST` | `/timeblocks` | staff | Create a block | `F-11` |
 | `DELETE` | `/timeblocks/:id` | staff | Remove a block | `F-11` |
 
 ## Requirements
 
-- `FR-TB-01` Creating a block records `doctor_staff_id` and `blocked_by_staff_id`.
+- `FR-TB-01` Creating a block records `doctor_id` and `blocked_by_staff_id`.
 - `FR-TB-02` A block requires `start_datetime < end_datetime` and cannot span an existing block for
   the same doctor.
 - `FR-TB-03` Blocked windows are excluded from bookable-slot generation (`FR-BOOK-05`).
@@ -26,7 +26,7 @@ last_verified: 2026-11-20
   and are excluded from availability and overlap checks.
 - `FR-TB-06` `DELETE /timeblocks/:id` releases a block after staff confirmation, records an audit
   event, and returns `404` for an unknown or already released block.
-- `POST /timeblocks` accepts `doctor_staff_id`, ISO `start_datetime`, ISO `end_datetime`,
+- `POST /timeblocks` accepts `doctor_id`, ISO `start_datetime`, ISO `end_datetime`,
   `block_reason`, and optional `notes`; `DELETE /timeblocks/:id` requires `{ "confirm": true }`.
 - Block creation and appointment confirmation use the same doctor-day transaction lock. A block
   cannot overlap a `confirmed` appointment, and an appointment cannot be confirmed inside an active
@@ -38,8 +38,8 @@ last_verified: 2026-11-20
 - Block creation/deletion must emit audit events (`F-15`) even though `TimeBlock` itself has no
   audit columns.
 
-## Planned change (`F-17`)
+## Doctor resource (`F-17`)
 
-Not built. `doctor_staff_id` becomes `doctor_id` in `GET /timeblocks` and `POST /timeblocks`, and the
-time-block doctor link points to the `Doctor` table. Deleting a doctor does not release or remove
-that doctor's time-blocks; they remain as history. See `api/clinic-resources.md`.
+`doctor_id` refers to the `Doctor` table; an unknown or deleted doctor returns `404` on creation. Deleting
+a doctor does not release or remove that doctor's time-blocks; they remain as history.
+See `api/clinic-resources.md`.

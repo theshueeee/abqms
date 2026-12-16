@@ -18,13 +18,13 @@ this file instead of restating permissions. Enforcement is `BR-07` / `NFR-RBAC-0
 |---|---|---|---|
 | **Patient** | Human, web portal (mobile-friendly, no install) | Yes | Sign up/login, book / reschedule / cancel appointments, walk-in registration, view live queue position (distance-to-turn), view own records |
 | **Dental Assistant** | Human, staff role `dental_assistant` | Yes | Manage queue (call next, emergency override), register walk-ins, manage doctor calendar/time-blocks, review flagged accounts (suspension is admin-only), view analytics |
-| **Admin** | Human, staff role `admin` | Yes | Everything a Dental Assistant can do, plus provision staff accounts (`provisioned_by` self-reference) and, planned (`F-17`), manage doctors and rooms in Settings |
+| **Admin** | Human, staff role `admin` | Yes | Everything a Dental Assistant can do, plus provision staff accounts (`provisioned_by` self-reference) and manage doctors and rooms (`F-17`; API only until the Settings page ships) |
 | **OCR** | Internal system actor | No | Auto-extracts patient data from ID during walk-in registration |
 | **Email (Resend)** | External system actor | No | Delivers booking confirmations and reminders |
 
 **Doctors are not actors in this system** — they have no login and no role (`BR-08`). The "doctor
 resource" that bookings are assigned to is, per `OQ-02` (decided 2026-12-15), a separate `Doctor` table
-managed by admins (`F-17`, planned); today it is still a staff-linked placeholder.
+managed by admins (`F-17`).
 
 ## Endpoint × role matrix
 
@@ -33,15 +33,15 @@ managed by admins (`F-17`, planned); today it is still a staff-linked placeholde
 | Sign up / login / forgot / reset password | ✅ own | ✅ own | ✅ own | `api/auth.md` |
 | Create staff account | ❌ | ❌ | ✅ | `POST /auth/staff/create` |
 | Read appointment types / doctors / cancel reasons | ✅ | ✅ | ✅ | `api/_conventions.md` (read-only reference data) |
-| Read rooms (selection list) | ✅ | ✅ | ✅ | `GET /rooms` — planned (`F-17`), `api/clinic-resources.md` |
-| Add / edit / delete doctors and rooms | ❌ | ❌ | ✅ | `POST/PATCH/DELETE /doctors`, `/rooms` — planned (`F-17`), `api/clinic-resources.md` |
+| Read rooms (selection list) | ✅ | ✅ | ✅ | `GET /rooms` — `api/clinic-resources.md` |
+| Add / edit / delete doctors and rooms | ❌ | ❌ | ✅ | `POST/PATCH/DELETE /doctors`, `/rooms` — `api/clinic-resources.md` |
 | Book appointment | ✅ own | ✅ | ✅ | `POST /appointments` |
 | List appointments | own only | filterable by date/doctor | filterable by date/doctor | `GET /appointments` |
 | Check in | ✅ own only | ✅ | ✅ | `POST /appointments/:id/checkin` |
 | Reschedule / cancel | ✅ own | ✅ | ✅ | `api/appointments.md` |
 | Read own reschedule allowance | ✅ own | ✅ (`?patient_id=`) | ✅ | `GET /appointments/policy-limits` |
 | Walk-in OCR + register | ✅ | ✅ | ✅ | `api/walkin-queue.md` |
-| Live queue position | ✅ own ticket | ✅ | ✅ | `GET /queue/live/:doctor_staff_id` |
+| Live queue position | ✅ own ticket | ✅ | ✅ | `GET /queue/live/:doctor_id` |
 | Master View | ❌ | ✅ | ✅ | `GET /queue/master-view` |
 | Call next | ❌ | ✅ | ✅ | `POST /queue/call-next` |
 | Emergency override | ❌ | ✅ | ✅ | `POST /queue/emergency-override` |

@@ -50,13 +50,13 @@ Owns PM booking, check-in, reschedule, cancel and follow-up creation.
 ## F-04 request contract
 
 - `GET /appointments/availability` requires `date` (`YYYY-MM-DD`, `Asia/Kuala_Lumpur`).
-  `doctor_staff_id` and `appointment_type_id` are optional overrides. When omitted, the active
+  `doctor_id` and `appointment_type_id` are optional overrides. When omitted, the active
   default type and doctor resource are resolved server-side. The response is
   `{ slots, appointment_type, doctor }`, where each slot is `{ scheduled_datetime }`
   (`FR-BOOK-09`, `FR-BOOK-10`).
 - Slots that have already started are excluded (`FR-BOOK-11`). This includes every slot on a past
   date.
-- `POST /appointments` requires `scheduled_datetime`. `appointment_type_id` and `doctor_staff_id`
+- `POST /appointments` requires `scheduled_datetime`. `appointment_type_id` and `doctor_id`
   remain accepted as optional overrides for staff flows. `patient_id` may only be supplied by staff
   (`FR-BOOK-01`, `FR-BOOK-10`).
 - The request is not gated by the current clock; the scheduled time itself must be a future,
@@ -159,9 +159,8 @@ otherwise.
 { "limit": 5, "window_days": 30, "used": 1, "remaining": 4, "window_start": "...", "evaluated_at": "..." }
 ```
 
-## Planned change (`F-17`)
+## Doctor resource (`F-17`)
 
-Not built. `doctor_staff_id` becomes `doctor_id` in the availability and booking requests, the
-`GET /appointments` filter, and the response `doctor` object (`{ doctor_id, full_name }`). The default
-doctor resolution is unchanged in behaviour. See `api/clinic-resources.md` and
-`data-model/clinic-resources.md`.
+`doctor_id` refers to the `Doctor` table, and every response `doctor` object is `{ doctor_id, full_name }`.
+Booking with a deleted doctor returns `404`. Rescheduling an appointment whose doctor has been deleted
+returns `409`. See `api/clinic-resources.md`.

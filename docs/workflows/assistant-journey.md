@@ -15,13 +15,13 @@ Narrative view of the staff day. Behaviour is specified in the linked feature fi
 
 1. Check for an existing appointment.
 2. If booked → check the patient in directly. → `F-05-checkin-and-late-handling.md`
-3. If walk-in → OCR or manual registration → choose the visiting doctor and room (planned, `F-17`) →
+3. If walk-in → OCR or manual registration → choose the visiting doctor and room (`F-17`) →
    issue a virtual queue ticket → the patient appears in Master View. → `F-07-walkin-registration-ocr.md`
 
 ## 2. Queue management sub-process (AM)
 
 1. Check room capacity; pause the queue if the room is full.
-   → `F-09-master-view-call-next.md` · ⚠ rooms become admin-managed in `F-17`, but the capacity rule is undefined (`OQ-05`).
+   → `F-09-master-view-call-next.md` · ⚠ rooms are admin-managed (`F-17`), but the capacity rule is undefined (`OQ-05`).
 2. Check for emergency-flagged patients → jump them to the front of the queue.
    → `F-10-emergency-override.md`
 3. **"Call next patient"** — one button. Statuses update: previous → `Completed`, new → `Ongoing`,

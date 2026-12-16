@@ -141,13 +141,32 @@ model Staff {
   updated_at     DateTime   @updatedAt
   sessions       Session[]
   reset_tokens   PasswordResetToken[]
-  doctor_blocks  TimeBlock[] @relation("TimeBlockDoctor")
   created_blocks TimeBlock[] @relation("TimeBlockCreator")
-  appointments   Appointment[] @relation("AppointmentDoctor")
   cancelled_appointments Appointment[] @relation("AppointmentCancelledByStaff")
   reviewed_suspensions   SuspensionRecord[] @relation("SuspensionReviewer")
-  doctor_queue_tickets   QueueTicket[] @relation("QueueTicketDoctor")
   overridden_queue_tickets QueueTicket[] @relation("QueueTicketOverride")
+}
+
+// Names are unique ignoring case among non-deleted rows. Prisma cannot express a
+// partial expression index, so it lives only in the clinic_resources migration.
+model Doctor {
+  doctor_id     String        @id @default(uuid()) @db.Uuid
+  full_name     String
+  created_at    DateTime      @default(now())
+  updated_at    DateTime      @updatedAt
+  deleted_at    DateTime?
+  appointments  Appointment[]
+  queue_tickets QueueTicket[]
+  time_blocks   TimeBlock[]
+}
+
+model Room {
+  room_id       String        @id @default(uuid()) @db.Uuid
+  name          String
+  created_at    DateTime      @default(now())
+  updated_at    DateTime      @updatedAt
+  deleted_at    DateTime?
+  queue_tickets QueueTicket[]
 }
 
 model AppointmentType {
@@ -162,7 +181,7 @@ model Appointment {
   appointment_id       String            @id @default(uuid()) @db.Uuid
   patient_id           String            @db.Uuid
   appointment_type_id  String            @db.Uuid
-  doctor_staff_id      String            @db.Uuid
+  doctor_id               String              @db.Uuid
   scheduled_datetime   DateTime
   booking_channel      BookingChannel
   status               AppointmentStatus @default(confirmed)
@@ -175,7 +194,7 @@ model Appointment {
   updated_at           DateTime          @updatedAt
   patient              Patient           @relation(fields: [patient_id], references: [patient_id])
   appointment_type     AppointmentType   @relation(fields: [appointment_type_id], references: [appointment_type_id])
-  doctor               Staff             @relation("AppointmentDoctor", fields: [doctor_staff_id], references: [staff_id])
+  doctor                  Doctor              @relation(fields: [doctor_id], references: [doctor_id])
   cancellation_reason  CancellationReason? @relation(fields: [cancellation_reason_id], references: [reason_id])
   cancelled_by_patient Patient?        @relation("AppointmentCancelledByPatient", fields: [cancelled_by_patient_id], references: [patient_id])
   cancelled_by_staff   Staff?            @relation("AppointmentCancelledByStaff", fields: [cancelled_by_staff_id], references: [staff_id])
@@ -184,7 +203,7 @@ model Appointment {
   reschedule_logs      RescheduleLog[]
   queue_ticket         QueueTicket?
 
-  @@index([doctor_staff_id, scheduled_datetime, status])
+  @@index([doctor_id, scheduled_datetime, status])
   @@index([patient_id, scheduled_datetime])
   @@index([appointment_type_id])
 }
@@ -193,7 +212,8 @@ model QueueTicket {
   ticket_id             String        @id @default(uuid()) @db.Uuid
   appointment_id        String        @unique @db.Uuid
   patient_id            String        @db.Uuid
-  doctor_staff_id       String        @db.Uuid
+  doctor_id             String        @db.Uuid
+  room_id               String?       @db.Uuid
   queue_date            DateTime      @db.Date
   queue_number          String
   queue_status          QueueStatus   @default(waiting)
@@ -213,11 +233,13 @@ model QueueTicket {
   updated_at            DateTime      @updatedAt
   appointment           Appointment   @relation(fields: [appointment_id], references: [appointment_id], onDelete: Cascade)
   patient               Patient       @relation(fields: [patient_id], references: [patient_id])
-  doctor                Staff         @relation("QueueTicketDoctor", fields: [doctor_staff_id], references: [staff_id])
+  doctor                Doctor        @relation(fields: [doctor_id], references: [doctor_id])
+  room                  Room?         @relation(fields: [room_id], references: [room_id], onDelete: Restrict)
   override_by           Staff?        @relation("QueueTicketOverride", fields: [override_by_staff_id], references: [staff_id])
 
-  @@unique([doctor_staff_id, queue_date, queue_number])
-  @@index([doctor_staff_id, queue_date, queue_status, current_position])
+  @@unique([doctor_id, queue_date, queue_number])
+  @@index([doctor_id, queue_date, queue_status, current_position])
+  @@index([room_id, queue_date, queue_status])
   @@index([patient_id, queue_date])
 }
 
@@ -261,7 +283,7 @@ model LoginAttempt {
 
 model TimeBlock {
   block_id            String   @id @default(uuid()) @db.Uuid
-  doctor_staff_id     String   @db.Uuid
+  doctor_id           String    @db.Uuid
   blocked_by_staff_id String   @db.Uuid
   start_datetime      DateTime
   end_datetime        DateTime
@@ -269,11 +291,11 @@ model TimeBlock {
   notes               String?
   created_at          DateTime @default(now())
   deleted_at          DateTime?
-  doctor              Staff    @relation("TimeBlockDoctor", fields: [doctor_staff_id], references: [staff_id])
+  doctor              Doctor    @relation(fields: [doctor_id], references: [doctor_id])
   blocked_by          Staff    @relation("TimeBlockCreator", fields: [blocked_by_staff_id], references: [staff_id])
 
-  @@index([doctor_staff_id, start_datetime, end_datetime])
-  @@index([doctor_staff_id, deleted_at])
+  @@index([doctor_id, start_datetime, end_datetime])
+  @@index([doctor_id, deleted_at])
 }
 
 model AuditLog {

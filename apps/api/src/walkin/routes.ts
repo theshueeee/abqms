@@ -7,6 +7,7 @@ import { Prisma } from "@prisma/client";
 import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
 import { hashPassword } from "../auth/security";
 import { recordAudit } from "../audit";
+import { lockActiveDoctor, lockActiveRoom } from "../clinic-resources/locks";
 import { prisma } from "../db";
 
 const TIME_ZONE = "Asia/Kuala_Lumpur";
@@ -26,7 +27,8 @@ const upload = multer({
 });
 
 const registerBaseSchema = z.object({
-  doctor_staff_id: z.string().uuid(),
+  doctor_id: z.string().uuid(),
+  room_id: z.string().uuid(),
   appointment_type_id: z.string().uuid().optional(),
   patient_id: z.string().uuid().optional(),
   full_name: z.string().trim().min(2).max(120).optional(),
@@ -253,14 +255,6 @@ export function createWalkinRouter(): Router {
     }
 
     try {
-      const doctor = await prisma.staff.findFirst({
-        where: { staff_id: input.doctor_staff_id, is_active: true },
-      });
-      if (!doctor) {
-        response.status(404).json({ error: "Doctor not found" });
-        return;
-      }
-
       const appointmentType = await prisma.appointmentType.findFirst({
         where: {
           appointment_type_id: input.appointment_type_id ?? DEFAULT_APPOINTMENT_TYPE_ID,
@@ -273,8 +267,10 @@ export function createWalkinRouter(): Router {
       }
 
       const registration = await prisma.$transaction(async (transaction) => {
-        const lockKey = `${input.doctor_staff_id}:${local.year}-${String(local.month).padStart(2, "0")}-${String(local.day).padStart(2, "0")}`;
+        const lockKey = `${input.doctor_id}:${local.year}-${String(local.month).padStart(2, "0")}-${String(local.day).padStart(2, "0")}`;
         await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
+        if (!(await lockActiveDoctor(transaction, input.doctor_id))) throw new Error("DOCTOR_NOT_FOUND");
+        if (!(await lockActiveRoom(transaction, input.room_id))) throw new Error("ROOM_NOT_FOUND");
 
         const queueDate = utcFromLocalDate(local.year, local.month, local.day);
         const patient = await findOrCreateGuestPatient(transaction, input, now);
@@ -360,7 +356,7 @@ export function createWalkinRouter(): Router {
         }
 
         const existingTicketCount = await transaction.queueTicket.count({
-          where: { doctor_staff_id: input.doctor_staff_id, queue_date: queueDate },
+          where: { doctor_id: input.doctor_id, queue_date: queueDate },
         });
         const position = existingTicketCount + 1;
         const queueNumber = `B-${String(position).padStart(3, "0")}`;
@@ -369,7 +365,7 @@ export function createWalkinRouter(): Router {
           data: {
             patient_id: registeredPatient.patient_id,
             appointment_type_id: appointmentType.appointment_type_id,
-            doctor_staff_id: input.doctor_staff_id,
+            doctor_id: input.doctor_id,
             scheduled_datetime: now,
             booking_channel: "walk_in",
             status: "checked_in",
@@ -380,7 +376,8 @@ export function createWalkinRouter(): Router {
           data: {
             appointment_id: appointment.appointment_id,
             patient_id: registeredPatient.patient_id,
-            doctor_staff_id: input.doctor_staff_id,
+            doctor_id: input.doctor_id,
+            room_id: input.room_id,
             queue_date: queueDate,
             queue_number: queueNumber,
             queue_status: "waiting",
@@ -420,6 +417,14 @@ export function createWalkinRouter(): Router {
         },
       });
     } catch (error) {
+      if (error instanceof Error && error.message === "DOCTOR_NOT_FOUND") {
+        response.status(404).json({ error: "Doctor not found" });
+        return;
+      }
+      if (error instanceof Error && error.message === "ROOM_NOT_FOUND") {
+        response.status(404).json({ error: "Room not found" });
+        return;
+      }
       if (error instanceof Error && error.message === "GUEST_PATIENT_FIELDS_REQUIRED") {
         response.status(400).json({ error: "full_name and phone_number are required for a guest walk-in" });
         return;

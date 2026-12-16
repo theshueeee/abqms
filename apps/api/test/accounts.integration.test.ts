@@ -5,6 +5,7 @@ import { after, before, beforeEach, test } from "node:test";
 import { SuspensionOutcome, SuspensionTrigger, StaffRole } from "@prisma/client";
 import { createApp } from "../src/app";
 import { prisma } from "../src/db";
+import { createDoctorWithId } from "./fixtures";
 import { hashPassword } from "../src/auth/security";
 import { OUTCOME_TO_STATUS, mapStatusFromOutcome } from "../src/moderation/mapping";
 
@@ -145,6 +146,7 @@ before(async () => {
     },
   });
   doctorId = doctor.staff_id;
+  await createDoctorWithId(doctorId, marker);
 
   flaggedPatientId = await createPatient("flagged");
   patientId = await createPatient("regular");
@@ -171,6 +173,7 @@ after(async () => {
   await prisma.auditLog.deleteMany({ where: { resource: { startsWith: "/accounts/" } } });
   await prisma.session.deleteMany({ where: { staff_id: { in: [adminId, assistantId, doctorId] } } });
   await prisma.patient.deleteMany({ where: { patient_id: { in: [flaggedPatientId, patientId] } } });
+  await prisma.doctor.deleteMany({ where: { doctor_id: doctorId } });
   await prisma.staff.deleteMany({ where: { staff_id: { in: [adminId, assistantId, doctorId] } } });
   await prisma.$disconnect();
   await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
@@ -319,7 +322,7 @@ test("a suspended patient cannot log in and existing sessions are blocked (FR-MO
     headers: { "content-type": "application/json", cookie: activeCookie },
     body: JSON.stringify({
       appointment_type_id: appointmentTypeId,
-      doctor_staff_id: doctorId,
+      doctor_id: doctorId,
       scheduled_datetime: TARGET_SLOT,
     }),
   });

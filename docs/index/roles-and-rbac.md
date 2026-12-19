@@ -4,7 +4,7 @@ title: Roles and RBAC
 status: active
 parent: docs/SPEC.md
 related: [index/business-rules.md, api/_conventions.md, features/F-03-staff-provisioning-rbac.md]
-last_verified: 2026-12-17
+last_verified: 2026-12-20
 ---
 
 # Roles and RBAC
@@ -16,7 +16,7 @@ this file instead of restating permissions. Enforcement is `BR-07` / `NFR-RBAC-0
 
 | Actor | Type | Can log in? | Key capabilities |
 |---|---|---|---|
-| **Patient** | Human, web portal (mobile-friendly, no install) | Yes | Sign up/login, book / reschedule / cancel appointments, walk-in registration, view live queue position (distance-to-turn), view own records |
+| **Patient** | Human, web portal (mobile-friendly, no install) | Yes | Sign up/login, book / reschedule / cancel appointments, view live queue position (distance-to-turn), view own records |
 | **Admin** | Human, staff role `admin` (the only staff role) | Yes | Manage queue (call next, emergency override), register walk-ins, manage doctor calendar/time-blocks, review flagged accounts and suspend/reinstate, view analytics and audit logs, provision admin accounts (`provisioned_by` self-reference), manage doctors and rooms (`F-17`; API only until the Settings page ships) |
 | **OCR** | Internal system actor | No | Auto-extracts patient data from ID during walk-in registration |
 | **Email (Resend)** | External system actor | No | Delivers booking confirmations and reminders |
@@ -42,7 +42,7 @@ managed by admins (`F-17`).
 | Check in | ✅ own only | ✅ | `POST /appointments/:id/checkin` |
 | Reschedule / cancel | ✅ own | ✅ | `api/appointments.md` |
 | Read own reschedule allowance | ✅ own | ✅ (`?patient_id=`) | `GET /appointments/policy-limits` |
-| Walk-in OCR + register | ✅ | ✅ | `api/walkin-queue.md` |
+| Walk-in OCR + register | ❌ | ✅ | `api/walkin-queue.md` |
 | Live queue position | ✅ own ticket | ✅ | `GET /queue/live/:doctor_id` |
 | Master View | ❌ | ✅ | `GET /queue/master-view` |
 | Call next | ❌ | ✅ | `POST /queue/call-next` |

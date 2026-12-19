@@ -4,7 +4,7 @@ title: API — Walk-in & Queue
 status: active
 parent: docs/SPEC.md
 related: [api/_conventions.md, index/business-rules.md, data-model/queue.md, features/F-07-walkin-registration-ocr.md, api/clinic-resources.md]
-last_verified: 2026-09-15
+last_verified: 2026-12-20
 ---
 
 # API — Walk-in & Queue
@@ -13,8 +13,8 @@ Owns AM walk-in registration (OCR + manual) and the live queue surface.
 
 | Method | Path | Access | Purpose | Feature |
 |---|---|---|---|---|
-| `POST` | `/walkin/ocr` | patient / staff | Submit an ID image, get parsed fields back | `F-07` |
-| `POST` | `/walkin/register` | patient / staff | Manual or OCR-confirmed registration → creates `QueueTicket` | `F-07` |
+| `POST` | `/walkin/ocr` | **admin only** | Submit an ID image, get parsed fields back | `F-07` |
+| `POST` | `/walkin/register` | **admin only** | Manual or OCR-confirmed registration → creates `QueueTicket` | `F-07` |
 | `GET` | `/queue/live/:doctor_id` | authenticated patient | Own live queue position, distance-to-turn, and estimated wait | `F-08` |
 | `GET` | `/queue/master-view` | **staff only** | Waiting / in-progress / completed dashboard | `F-09` |
 | `POST` | `/queue/call-next` | **staff only** | Single-button next-patient trigger | `F-09` |
@@ -23,9 +23,15 @@ Owns AM walk-in registration (OCR + manual) and the live queue surface.
 ## Requirements
 
 - `FR-WALKIN-01` `/walkin/ocr` returns parsed identity fields and **never** the raw image.
+  A MyKad number is read with or without dashes and returned as 12 digits, or `null` when none is found.
+  Errors are JSON with `fallback_required: true`: `400` wrong file type, `413` over 5 MiB, `502` when OCR
+  fails or takes longer than 30 seconds. A missing image returns `400`.
 - `FR-WALKIN-02` Manual registration is always available as fallback when OCR fails or is refused.
 - `FR-WALKIN-03` Registration may reuse `Patient.last_known_id_type` / `last_known_id_number` for a
-  returning patient.
+  returning patient. An IC number matches whether or not it was stored with dashes.
+- `FR-WALKIN-17` When no patient holds the ID, an expanded request whose `email` **and** `date_of_birth`
+  match an existing account is linked to that account. The link is refused with `409` when the date of
+  birth differs or the account already holds another number of the same ID type.
 - `FR-WALKIN-04` Registration creates the `Appointment` (`booking_channel = walk_in`) and its 1:1
   `QueueTicket` in one atomic operation.
 - `FR-WALKIN-05` A `queue_number` is issued and visible to the patient immediately.

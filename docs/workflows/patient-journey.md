@@ -35,8 +35,8 @@ Sign up / log in with **IC or Matric No. + password** → forgot-password flow i
 
 ### 2b. Walk in (AM)
 
-OCR registration (auto ID scan) or manual fallback → virtual queue ticket issued.
-→ `F-07-walkin-registration-ocr.md` · ⚠ guest handling (`OQ-04`), ticket numbering (`OQ-16`).
+An admin registers the patient by OCR (ID scan) or manual entry → virtual queue ticket issued.
+→ `F-07-walkin-registration-ocr.md`
 
 ## 3. Queue tracking
 

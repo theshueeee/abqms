@@ -16,10 +16,12 @@ import { createWalkinRouter } from "./walkin/routes";
 // Loads the walk-in OCR and registration route factory.
 import { createQueueRouter } from "./queue/routes";
 // Loads the patient-facing live queue route factory.
+import { IdTextRecognizer } from "./walkin/ocr";
+// Loads the OCR function type so tests can supply a stub.
 import { createClinicResourcesRouter } from "./clinic-resources/routes";
 // Loads the route factory for admin-managed doctors and rooms.
 
-export function createApp() {
+export function createApp(options: { recognizeIdText?: IdTextRecognizer } = {}) {
   // Creates and configures one Express application instance for use by the server.
   const app = express();
   // Initializes Express without starting a network listener yet.
@@ -34,7 +36,7 @@ export function createApp() {
   // Mounts appointment endpoints beneath the /api/appointments URL prefix.
   app.use("/api/accounts", createAccountsRouter());
   // Mounts account-moderation endpoints beneath the /api/accounts URL prefix.
-  app.use("/api/walkin", createWalkinRouter());
+  app.use("/api/walkin", createWalkinRouter(options.recognizeIdText));
   // Mounts walk-in OCR and registration endpoints beneath the /api/walkin URL prefix.
   app.use("/api/queue", createQueueRouter());
   // Mounts patient-facing live queue endpoints beneath the /api/queue URL prefix.

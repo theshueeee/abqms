@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { Server } from "node:http";
 import { after, before, test } from "node:test";
-import { StaffRole } from "@prisma/client";
+import { Prisma, StaffRole } from "@prisma/client";
 import { createApp } from "../src/app";
 import { prisma } from "../src/db";
 import { createDoctorWithId } from "./fixtures";
@@ -13,6 +13,9 @@ const password = "correct horse battery staple";
 let server: Server | undefined;
 let baseUrl: string;
 let staffCookie: string;
+let patientCookie: string;
+let recognizeIdText: (image: Buffer) => Promise<string>;
+const extraDoctorIds: string[] = [];
 let doctorId: string;
 let roomId: string;
 let appointmentTypeId: string;
@@ -52,9 +55,64 @@ function expandedWalkinInput(overrides: Record<string, unknown> = {}) {
   };
 }
 
+/** A random MyKad number, so tests never match each other's patients. */
+function uniqueIc(): { digits: string; dashed: string } {
+  const digits = Array.from({ length: 12 }, () => Math.floor(Math.random() * 10)).join("");
+  return { digits, dashed: `${digits.slice(0, 6)}-${digits.slice(6, 8)}-${digits.slice(8)}` };
+}
+
+/** A portal account whose ID is not on record yet. */
+async function createAccount(name: string, overrides: Partial<Prisma.PatientUncheckedCreateInput> = {}) {
+  return prisma.patient.create({
+    data: {
+      full_name: `Account ${name}`,
+      email: `${marker}-${name}@example.com`,
+      phone_number: "0123456789",
+      date_of_birth: new Date("1995-04-10T00:00:00.000Z"),
+      password_hash: await hashPassword(password),
+      ...overrides,
+    },
+  });
+}
+
+/** A doctor with an empty queue, so queue numbers don't depend on test order. */
+async function createQueueDoctor(): Promise<string> {
+  const doctor = await prisma.doctor.create({ data: { full_name: `${marker} ${extraDoctorIds.length}` } });
+  extraDoctorIds.push(doctor.doctor_id);
+  return doctor.doctor_id;
+}
+
+async function register(overrides: Record<string, unknown> = {}, cookie = staffCookie) {
+  const response = await request("/api/walkin/register", {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie },
+    body: JSON.stringify(expandedWalkinInput(overrides)),
+  });
+  const body = (await response.json()) as {
+    error?: string;
+    patient: { patient_id: string };
+    queue_ticket: {
+      ticket_id: string;
+      queue_number: string;
+      checkin_method: string;
+      ocr_id_number: string | null;
+      is_checkin_verified: boolean;
+    };
+  };
+  return { status: response.status, body };
+}
+
+async function uploadId(contents: Buffer | null, type = "image/png", cookie = staffCookie) {
+  const form = new FormData();
+  if (contents) form.append("image", new Blob([new Uint8Array(contents)], { type }), "id.png");
+  const response = await request("/api/walkin/ocr", { method: "POST", headers: { cookie }, body: form });
+  const text = await response.text();
+  return { status: response.status, text, body: JSON.parse(text) };
+}
+
 before(async () => {
   process.env.CLINIC_MOCK_NOW = "2030-02-10T03:00:00.000Z";
-  const activeServer = createServer(createApp());
+  const activeServer = createServer(createApp({ recognizeIdText: (image) => recognizeIdText(image) }));
   server = activeServer;
   await new Promise<void>((resolve) => activeServer.listen(0, "127.0.0.1", resolve));
   const address = activeServer.address();
@@ -81,6 +139,14 @@ before(async () => {
   });
   staffCookie = cookieFrom(login);
 
+  await createAccount("access");
+  const patientLogin = await request("/api/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: `${marker}-access@example.com`, password }),
+  });
+  patientCookie = cookieFrom(patientLogin);
+
   const appointmentType = await prisma.appointmentType.create({
     data: {
       appointment_type: "Walk-in Checkup",
@@ -95,17 +161,19 @@ after(async () => {
   delete process.env.CLINIC_MOCK_NOW;
   try {
     if (doctorId) {
+      const doctorIds = [doctorId, ...extraDoctorIds];
       const registered = await prisma.appointment.findMany({
-        where: { doctor_id: doctorId },
+        where: { doctor_id: { in: doctorIds } },
         select: { patient_id: true },
       });
-      await prisma.queueTicket.deleteMany({ where: { doctor_id: doctorId } });
-      await prisma.appointment.deleteMany({ where: { doctor_id: doctorId } });
+      await prisma.queueTicket.deleteMany({ where: { doctor_id: { in: doctorIds } } });
+      await prisma.appointment.deleteMany({ where: { doctor_id: { in: doctorIds } } });
+      await prisma.session.deleteMany({ where: { patient: { email: { startsWith: marker } } } });
       await prisma.patient.deleteMany({ where: { patient_id: { in: registered.map((row) => row.patient_id) } } });
       await prisma.patient.deleteMany({ where: { email: { startsWith: marker } } });
       await prisma.auditLog.deleteMany({ where: { resource: "/walkin/register", user_id: doctorId } });
       await prisma.session.deleteMany({ where: { staff_id: doctorId } });
-      await prisma.doctor.deleteMany({ where: { doctor_id: doctorId } });
+      await prisma.doctor.deleteMany({ where: { doctor_id: { in: doctorIds } } });
       await prisma.room.deleteMany({ where: { room_id: roomId } });
       await prisma.staff.deleteMany({ where: { staff_id: doctorId } });
     }
@@ -325,4 +393,176 @@ test("expanded walk-in requests require marked patient and next-of-kin fields", 
     }),
   });
   assert.equal(response.status, 400);
+});
+
+test("walk-in OCR and registration are admin only", async () => {
+  const account = await createAccount("victim", {
+    last_known_id_type: "ic",
+    last_known_id_number: uniqueIc().digits,
+  });
+  let recognized = 0;
+  recognizeIdText = async () => { recognized += 1; return ""; };
+  const attack = {
+    patient_id: account.patient_id,
+    id_number: account.last_known_id_number,
+    email: `${marker}-attacker@example.com`,
+  };
+
+  for (const [cookie, status] of [[patientCookie, 403], ["", 401]] as const) {
+    assert.equal((await uploadId(Buffer.from("image"), "image/png", cookie)).status, status);
+    assert.equal((await register(attack, cookie)).status, status);
+  }
+
+  assert.equal(recognized, 0);
+  const after = await prisma.patient.findUniqueOrThrow({ where: { patient_id: account.patient_id } });
+  assert.deepEqual(after, account);
+  assert.equal(await prisma.appointment.count({ where: { patient_id: account.patient_id } }), 0);
+});
+
+test("OCR returns the detected ID number without the image", async () => {
+  const image = Buffer.from("raw-image-bytes");
+  for (const [text, expected] of [
+    ["MyKad\n950410-14-1234\nSAMPLE", "950410141234"],
+    ["950410141234", "950410141234"],
+    ["unreadable", null],
+  ] as const) {
+    recognizeIdText = async (received) => {
+      assert.deepEqual(received, image);
+      return text;
+    };
+    const result = await uploadId(image);
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.body, {
+      parsed_fields: { id_type: "ic", id_number: expected },
+      image_retained: false,
+    });
+  }
+});
+
+test("an OCR failure asks for manual entry, which still registers the patient", async () => {
+  recognizeIdText = async () => { throw new Error("stub OCR failure"); };
+  const failed = await uploadId(Buffer.from("image"));
+  assert.equal(failed.status, 502);
+  assert.equal(failed.body.fallback_required, true);
+
+  const manual = await register({ id_number: uniqueIc().dashed });
+  assert.equal(manual.status, 201);
+  assert.equal(manual.body.queue_ticket.checkin_method, "manual");
+});
+
+test("missing, unsupported and oversized uploads are refused with JSON errors", async () => {
+  recognizeIdText = async () => assert.fail("a refused upload must not reach OCR");
+  const limit = 5 * 1024 * 1024;
+  assert.equal((await uploadId(null)).status, 400);
+  const wrongType = await uploadId(Buffer.from("text"), "text/plain");
+  assert.equal(wrongType.status, 400);
+  assert.match(wrongType.body.error, /JPG or PNG/);
+  const tooLarge = await uploadId(Buffer.alloc(limit + 1));
+  assert.equal(tooLarge.status, 413);
+  assert.match(tooLarge.body.error, /5 MB/);
+
+  recognizeIdText = async () => "";
+  assert.equal((await uploadId(Buffer.alloc(limit))).status, 200);
+});
+
+test("the ticket records whether the ID came from OCR or manual entry", async () => {
+  const scanned = uniqueIc().digits;
+  const ocr = await register({ id_number: scanned, checkin_method: "ocr", is_checkin_verified: true });
+  assert.equal(ocr.status, 201);
+  assert.equal(ocr.body.queue_ticket.checkin_method, "ocr");
+  assert.equal(ocr.body.queue_ticket.ocr_id_number, scanned);
+  assert.equal(ocr.body.queue_ticket.is_checkin_verified, true);
+
+  const manual = await register({ id_number: uniqueIc().digits, is_checkin_verified: true });
+  assert.equal(manual.status, 201);
+  assert.equal(manual.body.queue_ticket.ocr_id_number, null);
+  assert.equal(manual.body.queue_ticket.is_checkin_verified, false);
+});
+
+test("a returning patient is matched with or without dashes in the IC number", async () => {
+  for (const [first, second] of [["dashed", "digits"], ["digits", "dashed"]] as const) {
+    const ic = uniqueIc();
+    const original = await register({ id_number: ic[first] });
+    const returning = await register({ id_number: ic[second] });
+    assert.equal(original.status, 201);
+    assert.equal(returning.status, 201);
+    assert.equal(returning.body.patient.patient_id, original.body.patient.patient_id);
+  }
+});
+
+test("a walk-in is linked to the portal account with the same email and date of birth", async () => {
+  const account = await createAccount("linked");
+  const ic = uniqueIc();
+  const linked = await register({ id_number: ic.digits, email: account.email.toUpperCase() });
+  assert.equal(linked.status, 201);
+  assert.equal(linked.body.patient.patient_id, account.patient_id);
+
+  const after = await prisma.patient.findUniqueOrThrow({ where: { patient_id: account.patient_id } });
+  assert.equal(after.email, account.email);
+  assert.equal(after.password_hash, account.password_hash);
+  assert.equal(after.last_known_id_number, ic.digits);
+});
+
+test("a matching email alone never links or changes an account", async () => {
+  const otherBirthDate = await createAccount("other-dob", { date_of_birth: new Date("1980-01-01T00:00:00.000Z") });
+  const otherId = await createAccount("other-id", {
+    last_known_id_type: "ic",
+    last_known_id_number: uniqueIc().digits,
+  });
+  for (const account of [otherBirthDate, otherId]) {
+    const ic = uniqueIc().digits;
+    const refused = await register({ id_number: ic, email: account.email });
+    assert.equal(refused.status, 409);
+    assert.match(refused.body.error ?? "", /already belongs/);
+    assert.deepEqual(await prisma.patient.findUnique({ where: { patient_id: account.patient_id } }), account);
+    assert.equal(await prisma.patient.count({ where: { last_known_id_number: ic } }), 0);
+  }
+});
+
+test("a failed ticket insert leaves no appointment or new patient", async () => {
+  const queueDoctor = await createQueueDoctor();
+  const seeded = await register({ doctor_id: queueDoctor, id_number: uniqueIc().digits });
+  assert.equal(seeded.status, 201);
+  // One ticket already holds B-002, so the next registration fails on the unique queue number.
+  await prisma.queueTicket.update({
+    where: { ticket_id: seeded.body.queue_ticket.ticket_id },
+    data: { queue_number: "B-002" },
+  });
+
+  const ic = uniqueIc().digits;
+  const failed = await register({ doctor_id: queueDoctor, id_number: ic });
+  assert.equal(failed.status, 500);
+  assert.equal(await prisma.patient.count({ where: { last_known_id_number: ic } }), 0);
+  assert.equal(await prisma.appointment.count({ where: { doctor_id: queueDoctor } }), 1);
+  assert.equal(await prisma.queueTicket.count({ where: { doctor_id: queueDoctor } }), 1);
+});
+
+test("parallel registrations receive unique consecutive queue numbers", async () => {
+  const queueDoctor = await createQueueDoctor();
+  const results = await Promise.all(Array.from({ length: 5 }, () =>
+    register({ doctor_id: queueDoctor, id_number: uniqueIc().digits })));
+  assert.deepEqual(results.map((result) => result.status), [201, 201, 201, 201, 201]);
+  assert.deepEqual(
+    results.map((result) => result.body.queue_ticket.queue_number).sort(),
+    ["B-001", "B-002", "B-003", "B-004", "B-005"],
+  );
+});
+
+test("queue numbers are separate per doctor and restart each clinic day", async () => {
+  const [firstDoctor, secondDoctor] = [await createQueueDoctor(), await createQueueDoctor()];
+  const numberFor = async (doctor: string) => {
+    const result = await register({ doctor_id: doctor, id_number: uniqueIc().digits });
+    assert.equal(result.status, 201);
+    return result.body.queue_ticket.queue_number;
+  };
+  const today = process.env.CLINIC_MOCK_NOW;
+  assert.equal(await numberFor(firstDoctor), "B-001");
+  assert.equal(await numberFor(firstDoctor), "B-002");
+  assert.equal(await numberFor(secondDoctor), "B-001");
+  try {
+    process.env.CLINIC_MOCK_NOW = "2030-02-11T03:00:00.000Z";
+    assert.equal(await numberFor(firstDoctor), "B-001");
+  } finally {
+    process.env.CLINIC_MOCK_NOW = today;
+  }
 });

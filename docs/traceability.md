@@ -26,7 +26,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-04` | Appointment Types & PM Booking | complete | tested | — | 11 | `feat(F-04)` |
 | `F-05` | Check-in & Late Handling | complete | built | FR-CHKIN-05 (queue model) | 6 | `feat(F-05)` |
 | `F-06` | Reschedule & Cancellation | complete | tested | — | 9 | `feat(F-06)` |
-| `F-07` | Walk-in Registration (OCR + Manual) | complete | built | — | 16 | `feat(F-07)` |
+| `F-07` | Walk-in Registration (OCR + Manual) | complete | built | FR-WALKIN-10 (`F-09`) | 18 | `feat(F-07)` |
 | `F-08` | Live Queue View (patient-facing) | complete | built | FR-QUEUE-04 (patient client polling) | 7 | `feat(F-08)` |
 | `F-09` | Master View & Call-Next | blocked | specified | OQ-05, OQ-11, OQ-13, OQ-18 | 10 | `feat(F-09)` |
 | `F-10` | Emergency Override | blocked | specified | OQ-13, OQ-19 | 7 | `feat(F-10)` |
@@ -199,22 +199,24 @@ whether it is done. `Status` follows the same vocabulary.
 
 | ID | API / artifact | Test | Status |
 |---|---|---|---|
-| `FR-WALKIN-01` | `POST /walkin/ocr` | Tesseract integration + manual fallback | built |
+| `FR-WALKIN-01` | `POST /walkin/ocr` | `walkin-ocr.test.ts`, `walkin.integration.test.ts`, `f07-walkin-e2e.cy.ts` | tested |
 | `FR-WALKIN-02` | `POST /walkin/register` | `walkin.integration.test.ts` (manual guest path) | tested |
-| `FR-WALKIN-03` | `last_known_id_*` | returning-patient integration | built |
-| `FR-WALKIN-04` | appointment + ticket | atomicity (failpoint) | built |
-| `FR-WALKIN-05` | `queue_number` | uniqueness integration | built |
+| `FR-WALKIN-03` | `last_known_id_*` | `walkin.integration.test.ts` (with and without dashes) | tested |
+| `FR-WALKIN-04` | appointment + ticket | `walkin.integration.test.ts` (failed ticket insert) | tested |
+| `FR-WALKIN-05` | `queue_number` | `walkin.integration.test.ts` (parallel, per doctor, per day) | tested |
 | `FR-WALKIN-06` | guest registration | `walkin.integration.test.ts` (guest without an account) | tested |
-| `FR-WALKIN-07` | `checkin_method` | enum mapping unit | built |
+| `FR-WALKIN-07` | `checkin_method` | `walkin.integration.test.ts` (OCR and manual) | tested |
 | `FR-WALKIN-08` | mode gate | `walkin.integration.test.ts` (PM boundary refused) | tested |
-| `FR-WALKIN-09` | cap interaction | cap boundary (per `OQ-15`) | open ⚠ |
+| `FR-WALKIN-09` | cap interaction | no cap applies (`OQ-15`) | decided |
 | `FR-WALKIN-10` | → `F-09` | Master View visibility | specified |
-| `FR-WALKIN-11` | expanded patient/next-of-kin profile | `walkin.integration.test.ts` (integration pending) | built |
-| `FR-WALKIN-12` | Auto RN/manual Registration No | `walkin.integration.test.ts` (integration pending) | built |
-| `FR-WALKIN-13` | parent-ID flag and matching | `walkin.integration.test.ts` (integration pending) | built |
+| `FR-WALKIN-11` | expanded patient/next-of-kin profile | `walkin.integration.test.ts` | tested |
+| `FR-WALKIN-12` | Auto RN/manual Registration No | `walkin.integration.test.ts` | tested |
+| `FR-WALKIN-13` | parent-ID flag and matching | `walkin.integration.test.ts` | tested |
 | `FR-WALKIN-14` | `/staff/walk-ins` expanded form and responsive behavior | `f07-walkin-ui.cy.ts` | tested |
 | `FR-WALKIN-15` | `POST /walkin/register` requires active `doctor_id` + `room_id` (`F-17`) | `clinic-resources.integration.test.ts` | tested |
 | `FR-WALKIN-16` | `/staff/walk-ins` doctor and room selectors (`F-17`) | `f07-walkin-ui.cy.ts` | tested |
+| `FR-WALKIN-17` | `POST /walkin/register` account linking | `walkin.integration.test.ts` | tested |
+| `FR-WALKIN-18` | admin-only walk-in routes | `walkin.integration.test.ts`, `f07-walkin-e2e.cy.ts` | tested |
 
 ### `F-08` Live Queue View — `features/F-08-queue-live-view.md`
 

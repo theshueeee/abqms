@@ -6,7 +6,8 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test:unit": "tsx --import ./test/setup.ts --test test/auth.security.test.ts test/auth.bootstrap.test.ts test/auth.integration.test.ts test/timeblocks.integration.test.ts test/appointments.integration.test.ts test/reschedule-cancel.integration.test.ts test/accounts.integration.test.ts test/walkin.integration.test.ts test/queue-live.integration.test.ts test/clinic-resources.integration.test.ts test/clinic-resources.migration.test.ts test/two-roles.migration.test.ts",
+    "test:ocr": "tsx --test test/walkin-ocr.test.ts",
+    "test:unit": "npm run test:ocr && tsx --import ./test/setup.ts --test test/auth.security.test.ts test/auth.bootstrap.test.ts test/auth.integration.test.ts test/timeblocks.integration.test.ts test/appointments.integration.test.ts test/reschedule-cancel.integration.test.ts test/accounts.integration.test.ts test/walkin.integration.test.ts test/queue-live.integration.test.ts test/clinic-resources.integration.test.ts test/clinic-resources.migration.test.ts test/two-roles.migration.test.ts",
     "bootstrap:admin": "tsx src/scripts/bootstrap-admin.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev"
@@ -16,10 +17,13 @@
     "argon2": "^0.41.1",
     "dotenv": "^16.4.7",
     "express": "^5.1.0",
+    "multer": "^2.5.0",
+    "tesseract.js": "^7.0.0",
     "zod": "^3.24.1"
   },
   "devDependencies": {
     "@types/express": "^5.0.0",
+    "@types/multer": "^2.3.0",
     "@types/node": "^22.10.5",
     "prisma": "^6.17.1",
     "tsx": "^4.19.2",

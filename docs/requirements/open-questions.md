@@ -80,6 +80,10 @@ uses `last_known_id_type` and `last_known_id_number`. `QueueTicket.patient_id` r
 and the walk-in registration transaction creates or reuses the patient, appointment, and ticket
 together.
 
+**Extended 2026-12-20.** A walk-in whose ID is not on record is linked to an existing portal account when
+the email and date of birth both match (`FR-WALKIN-17`). Walk-in routes are admin only, because
+registration updates the matched patient's profile.
+
 ## OQ-05 — Room capacity has no entity and no route
 
 **Problem:** "Check room capacity (pause if full)" is a workflow step, but no room/capacity entity,

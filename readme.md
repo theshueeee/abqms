@@ -32,6 +32,17 @@ health check at `http://localhost:4000/api/health`.
 
 The API test runner uses `DATABASE_URL_UNPOOLED` to avoid routing test connections through the Neon pooler. Configure it for a non-production test database before running the suite.
 
+### Walk-in end-to-end tests
+
+`cypress/e2e/f07-walkin-e2e.cy.ts` uses the real API and database, and is skipped unless an admin is configured.
+Use a disposable **local** database with all migrations applied and an admin from `bootstrap:admin`, then:
+
+1. Run the API on port 4000 with `CLINIC_MOCK_NOW=2030-02-10T03:00:00.000Z` (morning).
+2. Run a second API on the same database with `API_PORT=4001` and `CLINIC_MOCK_NOW=2030-02-10T05:00:00.000Z`
+   (afternoon), and the web app on port 3000.
+3. Set `CYPRESS_ADMIN_EMAIL`, `CYPRESS_ADMIN_PASSWORD`, `CYPRESS_PM_API_URL=http://localhost:4001` and
+   `E2E_DATABASE_URL`, then run `npm run test:e2e`.
+
 Deployment uses NeonDB for PostgreSQL, Vercel for `apps/web`, and Render for `apps/api`. Production
 migrations must run through the API release process using the configured `DATABASE_URL`; secrets are
 provided by the hosting platforms and are never committed.

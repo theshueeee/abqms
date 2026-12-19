@@ -8,7 +8,7 @@ parent: docs/SPEC.md
 related: [api/walkin-queue.md, data-model/queue.md, features/F-08-queue-live-view.md, features/F-17-doctor-room-management.md]
 rules: [BR-01, BR-04]
 depends_on: [F-03, F-04]
-last_verified: 2026-12-15
+last_verified: 2026-12-20
 ---
 
 # F-07 — Walk-in Registration (OCR + Manual)
@@ -43,10 +43,10 @@ Resolved:
 | `FR-WALKIN-03` | A returning patient's `last_known_id_type` / `last_known_id_number` may be reused | `POST /walkin/register` |
 | `FR-WALKIN-04` | Registration creates the `Appointment` (`booking_channel = walk_in`) and its 1:1 `QueueTicket` atomically | `POST /walkin/register` |
 | `FR-WALKIN-05` | A unique `queue_number` is issued and returned immediately | `POST /walkin/register` |
-| `FR-WALKIN-06` | An unregistered walk-in can be registered without a prior patient account (blocked — `OQ-04`) | `POST /walkin/register` |
-| `FR-WALKIN-07` | `checkin_method` records `ocr` \| `manual` \| `qr`; `is_checkin_verified` reflects OCR confirmation | `POST /walkin/register` |
+| `FR-WALKIN-06` | An unregistered walk-in can be registered without a prior patient account (`OQ-04`) | `POST /walkin/register` |
+| `FR-WALKIN-07` | `checkin_method` records `ocr` \| `manual`; `is_checkin_verified` reflects OCR confirmation | `POST /walkin/register` |
 | `FR-WALKIN-08` | Registration outside AM mode is refused (`BR-04`) | `POST /walkin/register` |
-| `FR-WALKIN-09` | The walk-in counts toward the doctor's daily cap (`BR-01`) — inclusion is undecided (`OQ-15`) | `POST /walkin/register` |
+| `FR-WALKIN-09` | No daily cap applies: `BR-01` was removed (`OQ-15`) | `POST /walkin/register` |
 | `FR-WALKIN-10` | The new ticket is visible in Master View immediately | → `F-09` |
 | `FR-WALKIN-11` | Registration persists the expanded patient profile and next-of-kin details | `POST /walkin/register` |
 | `FR-WALKIN-12` | Auto RN generates Registration No; otherwise staff supplies it | `POST /walkin/register` |
@@ -54,6 +54,8 @@ Resolved:
 | `FR-WALKIN-14` | Staff UI collects required and optional registration, contact, next-of-kin, and UM-student fields; age is derived from DOB | `/staff/walk-ins` |
 | `FR-WALKIN-15` | Registration requires an active visiting doctor (`doctor_id`) and an active visiting room (`room_id`), chosen independently; a missing, unknown or deleted doctor or room is refused and creates no `Appointment` or `QueueTicket` | `POST /walkin/register` |
 | `FR-WALKIN-16` | The staff form loads the doctor and room lists, requires one of each, and blocks submission with a clear message when either list is empty | `/staff/walk-ins` |
+| `FR-WALKIN-17` | A walk-in whose ID is not on record is linked to the portal account with the same email and date of birth; a partial match is refused and changes nothing | `POST /walkin/register` |
+| `FR-WALKIN-18` | Only admins can use walk-in OCR and registration (`BR-07`) | both |
 
 ## Acceptance criteria
 
@@ -93,6 +95,7 @@ Resolved:
 | Negative | unsupported file type / oversized upload rejected | `upload-bad` |
 | Cypress | expanded form payload, Auto RN, derived age, and mobile layout | `f07-walkin-ui.cy.ts` |
 | Integration | doctor and room required; unknown, deleted or missing ones refused with no orphan rows | `clinic-resources.integration.test.ts` |
+| End to end | manual, OCR, OCR-failure, PM-refusal and patient-refused flows against the real API and database | `f07-walkin-e2e.cy.ts` |
 | Cypress | doctor and room selectors, empty-list block, payload carries `doctor_id` and `room_id` | `f07-walkin-ui.cy.ts` |
 
 ## Open questions
@@ -100,13 +103,11 @@ Resolved for implementation: `OQ-04`, `OQ-16`, `OQ-20`, `D-05`, `OQ-23`.
 
 ## Implementation status
 
-Manual and OCR registration routes are implemented against Tesseract.js and Prisma. The expanded
-staff form is implemented and its focused Cypress suite passes all eight cases. The manual guest
-path and PM-mode refusal passed database-backed integration tests against a disposable local
-PostgreSQL database with all migrations applied. The expanded-profile migration is now applied to
-the configured database, but its integration tests have not been run there. OCR, returning-patient
-reuse, atomicity-failure, and queue-number uniqueness validation also remain outstanding, so overall
-delivery stays `built`.
+Every requirement owned by this feature is built and tested. `walkin-ocr.test.ts` covers ID parsing and real
+Tesseract on a generated sample; `walkin.integration.test.ts` covers access, uploads, patient matching,
+atomicity and queue numbering; `f07-walkin-e2e.cy.ts` runs the whole flow without mocks.
+
+Delivery stays `built` only because `FR-WALKIN-10` (the ticket appearing in Master View) needs `F-09`.
 
 ### Doctor and room selection (`F-17`, 2026-12-15)
 

@@ -1,14 +1,14 @@
-import { Router } from "express";
+import { RequestHandler, Router } from "express";
 import multer from "multer";
 import { randomBytes } from "node:crypto";
-import { createWorker } from "tesseract.js";
 import { z } from "zod";
-import { Prisma } from "@prisma/client";
+import { Prisma, StaffRole } from "@prisma/client";
 import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
 import { hashPassword } from "../auth/security";
 import { recordAudit } from "../audit";
 import { lockActiveDoctor, lockActiveRoom } from "../clinic-resources/locks";
 import { prisma } from "../db";
+import { IdTextRecognizer, parseMyKadNumber, recognizeWithTesseract } from "./ocr";
 
 const TIME_ZONE = "Asia/Kuala_Lumpur";
 const DEFAULT_APPOINTMENT_TYPE_ID = "10000000-0000-4000-8000-000000000001";
@@ -25,6 +25,21 @@ const upload = multer({
     }
   },
 });
+
+/** Accepts one ID image and answers with JSON, not Express's HTML error page, when it is refused. */
+const uploadIdImage: RequestHandler = (request, response, next) => {
+  upload.single("image")(request, response, (error: unknown) => {
+    if (!error) {
+      next();
+      return;
+    }
+    const tooLarge = error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE";
+    response.status(tooLarge ? 413 : 400).json({
+      error: tooLarge ? "The image must be 5 MB or smaller" : "Upload one JPG or PNG image",
+      fallback_required: true,
+    });
+  });
+};
 
 const registerBaseSchema = z.object({
   doctor_id: z.string().uuid(),
@@ -48,7 +63,7 @@ const optionalText = (maxLength: number) =>
 
 const optionalEmail = z.preprocess(
   (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
-  z.string().trim().email().max(254).optional(),
+  z.string().trim().toLowerCase().email().max(254).optional(),
 );
 
 const optionalDate = z.preprocess(
@@ -162,6 +177,31 @@ function calculateAge(dateOfBirth: Date, now: Date): number {
   );
 }
 
+/** A MyKad number may be stored with or without dashes: OCR returns digits, staff often type dashes. */
+function idNumberVariants(idType: string, idNumber: string): string[] {
+  const digits = parseMyKadNumber(idNumber);
+  if (idType !== "ic" || !digits) return [idNumber];
+  return [...new Set([
+    idNumber,
+    digits,
+    `${digits.slice(0, 6)}-${digits.slice(6, 8)}-${digits.slice(8)}`,
+  ])];
+}
+
+/**
+ * Finds the portal account of a patient whose ID is not on record yet. The date of birth must match,
+ * and an account already holding a different number of the same ID type belongs to someone else.
+ */
+async function findAccountByEmail(transaction: Prisma.TransactionClient, input: ExpandedRegisterInput) {
+  if (!input.email) return null;
+  const account = await transaction.patient.findUnique({ where: { email: input.email } });
+  if (!account) return null;
+  const sameBirthDate = account.date_of_birth.toISOString().slice(0, 10)
+    === input.date_of_birth.toISOString().slice(0, 10);
+  const holdsAnotherId = account.last_known_id_type === input.id_type && account.last_known_id_number !== null;
+  return sameBirthDate && !holdsAnotherId ? account : null;
+}
+
 async function findOrCreateGuestPatient(
   transaction: Prisma.TransactionClient,
   input: RegisterInput,
@@ -176,13 +216,16 @@ async function findOrCreateGuestPatient(
   const returning = await transaction.patient.findFirst({
     where: {
       last_known_id_type: input.id_type,
-      last_known_id_number: input.id_number,
+      last_known_id_number: { in: idNumberVariants(input.id_type, input.id_number) },
       use_parent_id_number: isExpandedRegistration(input) && input.use_parent_id_number,
     },
   });
   if (returning) return returning;
 
   const expanded = isExpandedRegistration(input);
+  const account = expanded ? await findAccountByEmail(transaction, input) : null;
+  if (account) return account;
+
   const phoneNumber = expanded ? input.mobile_phone : input.phone_number;
   if (!input.full_name || !phoneNumber) return null;
   const id = randomBytes(16).toString("hex");
@@ -202,34 +245,30 @@ async function findOrCreateGuestPatient(
   });
 }
 
-export function createWalkinRouter(): Router {
+export function createWalkinRouter(
+  recognizeIdText: IdTextRecognizer = recognizeWithTesseract,
+): Router {
   const router = Router();
+  // Registration can overwrite any patient's profile, so patients must never reach it.
+  const adminOnly = requireAuth([StaffRole.admin]);
 
-  router.post("/ocr", requireAuth(), upload.single("image"), async (request, response) => {
+  router.post("/ocr", adminOnly, uploadIdImage, async (request, response) => {
     const file = (request as AuthenticatedRequest & { file?: Express.Multer.File }).file;
     if (!file) {
       response.status(400).json({ error: "ID image is required" });
       return;
     }
 
-    let worker: Awaited<ReturnType<typeof createWorker>> | undefined;
     try {
-      worker = await createWorker("eng");
-      const result = await worker.recognize(file.buffer);
-      await worker.terminate();
-      worker = undefined;
-
-      const text = result.data.text;
-      const idMatch = text.match(/\b\d{12}\b/);
+      const text = await recognizeIdText(file.buffer);
       response.json({
         parsed_fields: {
           id_type: "ic",
-          id_number: idMatch?.[0] ?? null,
+          id_number: parseMyKadNumber(text),
         },
         image_retained: false,
       });
     } catch (error) {
-      if (worker) await worker.terminate();
       console.error("Walk-in OCR failed", error);
       response.status(502).json({
         error: "OCR unavailable",
@@ -238,7 +277,7 @@ export function createWalkinRouter(): Router {
     }
   });
 
-  router.post("/register", requireAuth(), async (request: AuthenticatedRequest, response) => {
+  router.post("/register", adminOnly, async (request: AuthenticatedRequest, response) => {
     const result = registerSchema.safeParse(request.body);
     if (!result.success) {
       response.status(400).json({ error: "Invalid request", details: result.error.flatten() });
@@ -395,7 +434,7 @@ export function createWalkinRouter(): Router {
       });
 
       await recordAudit(
-        request.auth!.staffId ?? request.auth!.patientId!,
+        request.auth!.staffId!,
         "POST",
         "/walkin/register",
         {

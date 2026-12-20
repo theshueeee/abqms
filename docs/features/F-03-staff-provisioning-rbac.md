@@ -59,7 +59,7 @@ or commit it in an environment file.
 | `FR-STAFF-10` | An admin can deactivate or reactivate an account. There is no delete, because other records refer to it | `PATCH /auth/staff/:id` |
 | `FR-STAFF-11` | Deactivating your own account or the last active admin is refused, including concurrent requests | `PATCH /auth/staff/:id` |
 | `FR-STAFF-12` | Deactivating revokes that admin's sessions in the same transaction; reactivating does not restore them | `PATCH /auth/staff/:id` |
-| `FR-STAFF-13` | Creating an admin with a patient's email is refused, since login looks for patients first | `POST /auth/staff/create` |
+| `FR-STAFF-13` | A patient and an admin cannot share an email, since login looks for patients first: admin creation and patient signup both refuse it | `POST /auth/staff/create`, `POST /auth/signup` |
 
 ## Acceptance criteria
 
@@ -100,8 +100,8 @@ tracking, invalid roles, inactive staff, patient refusal, and unauthenticated ac
 
 ## Known limits
 
-- Patient signup does not check admin emails. A patient who signs up with an admin's email takes over
-  that email at login, so the admin can no longer sign in.
+- Walk-in registration does not check admin emails. A patient saved there with an admin's email takes
+  over that email at login, so the admin can no longer sign in.
 - The app cannot email a first password until `F-14`; the adding admin shares it privately.
 
 ## Commit scope

@@ -157,7 +157,7 @@ whether it is done. `Status` follows the same vocabulary.
 | `FR-STAFF-10` | `PATCH /auth/staff/:id` | integration, `f03-admins-e2e.cy.ts` | tested |
 | `FR-STAFF-11` | same | self, last-admin and concurrent negatives | tested |
 | `FR-STAFF-12` | same | revoked-session integration | tested |
-| `FR-STAFF-13` | `POST /auth/staff/create` | patient-email negative | tested |
+| `FR-STAFF-13` | `POST /auth/staff/create`, `POST /auth/signup` | patient-email and admin-email negatives | tested |
 
 ### `F-04` Appointment Types & PM Booking — `features/F-04-appointment-types-and-booking.md`
 

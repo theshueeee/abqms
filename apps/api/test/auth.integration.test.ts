@@ -338,3 +338,37 @@ test("admin provisioning enforces roles and inactive staff cannot log in", async
   });
   assert.equal(inactiveLogin.status, 401);
 });
+
+test("patient signup cannot take an admin's email and lock them out", async () => {
+  const adminEmail = email("taken-admin");
+  await prisma.staff.create({
+    data: {
+      full_name: "Taken Admin",
+      email: adminEmail,
+      phone_number: "0123456789",
+      role: StaffRole.admin,
+      password_hash: await hashPassword(password),
+    },
+  });
+
+  const signup = await request("/api/auth/signup", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      full_name: "Email Taker",
+      email: adminEmail.toUpperCase(),
+      phone_number: "0123456789",
+      date_of_birth: "1998-01-01",
+      password: "a different password",
+    }),
+  });
+  assert.equal(signup.status, 409);
+  assert.equal(await prisma.patient.count({ where: { email: adminEmail } }), 0);
+
+  const login = await request("/api/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: adminEmail, password }),
+  });
+  assert.equal(login.status, 200);
+});

@@ -57,6 +57,7 @@ Resolved:
 | `FR-WALKIN-17` | A walk-in whose ID is not on record is linked to the portal account with the same email and date of birth; a partial match is refused and changes nothing | `POST /walkin/register` |
 | `FR-WALKIN-18` | Only admins can use walk-in OCR and registration (`BR-07`) | both |
 | `FR-WALKIN-19` | Registration is refused with `409`, creating nothing, while the chosen doctor has active time off (`start <= now < end`, `FR-TB-08`); the form marks that doctor "(away)" and not selectable, and keeps working if time off cannot be loaded | `POST /walkin/register`, `/staff/walk-ins` |
+| `FR-WALKIN-20` | Registration is refused with `409`, creating and changing nothing, when the e-mail belongs to an admin account (`FR-STAFF-13`) | `POST /walkin/register` |
 
 ## Acceptance criteria
 

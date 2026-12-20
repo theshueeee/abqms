@@ -20,6 +20,12 @@ class DoctorAwayError extends Error {
   }
 }
 
+class AdminEmailError extends Error {
+  constructor() {
+    super("E-mail belongs to an admin account");
+  }
+}
+
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 },
@@ -328,6 +334,11 @@ export function createWalkinRouter(
         });
         if (timeOff) throw new DoctorAwayError(timeOff.doctor.full_name);
 
+        // Login looks for patients first, so a patient sharing an admin's email would lock the admin out.
+        if (expanded && input.email && await transaction.staff.findUnique({ where: { email: input.email } })) {
+          throw new AdminEmailError();
+        }
+
         const queueDate = utcFromLocalDate(local.year, local.month, local.day);
         const patient = await findOrCreateGuestPatient(transaction, input, now);
         if (!patient) {
@@ -473,7 +484,7 @@ export function createWalkinRouter(
         },
       });
     } catch (error) {
-      if (error instanceof DoctorAwayError) {
+      if (error instanceof DoctorAwayError || error instanceof AdminEmailError) {
         response.status(409).json({ error: error.message });
         return;
       }

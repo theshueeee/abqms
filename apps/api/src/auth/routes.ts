@@ -160,13 +160,17 @@ export function createAuthRouter(): Router {
     const input = parse(signupSchema, request.body, response);
     if (!input) return;
     const { password, ...patientInput } = input;
-    const existing = await prisma.patient.findUnique({ where: { email: input.email.toLowerCase() } });
+    const email = input.email.toLowerCase();
+    // Login looks for patients first, so a patient sharing an admin's email would lock the admin out.
+    const existing =
+      (await prisma.patient.findUnique({ where: { email } })) ??
+      (await prisma.staff.findUnique({ where: { email } }));
     if (existing) {
       response.status(409).json({ error: "Email is already registered" });
       return;
     }
     const patient = await prisma.patient.create({
-      data: { ...patientInput, email: input.email.toLowerCase(), password_hash: await hashPassword(password) },
+      data: { ...patientInput, email, password_hash: await hashPassword(password) },
     });
     await createSession(response, "patient", patient.patient_id);
     response.status(201).json({ user: { id: patient.patient_id, role: "patient" } });

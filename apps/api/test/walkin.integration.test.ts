@@ -519,6 +519,23 @@ test("a matching email alone never links or changes an account", async () => {
   }
 });
 
+test("a walk-in cannot take an admin's email", async () => {
+  const adminEmail = `${marker}-doctor@example.com`;
+  const ic = uniqueIc().digits;
+  const refused = await register({ id_number: ic, email: adminEmail.toUpperCase() });
+  assert.equal(refused.status, 409);
+  assert.equal(refused.body.error, "E-mail belongs to an admin account");
+  assert.equal(await prisma.patient.count({ where: { OR: [{ email: adminEmail }, { last_known_id_number: ic }] } }), 0);
+
+  // The same applies when the form updates a patient already on record.
+  const returning = await register({ id_number: ic });
+  assert.equal(returning.status, 201);
+  const before = await prisma.patient.findUniqueOrThrow({ where: { patient_id: returning.body.patient.patient_id } });
+  const changed = await register({ id_number: ic, email: adminEmail });
+  assert.equal(changed.status, 409);
+  assert.deepEqual(await prisma.patient.findUnique({ where: { patient_id: before.patient_id } }), before);
+});
+
 test("a failed ticket insert leaves no appointment or new patient", async () => {
   const queueDoctor = await createQueueDoctor();
   const seeded = await register({ doctor_id: queueDoctor, id_number: uniqueIc().digits });

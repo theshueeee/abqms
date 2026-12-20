@@ -58,6 +58,8 @@ added_by }] }`, oldest first. `added_by` is a name, or `null`.
 
 ## Notes
 
+- `POST /auth/signup` returns `409 { error: "Email is already registered" }` when a patient or an admin
+  has the email.
 - `POST /auth/staff/create` records the creator in `Staff.provisioned_by` (self-reference).
 - The explicit first-admin bootstrap command and its runtime safeguards are documented in
   `features/F-03-staff-provisioning-rbac.md`; it is not an HTTP endpoint.

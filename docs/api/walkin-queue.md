@@ -84,6 +84,11 @@ and `room_id` (`FR-WALKIN-15`). On success, the response
 includes the existing `appointment` and `queue_ticket` plus a `patient` object with
 `patient_id`, `registration_no`, and derived `age`.
 
+## Admin emails
+
+- `FR-WALKIN-20` `POST /walkin/register` returns `409` `"E-mail belongs to an admin account"` when
+  `email` is held by an admin, since login looks for patients first. Nothing is created or changed.
+
 ## Doctor time off (`F-11`)
 
 - `FR-WALKIN-19` `POST /walkin/register` returns `409` `"<doctor name> is away at this time"` when the

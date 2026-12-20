@@ -170,6 +170,9 @@ whether it is done. `Status` follows the same vocabulary.
 | `FR-BOOK-10` | `GET /appointments/availability`, `POST /appointments` | `scheduled_datetime`-only integration + defaults Cypress | tested |
 | `FR-BOOK-11` | `GET /appointments/availability` | elapsed-slot mock-clock integration | tested |
 
+Appointment responses never contain the patient's `password_hash` (list, book, check-in, reschedule
+and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.integration.test.ts`.
+
 ### `F-05` Check-in & Late Handling — `features/F-05-checkin-and-late-handling.md`
 
 | ID | API / artifact | Test | Status |

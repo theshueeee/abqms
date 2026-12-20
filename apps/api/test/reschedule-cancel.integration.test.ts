@@ -127,6 +127,13 @@ async function seedRescheduleLog(
   });
 }
 
+// The patient row is embedded in these responses; its password hash must not be.
+function assertNoPasswordHash(body: unknown): void {
+  const json = JSON.stringify(body);
+  assert.match(json, /"patient":\{/, "expected the response to embed a patient");
+  assert.doesNotMatch(json, /password_hash/);
+}
+
 before(async () => {
   process.env.CLINIC_MOCK_NOW = NOW;
   server = createServer(createApp());
@@ -502,6 +509,26 @@ test("declining a no-show reschedule cancels the appointment", async () => {
   assert.ok(audit, "expected a cancel audit row");
   const details = audit.details as { path?: string };
   assert.equal(details.path, "decline_reschedule");
+});
+
+test("reschedule and cancel responses never include the patient's password hash", async () => {
+  const appointmentId = await createAppointment("2030-03-24T05:00:00.000Z", patientId);
+  const moved = await reschedule(appointmentId, patientCookie, "2030-03-25T05:00:00.000Z");
+  assert.equal(moved.status, 200, JSON.stringify(moved.body));
+  assertNoPasswordHash(moved.body);
+
+  const cancelled = await cancel(appointmentId, patientCookie, cancellationReasonId);
+  assert.equal(cancelled.status, 200, JSON.stringify(cancelled.body));
+  assert.doesNotMatch(JSON.stringify(cancelled.body), /password_hash/);
+
+  // Both refusals echo the appointment back.
+  const refusedMove = await reschedule(appointmentId, patientCookie, "2030-03-26T05:00:00.000Z");
+  assert.equal(refusedMove.status, 409, JSON.stringify(refusedMove.body));
+  assertNoPasswordHash(refusedMove.body);
+
+  const refusedCancel = await cancel(appointmentId, staffCookie, cancellationReasonId);
+  assert.equal(refusedCancel.status, 409, JSON.stringify(refusedCancel.body));
+  assertNoPasswordHash(refusedCancel.body);
 });
 
 test("policy limits reports usage and remaining budget", async () => {

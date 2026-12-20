@@ -42,14 +42,17 @@ const DEFAULT_DOCTOR_ID = "20000000-0000-4000-8000-000000000001";
 const CHECKIN_WINDOW_MINUTES = 15;
 // Defines how many minutes after the scheduled time remain available for check-in.
 
+// Appointment responses embed the patient row, so its password hash is never selected.
+const patientWithoutHash = { omit: { password_hash: true } } as const;
+
 const appointmentInclude = {
   // Declares the related records that should accompany appointment response objects.
   appointment_type: true,
   // Includes the service type and its duration.
   doctor: { select: doctorSelection },
   // Includes the assigned doctor record.
-  patient: true,
-  // Includes the assigned patient record.
+  patient: patientWithoutHash,
+  // Includes the assigned patient record, without its password hash.
 } as const;
 // Marks the include object as readonly for reuse in Prisma inferred payload types.
 //Used to control which related records get loaded alongside an Appointment query
@@ -671,7 +674,7 @@ export function createAppointmentsRouter(): Router {
       }
       const appointments = await prisma.appointment.findMany({
         where,
-        include: { appointment_type: true, doctor: { select: doctorSelection }, patient: true },
+        include: { appointment_type: true, doctor: { select: doctorSelection }, patient: patientWithoutHash },
         orderBy: { scheduled_datetime: "asc" },
       });
       response.json({ appointments });
@@ -792,7 +795,7 @@ export function createAppointmentsRouter(): Router {
             booking_channel: "online",
             status: AppointmentStatus.confirmed,
           },
-          include: { appointment_type: true, doctor: { select: doctorSelection }, patient: true },
+          include: { appointment_type: true, doctor: { select: doctorSelection }, patient: patientWithoutHash },
         });
         return { kind: "created" as const, appointment };
       });
@@ -1100,7 +1103,7 @@ export function createAppointmentsRouter(): Router {
         const updated = await transaction.appointment.update({
           where: { appointment_id: appointmentId },
           data: { scheduled_datetime: input.scheduled_datetime },
-          include: { appointment_type: true, doctor: { select: doctorSelection }, patient: true },
+          include: { appointment_type: true, doctor: { select: doctorSelection }, patient: patientWithoutHash },
         });
         await transaction.rescheduleLog.create({
           data: {

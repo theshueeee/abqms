@@ -77,6 +77,14 @@ function submit() {
       fillWalkIn(doctorId);
       submit().its("statusCode").should("eq", 201);
       cy.contains("h2", "Walk-in registered").should("be.visible");
+
+      // The doctor can still leave at once, with that patient waiting.
+      cy.request("POST", `${web}/api/timeblocks`, {
+        doctor_id: doctorId,
+        start_datetime: "2030-02-10T11:00:00+08:00",
+        end_datetime: "2030-02-10T12:00:00+08:00",
+        block_reason: "Sudden leave",
+      }).its("status").should("eq", 201);
     });
   });
 });

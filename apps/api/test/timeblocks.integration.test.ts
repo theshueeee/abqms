@@ -39,7 +39,7 @@ async function createCalendarDoctor(): Promise<string> {
   return doctor.doctor_id;
 }
 
-async function createConfirmedAppointment(forDoctor: string, start: string) {
+async function createAppointment(forDoctor: string, start: string, status: "confirmed" | "checked_in" = "confirmed") {
   await prisma.appointment.create({
     data: {
       patient_id: patientId,
@@ -47,7 +47,7 @@ async function createConfirmedAppointment(forDoctor: string, start: string) {
       doctor_id: forDoctor,
       scheduled_datetime: new Date(start),
       booking_channel: "online",
-      status: "confirmed",
+      status,
     },
   });
 }
@@ -198,8 +198,8 @@ test("patients can read active blocks but cannot create or release them", async 
 
 test("time off is refused over a booking even when an older confirmed appointment exists", async () => {
   const doctor = await createCalendarDoctor();
-  await createConfirmedAppointment(doctor, "2030-03-01T06:00:00.000Z");
-  await createConfirmedAppointment(doctor, "2030-03-20T06:00:00.000Z");
+  await createAppointment(doctor, "2030-03-01T06:00:00.000Z");
+  await createAppointment(doctor, "2030-03-20T06:00:00.000Z");
 
   const response = await addBlock(doctor, "2030-03-20T05:00:00.000Z", "2030-03-20T08:00:00.000Z");
   assert.equal(response.status, 409);
@@ -238,4 +238,12 @@ test("patients see only when a doctor is away, admins also see why", async () =>
   const full = await list(staffCookie);
   assert.equal(full.block_reason, "Medical leave");
   assert.equal(full.notes, "Private note");
+});
+
+test("time off can start while checked-in patients are still waiting", async () => {
+  const doctor = await createCalendarDoctor();
+  await createAppointment(doctor, "2030-06-01T03:00:00.000Z", "checked_in");
+
+  assert.equal((await addBlock(doctor, "2030-06-01T03:10:00.000Z", "2030-06-01T05:00:00.000Z")).status, 201);
+  assert.equal(await prisma.appointment.count({ where: { doctor_id: doctor, status: "checked_in" } }), 1);
 });

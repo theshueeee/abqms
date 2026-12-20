@@ -136,15 +136,12 @@ export function createTimeblocksRouter(): Router {
           },
         });
         if (overlap) return undefined;
+        // Checked-in patients don't block: they are already at the clinic and stay in the queue, so a
+        // doctor can leave at once. Only bookings that can still be moved are protected.
         const candidates = await transaction.appointment.findMany({
           where: {
             doctor_id: input.doctor_id,
-            status: {
-              in: [
-                AppointmentStatus.confirmed,
-                AppointmentStatus.checked_in,
-              ],
-            },
+            status: AppointmentStatus.confirmed,
             scheduled_datetime: {
               gt: new Date(input.start_datetime.getTime() - LONGEST_APPOINTMENT_MS),
               lt: input.end_datetime,

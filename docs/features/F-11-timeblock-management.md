@@ -87,7 +87,8 @@ The admin page, walk-in refusal and patient field scoping (`FR-TB-08` to `FR-TB-
 appointment, so time off could be saved over a booking, and time-off creation locked UTC days instead of
 the clinic-local days that booking and walk-in registration lock.
 
-Patients already waiting when time off starts stay in the queue. Moving them belongs to `F-09`.
+Patients already waiting when time off starts stay in the queue: a `checked_in` visit does not block new
+time off (`FR-TB-02` protects `confirmed` appointments only). Moving them belongs to `F-09`.
 
 ## Commit scope
 

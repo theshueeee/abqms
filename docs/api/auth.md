@@ -21,6 +21,7 @@ Owns: patient authentication, password recovery, staff provisioning, and the pat
 | `POST` | `/auth/staff/create` | **admin only** (`BR-07`) | Provision a staff account | `F-03` |
 | `GET` | `/auth/staff` | **admin only** | List admin accounts | `F-03` |
 | `PATCH` | `/auth/staff/:id` | **admin only** | Activate or deactivate an account | `F-03` |
+| `GET` | `/patients/me/records` | **patient only** | The signed-in patient's own visits | `F-02` |
 
 ## Requirements
 
@@ -34,7 +35,7 @@ Owns: patient authentication, password recovery, staff provisioning, and the pat
   (`OQ-12`/`OQ-22`, decided 2026-10-29).
 - `FR-AUTH-07` Rate limiting on login attempts — `OQ-19`.
 - `FR-AUTH-08` Patient can read their own records ("view records" capability,
-  `index/roles-and-rbac.md`); no route is specified yet — `OQ-19`.
+  `index/roles-and-rbac.md`) through `GET /patients/me/records` (`OQ-19`, decided 2026-12-21).
 
 ## Admin account contracts
 
@@ -55,6 +56,16 @@ added_by }] }`, oldest first. `added_by` is a name, or `null`.
 | Your own account | `409` | `{ error: "You can't deactivate your own account" }` |
 | Last active admin | `409` | `{ error: "At least one admin must stay active" }` |
 | Caller deactivated meanwhile | `403` | `{ error: "Insufficient permissions" }` |
+
+## Patient records contract
+
+`GET /patients/me/records` takes no parameters; the patient comes from the session. It returns
+`200 { records }`, newest scheduled time first, with `Cache-Control: no-store`. Each record is
+`{ appointment_id, scheduled_datetime, status, booking_channel, appointment_type: { appointment_type },
+doctor: { full_name }, cancellation_reason: { reason_text } | null,
+queue_ticket: { queue_number, queue_status } | null, reschedule_logs: [{ old_scheduled_datetime,
+new_scheduled_datetime, reason, rescheduled_at }] }`. History is newest first, and a deleted doctor's
+name is still returned. No other field is sent. No session is `401`; an admin is `403`.
 
 ## Notes
 

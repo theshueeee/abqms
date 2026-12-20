@@ -7,7 +7,7 @@ const navItems = [
   { label: "Home", href: "/patient/dashboard", icon: "home" },
   { label: "Book", href: "/patient/book", icon: "calendar" },
   { label: "Queue", href: "/patient/queue", icon: "users" },
-  { label: "Records", href: "/patient/dashboard#records", icon: "document" },
+  { label: "Records", href: "/patient/records", icon: "document" },
 ];
 
 function NavIcon({ name }: { name: string }) {
@@ -29,7 +29,7 @@ export function PatientShell({
   active,
 }: {
   children: ReactNode;
-  active: "home" | "book" | "queue";
+  active: "home" | "book" | "queue" | "records";
 }) {
   return (
     <main className="min-h-screen bg-[#f7f8f6] lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">

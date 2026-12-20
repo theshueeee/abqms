@@ -16,6 +16,8 @@ import { createWalkinRouter } from "./walkin/routes";
 // Loads the walk-in OCR and registration route factory.
 import { createQueueRouter } from "./queue/routes";
 // Loads the patient-facing live queue route factory.
+import { createPatientsRouter } from "./patients/routes";
+// Loads the route factory for the signed-in patient's own records.
 import { IdTextRecognizer } from "./walkin/ocr";
 // Loads the OCR function type so tests can supply a stub.
 import { createClinicResourcesRouter } from "./clinic-resources/routes";
@@ -42,6 +44,8 @@ export function createApp(options: { recognizeIdText?: IdTextRecognizer } = {}) 
   // Mounts walk-in OCR and registration endpoints beneath the /api/walkin URL prefix.
   app.use("/api/queue", createQueueRouter());
   // Mounts patient-facing live queue endpoints beneath the /api/queue URL prefix.
+  app.use("/api/patients", createPatientsRouter());
+  // Mounts the patient's own records beneath the /api/patients URL prefix.
   app.use("/api", createClinicResourcesRouter());
   // Mounts the doctor and room endpoints beneath the /api URL prefix.
   app.use("/api", createServicesRouter());

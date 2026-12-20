@@ -309,6 +309,9 @@ rate-limit, versioning, and the remaining missing-route decisions stay open.
 `{ id, role }` so the client can gate admin-only actions; identity/ownership enforcement stays
 server-side (`BR-07`). The patient's own records route remains open.
 
+**Status: decided (partial) 2026-12-21.** The patient's own records are read through
+`GET /patients/me/records` (`F-02`, `FR-AUTH-08`), patient only; contract in `api/auth.md`.
+
 ## OQ-20 — OCR provider, upload limits and PII retention
 
 **Problem:** `POST /walkin/ocr` is specified with no provider (`D-05`), no request format (multipart?),

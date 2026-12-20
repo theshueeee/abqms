@@ -36,7 +36,7 @@ parent: docs/frontend/_overview.md
 - As built (`F-08`), the queue card is titled `Dental Clinic` and shows status, queue number, patients
   ahead, estimated wait, room and `View Live Queue`. Without a ticket it offers `Book an appointment`; it
   has loading, `Retry queue` and out-of-date states (`patient-live-queue.md`).
-- The `View All` link still needs the records route tracked by `OQ-19`; it is rendered but not yet wired.
+- `View All`, `My Records` and the `Records` navigation item open `/patient/records` (`patient-records.md`).
 - Mobile behavior collapses the desktop navigation into a compact navigation pattern while keeping greeting, active queue, and quick actions in a single column. The Policy Limits panel stacks below the upcoming list.
 - Shared components: `PatientShell`, `SidebarNav`, `PageHeader`, `QueueSummaryCard`, `StatusBadge`, `QuickActionCard`, `NotificationButton`, `Avatar`, `PolicyLimitsPanel`.
 

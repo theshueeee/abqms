@@ -4,7 +4,7 @@ title: Roles and RBAC
 status: active
 parent: docs/SPEC.md
 related: [index/business-rules.md, api/_conventions.md, features/F-03-staff-provisioning-rbac.md]
-last_verified: 2026-12-20
+last_verified: 2026-12-21
 ---
 
 # Roles and RBAC
@@ -35,6 +35,7 @@ managed by admins (`F-17`).
 | Sign up / login / forgot / reset password | ✅ own | ✅ own | `api/auth.md` |
 | Create staff account | ❌ | ✅ | `POST /auth/staff/create` |
 | Read appointment types / doctors / cancel reasons | ✅ | ✅ | `api/_conventions.md` (read-only reference data) |
+| List all services, add, edit, activate, deactivate | ❌ | ✅ | `GET /appointment-types/all`, `POST/PATCH /appointment-types` — `api/appointments.md` |
 | Read rooms (selection list) | ✅ | ✅ | `GET /rooms` — `api/clinic-resources.md` |
 | Add / edit / delete doctors and rooms | ❌ | ✅ | `POST/PATCH/DELETE /doctors`, `/rooms` — `api/clinic-resources.md` |
 | Book appointment | ✅ own | ✅ | `POST /appointments` |

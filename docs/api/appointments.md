@@ -4,7 +4,7 @@ title: API — Appointments
 status: active
 parent: docs/SPEC.md
 related: [api/_conventions.md, index/business-rules.md, data-model/scheduling.md, features/F-04-appointment-types-and-booking.md]
-last_verified: 2026-12-20
+last_verified: 2026-12-21
 ---
 
 # API — Appointments
@@ -66,6 +66,22 @@ Owns PM booking, check-in, reschedule, cancel and follow-up creation.
 - The seeded defaults are the `General Checkup` appointment type
   (`10000000-0000-4000-8000-000000000001`) and the `General Clinic Doctor` staff-linked placeholder
   (`20000000-0000-4000-8000-000000000001`, `OQ-02`).
+
+## Services (`F-04`)
+
+A service is an `AppointmentType`. There is no delete.
+
+| Request | Access | Result |
+|---|---|---|
+| `GET /appointment-types` | authenticated | `200 { appointment_types }`, active only |
+| `GET /appointment-types/all` | admin | `200 { appointment_types }`, active or not, by name |
+| `POST /appointment-types { appointment_type, default_duration_minutes }` | admin | `201 { appointment_type }` |
+| `PATCH /appointment-types/:id` with any of `appointment_type`, `default_duration_minutes`, `is_active` | admin | `200 { appointment_type }` |
+
+Rules are `FR-SVC-05`…`FR-SVC-08`. Errors: `400` invalid body or id; `401`/`403`; `404 Service not found`;
+`409` for a duplicate name, for deactivating the last active service, and for a duration change on a
+service in use, which adds `blocking: { active_tickets, upcoming_appointments }`. A refused `PATCH`
+changes nothing. Service writes share one advisory lock.
 
 ## Patient data in responses
 

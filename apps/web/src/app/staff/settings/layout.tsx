@@ -11,6 +11,7 @@ import { StaffNavigation } from "../staff-navigation";
 const settingsSections = [
   { label: "Doctors & rooms", href: "/staff/settings" },
   { label: "Doctor time off", href: "/staff/settings/time-off" },
+  { label: "Services", href: "/staff/settings/services" },
 ];
 
 export default function SettingsLayout({ children }: { children: ReactNode }) {

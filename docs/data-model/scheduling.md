@@ -4,7 +4,7 @@ title: Data Model — Scheduling
 status: active
 parent: docs/SPEC.md
 related: [data-model/_overview.md, index/business-rules.md]
-last_verified: 2026-11-21
+last_verified: 2026-12-21
 ---
 
 # Data Model — Scheduling
@@ -18,7 +18,11 @@ Entities: `AppointmentType`, `Appointment`, `RescheduleLog`, `TimeBlock`.
 | `appointment_type_id` | UUID (PK) | |
 | `appointment_type` | String | e.g. "General Checkup", "Scaling" |
 | `default_duration_minutes` | Int | Feeds slot generation — `OQ-15` |
-| `is_active` | Boolean | |
+| `is_active` | Boolean | Inactive services are kept for past appointments but not offered |
+
+Name and duration rules are `FR-SVC-05`…`FR-SVC-07`. No database index enforces unique names; the API
+checks under an advisory lock. Appointments read the duration live, which is why it cannot change while
+in use.
 
 ## `Appointment`
 

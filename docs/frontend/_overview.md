@@ -3,7 +3,7 @@ id: FRONTEND-OVERVIEW
 title: Frontend Overview
 status: active
 parent: docs/FRONTEND-BUILD-PLAN.md
-last_verified: 2026-12-12
+last_verified: 2026-12-21
 ---
 
 # Frontend Overview
@@ -43,6 +43,7 @@ Figma. The individual page files preserve the visual observations and the implem
 | Walk-In Registration | screenshot reference | `/staff/walk-ins` | Admin | F-07 | implemented; OCR/manual, upload validation, AM-mode error, mobile, and queue confirmation covered by Cypress; web typecheck/build pass |
 | Admin Settings — Doctors & Rooms | — | `/staff/settings` | Admin | F-17 | implemented; add/rename/delete, blocked-delete and error states, mobile and unmocked flow covered by Cypress (`pages/admin-settings.md`); no Figma frame |
 | Admin Settings — Doctor Time Off | — | `/staff/settings/time-off` | Admin | F-11 | implemented; list/filter, add, remove, conflict, mobile and unmocked flow covered by Cypress (`pages/admin-time-off.md`); no Figma frame |
+| Admin Settings — Services | — | `/staff/settings/services` | Admin | F-04 | implemented; add/edit/activate/deactivate, refusals, mobile and unmocked flow covered by Cypress (`pages/admin-services.md`); no Figma frame |
 | Remaining prototype frames | — | — | — | — | pending inspection |
 
 ## Delivery rule

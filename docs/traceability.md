@@ -36,13 +36,12 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-14` | Notifications | blocked | specified | OQ-12, OQ-14, D-06 | 8 | `feat(F-14)` |
 | `F-15` | Audit Logging | blocked | specified | OQ-08, OQ-22 | 8 | `feat(F-15)` |
 | `F-16` | Follow-up Booking | blocked | specified | OQ-15 | 7 | `feat(F-16)` |
-| `F-17` | Doctor & Room Management (Admin Settings) | complete | built | stage B (Settings page) outstanding | 12 | `feat(F-17)` |
+| `F-17` | Doctor & Room Management (Admin Settings) | complete | tested | — | 12 | `feat(F-17)` |
 
 **Suggested build order** (respecting dependencies):
 `F-01` → `F-02`, `F-03` → `F-11` → `F-04` → `F-05`, `F-06` → `F-12` → `F-07` → `F-08`, `F-09` →
 `F-10` → `F-16` → `F-14`, `F-15` → `F-13`.
-`F-17` stage A (backend + walk-in selectors) is built; its stage B (admin Settings
-page) is built last, after `F-13`.
+`F-17` is complete: the admin Settings page (stage B) was brought forward and built before `F-09`.
 
 ## 2. Business-rule coverage
 
@@ -351,7 +350,7 @@ whether it is done. `Status` follows the same vocabulary.
 | `FR-CLIN-09` | `GET /doctors`, `GET /rooms`; admin-only writes | role-guard sweep | tested |
 | `FR-CLIN-10` | delete vs walk-in registration | concurrency test | tested |
 | `FR-CLIN-11` | audit hook | audit-failure resilience | tested |
-| `FR-CLIN-12` | `/staff/settings` (stage B, built last) | `f17-settings-ui.cy.ts` | specified |
+| `FR-CLIN-12` | `/staff/settings` (stage B) | `f17-settings-ui.cy.ts`, `f17-settings-e2e.cy.ts` | tested |
 
 ---
 

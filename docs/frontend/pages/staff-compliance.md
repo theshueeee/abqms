@@ -24,8 +24,9 @@ parent: docs/frontend/_overview.md
 
 ## Layout and components
 
-- Desktop: `StaffHeader` with `UM Dentistry` brand and a `Sign out` link; a single-column
-  `Compliance Review` main area.
+- Shared staff navigation (`staff/staff-navigation.tsx`): a sidebar on desktop and a header on mobile,
+  with Walk-ins, Account review, Settings and a `Sign out` that calls `POST /auth/logout`; a
+  single-column `Compliance Review` main area.
 - Two sections stacked: `Flagged for review` (pending flags) and `Suspended accounts`.
 - Each flagged row shows name, email, the flag reason, the flagged timestamp, and a
   reason input, optional notes textarea and a `Suspend account` action.

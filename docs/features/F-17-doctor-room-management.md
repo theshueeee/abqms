@@ -2,13 +2,13 @@
 id: F-17
 title: Doctor & Room Management (Admin Settings)
 spec_status: complete
-delivery_status: built
+delivery_status: tested
 blocked_by: []
 parent: docs/SPEC.md
 related: [api/clinic-resources.md, data-model/clinic-resources.md, features/F-07-walkin-registration-ocr.md, frontend/pages/admin-settings.md]
 rules: [BR-07, BR-08]
 depends_on: [F-03, F-07]
-last_verified: 2026-12-17
+last_verified: 2026-12-20
 ---
 
 # F-17 — Doctor & Room Management (Admin Settings)
@@ -41,7 +41,7 @@ doctor and a room for each walk-in at registration. Doctors stay non-login resou
 | Stage | Content | When |
 |---|---|---|
 | A — Backend + walk-in | `Doctor`/`Room` schema and migration, the routes in `api/clinic-resources.md`, and the `F-07` walk-in changes | With the walk-in rework |
-| B — Settings page | `/staff/settings` (`frontend/pages/admin-settings.md`) | **Deferred to the end**, after every other feature. Until then doctors and rooms are managed only through the API and the seeded placeholders |
+| B — Settings page | `/staff/settings` (`frontend/pages/admin-settings.md`) | Built 2026-12-20, before `F-09` (brought forward from the end of the build order) |
 
 ## Requirements
 
@@ -117,8 +117,19 @@ walk-in doctor and room selectors. `FR-CLIN-01`…`FR-CLIN-11` are covered by
 `clinic-resources.integration.test.ts` and `clinic-resources.migration.test.ts`; the walk-in form by
 `f07-walkin-ui.cy.ts`.
 
-**Stage B (`FR-CLIN-12`, the Settings page) is not built.** Until then doctors and rooms are managed
-through the API. The feature stays `built` until stage B ships.
+**Stage B built and tested 2026-12-20:** the Settings page (`FR-CLIN-12`), covered by
+`f17-settings-ui.cy.ts` (mocked states) and `f17-settings-e2e.cy.ts` (real API and database).
+
+Design decisions for stage B:
+
+- Settings has a menu with one page per section; doctors and rooms are two cards on the first page.
+- Doctors and rooms are a name only, added and renamed in a pop-up dialog. No API or schema change.
+- A menu item is added only together with its page.
+- All staff pages share one navigation, with a Sign out that ends the session.
+
+Known limit: online booking does not let patients pick a doctor. It uses General Clinic Doctor, or the
+earliest-created active doctor if that one is deleted, so a new doctor can be chosen for walk-ins but does
+not share online bookings. Changing that is a separate decision (`FR-BOOK-10`).
 
 Known edge: an appointment whose start time has passed no longer blocks deletion, so a doctor can be
 deleted while a patient is still inside the 15-minute check-in window. Check-in still works and the ticket

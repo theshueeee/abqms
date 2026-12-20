@@ -17,7 +17,7 @@ this file instead of restating permissions. Enforcement is `BR-07` / `NFR-RBAC-0
 | Actor | Type | Can log in? | Key capabilities |
 |---|---|---|---|
 | **Patient** | Human, web portal (mobile-friendly, no install) | Yes | Sign up/login, book / reschedule / cancel appointments, view live queue position (distance-to-turn), view own records |
-| **Admin** | Human, staff role `admin` (the only staff role) | Yes | Manage queue (call next, emergency override), register walk-ins, manage doctor calendar/time-blocks, review flagged accounts and suspend/reinstate, view analytics and audit logs, provision admin accounts (`provisioned_by` self-reference), manage doctors and rooms (`F-17`; API only until the Settings page ships) |
+| **Admin** | Human, staff role `admin` (the only staff role) | Yes | Manage queue (call next, emergency override), register walk-ins, manage doctor calendar/time-blocks, review flagged accounts and suspend/reinstate, view analytics and audit logs, provision admin accounts (`provisioned_by` self-reference), manage doctors and rooms (`F-17`) |
 | **OCR** | Internal system actor | No | Auto-extracts patient data from ID during walk-in registration |
 | **Email (Resend)** | External system actor | No | Delivers booking confirmations and reminders |
 

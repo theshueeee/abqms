@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { ApiError, apiRequest } from "@/lib/api";
@@ -15,6 +14,7 @@ import {
   WalkinRoom,
   WalkinRegistrationResult,
 } from "@/lib/walkin";
+import { StaffNavigation } from "../staff-navigation";
 
 type WalkinIdType = "ic" | "matric" | "passport";
 
@@ -195,43 +195,6 @@ function CheckboxField({
       />
       <span>{label}</span>
     </label>
-  );
-}
-
-function StaffNavigation() {
-  return (
-    <>
-      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-slate-200 bg-[#f7f9f8] px-4 py-6 lg:flex">
-        <Link href="/staff/walk-ins" className="px-2 text-sm font-black leading-tight text-slate-900">
-          Faculty Management
-          <span className="mt-1 block text-xs font-medium text-slate-500">Clinical Operations</span>
-        </Link>
-        <nav aria-label="Staff navigation" className="mt-8 space-y-1">
-          <Link
-            href="/staff/walk-ins"
-            aria-current="page"
-            className="flex h-10 items-center rounded-lg bg-teal-800 px-3 text-sm font-bold text-white"
-          >
-            Walk-ins
-          </Link>
-          <Link
-            href="/staff/compliance"
-            className="flex h-10 items-center rounded-lg px-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
-          >
-            Account review
-          </Link>
-        </nav>
-        <p className="mt-auto px-2 text-xs text-slate-500">Staff workspace</p>
-      </aside>
-      <header className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-3 lg:hidden">
-        <Link href="/staff/walk-ins" className="text-sm font-black text-teal-800">
-          Faculty Management
-        </Link>
-        <Link href="/staff/compliance" className="text-sm font-semibold text-slate-600">
-          Account review
-        </Link>
-      </header>
-    </>
   );
 }
 
@@ -550,7 +513,7 @@ export default function WalkinRegistrationPage() {
 
   return (
     <div className="min-h-screen bg-[#f5f7f6] text-slate-900">
-      <StaffNavigation />
+      <StaffNavigation active="walk-ins" />
       <main className="min-w-0 lg:ml-60">
         <div className="mx-auto max-w-6xl px-4 py-6 sm:px-7 lg:px-9 lg:py-8">
           <div className="mb-6">

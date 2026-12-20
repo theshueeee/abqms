@@ -14,6 +14,12 @@ const TIME_ZONE = "Asia/Kuala_Lumpur";
 const DEFAULT_APPOINTMENT_TYPE_ID = "10000000-0000-4000-8000-000000000001";
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
+class DoctorAwayError extends Error {
+  constructor(doctorName: string) {
+    super(`${doctorName} is away at this time`);
+  }
+}
+
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 },
@@ -310,6 +316,17 @@ export function createWalkinRouter(
         await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
         if (!(await lockActiveDoctor(transaction, input.doctor_id))) throw new Error("DOCTOR_NOT_FOUND");
         if (!(await lockActiveRoom(transaction, input.room_id))) throw new Error("ROOM_NOT_FOUND");
+        // Half-open, so registration works again at the exact end of the time off.
+        const timeOff = await transaction.timeBlock.findFirst({
+          where: {
+            doctor_id: input.doctor_id,
+            deleted_at: null,
+            start_datetime: { lte: now },
+            end_datetime: { gt: now },
+          },
+          include: { doctor: { select: { full_name: true } } },
+        });
+        if (timeOff) throw new DoctorAwayError(timeOff.doctor.full_name);
 
         const queueDate = utcFromLocalDate(local.year, local.month, local.day);
         const patient = await findOrCreateGuestPatient(transaction, input, now);
@@ -456,6 +473,10 @@ export function createWalkinRouter(
         },
       });
     } catch (error) {
+      if (error instanceof DoctorAwayError) {
+        response.status(409).json({ error: error.message });
+        return;
+      }
       if (error instanceof Error && error.message === "DOCTOR_NOT_FOUND") {
         response.status(404).json({ error: "Doctor not found" });
         return;

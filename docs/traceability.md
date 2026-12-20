@@ -4,7 +4,7 @@ title: Traceability Matrix
 status: active
 parent: docs/SPEC.md
 related: [requirements/open-questions.md, requirements/non-functional.md]
-last_verified: 2026-12-15
+last_verified: 2026-12-20
 ---
 
 # Traceability Matrix
@@ -26,11 +26,11 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-04` | Appointment Types & PM Booking | complete | tested | — | 11 | `feat(F-04)` |
 | `F-05` | Check-in & Late Handling | complete | built | FR-CHKIN-05 (queue model) | 6 | `feat(F-05)` |
 | `F-06` | Reschedule & Cancellation | complete | tested | — | 9 | `feat(F-06)` |
-| `F-07` | Walk-in Registration (OCR + Manual) | complete | built | FR-WALKIN-10 (`F-09`) | 18 | `feat(F-07)` |
+| `F-07` | Walk-in Registration (OCR + Manual) | complete | built | FR-WALKIN-10 (`F-09`) | 19 | `feat(F-07)` |
 | `F-08` | Live Queue View (patient-facing) | complete | built | FR-QUEUE-04 (patient client polling) | 7 | `feat(F-08)` |
 | `F-09` | Master View & Call-Next | blocked | specified | OQ-05, OQ-11, OQ-13, OQ-18 | 10 | `feat(F-09)` |
 | `F-10` | Emergency Override | blocked | specified | OQ-13, OQ-19 | 7 | `feat(F-10)` |
-| `F-11` | Time-Block Management | complete | tested | — | 7 | `feat(F-11)` |
+| `F-11` | Time-Block Management | complete | tested | — | 10 | `feat(F-11)` |
 | `F-12` | Flagging & Suspension Review | complete | tested | — | 11 | `feat(F-12)` |
 | `F-13` | Analytics Dashboard | blocked | specified | OQ-17, OQ-22 | 8 | `feat(F-13)` |
 | `F-14` | Notifications | blocked | specified | OQ-12, OQ-14, D-06 | 8 | `feat(F-14)` |
@@ -216,6 +216,7 @@ whether it is done. `Status` follows the same vocabulary.
 | `FR-WALKIN-16` | `/staff/walk-ins` doctor and room selectors (`F-17`) | `f07-walkin-ui.cy.ts` | tested |
 | `FR-WALKIN-17` | `POST /walkin/register` account linking | `walkin.integration.test.ts` | tested |
 | `FR-WALKIN-18` | admin-only walk-in routes | `walkin.integration.test.ts`, `f07-walkin-e2e.cy.ts` | tested |
+| `FR-WALKIN-19` | refused while the doctor is away (`F-11`) | `walkin.integration.test.ts`, `f11-time-off-ui.cy.ts`, `f11-time-off-e2e.cy.ts` | tested |
 
 ### `F-08` Live Queue View — `features/F-08-queue-live-view.md`
 
@@ -267,6 +268,9 @@ whether it is done. `Status` follows the same vocabulary.
 | `FR-TB-05` | `GET /timeblocks` | filter integration | tested |
 | `FR-TB-06` | `DELETE /timeblocks/:id` | release integration + audit | tested |
 | `FR-TB-07` | role guard | patient-refused negative | tested |
+| `FR-TB-08` | `POST /walkin/register` refusal | `walkin.integration.test.ts`, `f11-time-off-e2e.cy.ts` | tested |
+| `FR-TB-09` | `GET /timeblocks` patient fields | `timeblocks.integration.test.ts` | tested |
+| `FR-TB-10` | `/staff/settings/time-off` | `f11-time-off-ui.cy.ts`, `f11-time-off-e2e.cy.ts` | tested |
 
 ### `F-12` Flagging & Suspension — `features/F-12-flagging-and-suspension.md`
 

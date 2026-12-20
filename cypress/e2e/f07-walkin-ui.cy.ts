@@ -29,6 +29,7 @@ function stubWalkinPage() {
     statusCode: 200,
     body: { appointment_types: [appointmentType] },
   });
+  cy.intercept("GET", "/api/timeblocks", { statusCode: 200, body: { timeblocks: [] } });
 }
 
 function fillWalkinDetails(enterIdNumber = true, autoRn = false) {

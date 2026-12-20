@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { ApiError, apiRequest } from "@/lib/api";
+import { isAway, listTimeOff } from "@/lib/time-off";
+import type { TimeOff } from "@/lib/time-off";
 import {
   listWalkinAppointmentTypes,
   listWalkinDoctors,
@@ -210,7 +212,7 @@ function SelectField({
   label: string;
   value: string;
   onChange: (value: string) => void;
-  options: Array<{ value: string; label: string }>;
+  options: Array<{ value: string; label: string; disabled?: boolean }>;
   required?: boolean;
 }) {
   return (
@@ -228,7 +230,7 @@ function SelectField({
       >
         <option value="">Select {label.toLowerCase()}</option>
         {options.map((option) => (
-          <option key={option.value} value={option.value}>
+          <option key={option.value} value={option.value} disabled={option.disabled}>
             {option.label}
           </option>
         ))}
@@ -299,6 +301,7 @@ export default function WalkinRegistrationPage() {
   const [doctors, setDoctors] = useState<WalkinDoctor[]>([]);
   const [rooms, setRooms] = useState<WalkinRoom[]>([]);
   const [appointmentTypes, setAppointmentTypes] = useState<WalkinAppointmentType[]>([]);
+  const [timeOff, setTimeOff] = useState<TimeOff[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [ocrLoading, setOcrLoading] = useState(false);
@@ -334,12 +337,15 @@ export default function WalkinRegistrationPage() {
           window.location.assign("/patient/dashboard");
           return;
         }
-        const [doctorRows, roomRows, typeRows] = await Promise.all([
+        const [doctorRows, roomRows, typeRows, timeOffRows] = await Promise.all([
           listWalkinDoctors(),
           listWalkinRooms(),
           listWalkinAppointmentTypes(),
+          // Only used to mark doctors who are away; the API still decides, so the form works without it.
+          listTimeOff().catch((): TimeOff[] => []),
         ]);
         if (!cancelled) {
+          setTimeOff(timeOffRows);
           setDoctors(doctorRows);
           setRooms(roomRows);
           setAppointmentTypes(typeRows);
@@ -370,6 +376,16 @@ export default function WalkinRegistrationPage() {
       setRoomId((current) => (roomRows.some((room) => room.room_id === current) ? current : ""));
     } catch {
       // The registration error is already on screen; the current lists stay usable for a retry.
+    }
+  }
+
+  async function reloadTimeOff() {
+    try {
+      const rows = await listTimeOff();
+      setTimeOff(rows);
+      setDoctorId((current) => (isAway(rows, current) ? "" : current));
+    } catch {
+      // As on page load, the form keeps working without the markers.
     }
   }
 
@@ -500,6 +516,8 @@ export default function WalkinRegistrationPage() {
       setError(requestError instanceof ApiError ? requestError.message : "Unable to register this walk-in.");
       // A 404 means a selected option was removed after the page loaded.
       if (requestError instanceof ApiError && requestError.status === 404) await reloadClinicResources();
+      // A 409 can mean time off was added after the page loaded.
+      if (requestError instanceof ApiError && requestError.status === 409) await reloadTimeOff();
     } finally {
       setSubmitting(false);
     }
@@ -954,7 +972,14 @@ export default function WalkinRegistrationPage() {
                     label="Doctor"
                     value={doctorId}
                     onChange={setDoctorId}
-                    options={doctors.map((doctor) => ({ value: doctor.doctor_id, label: doctor.full_name }))}
+                    options={doctors.map((doctor) => {
+                      const away = isAway(timeOff, doctor.doctor_id);
+                      return {
+                        value: doctor.doctor_id,
+                        label: away ? `${doctor.full_name} (away)` : doctor.full_name,
+                        disabled: away,
+                      };
+                    })}
                     required
                   />
                   <SelectField

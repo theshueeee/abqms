@@ -15,6 +15,8 @@ let baseUrl: string;
 let doctorId: string;
 let staffCookie: string;
 let patientCookie: string;
+let patientId: string;
+const extraDoctorIds: string[] = [];
 
 function email(label: string): string {
   return `${marker}-${label}@example.com`;
@@ -28,6 +30,40 @@ function cookieFrom(response: Response): string {
 
 async function request(path: string, init?: RequestInit): Promise<Response> {
   return fetch(`${baseUrl}${path}`, init);
+}
+
+/** A doctor with an empty calendar, so these tests don't depend on each other. */
+async function createCalendarDoctor(): Promise<string> {
+  const doctor = await prisma.doctor.create({ data: { full_name: `${marker} ${extraDoctorIds.length}` } });
+  extraDoctorIds.push(doctor.doctor_id);
+  return doctor.doctor_id;
+}
+
+async function createConfirmedAppointment(forDoctor: string, start: string) {
+  await prisma.appointment.create({
+    data: {
+      patient_id: patientId,
+      appointment_type_id: "10000000-0000-4000-8000-000000000001",
+      doctor_id: forDoctor,
+      scheduled_datetime: new Date(start),
+      booking_channel: "online",
+      status: "confirmed",
+    },
+  });
+}
+
+async function addBlock(forDoctor: string, start: string, end: string): Promise<Response> {
+  return request("/api/timeblocks", {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie: staffCookie },
+    body: JSON.stringify({
+      doctor_id: forDoctor,
+      start_datetime: start,
+      end_datetime: end,
+      block_reason: "Medical leave",
+      notes: "Private note",
+    }),
+  });
 }
 
 before(async () => {
@@ -67,11 +103,14 @@ before(async () => {
     }),
   });
   patientCookie = cookieFrom(patientSignup);
+  patientId = (await prisma.patient.findUniqueOrThrow({ where: { email: email("patient") } })).patient_id;
 });
 
 after(async () => {
-  await prisma.timeBlock.deleteMany({ where: { doctor_id: doctorId } });
-  await prisma.doctor.deleteMany({ where: { doctor_id: doctorId } });
+  const doctorIds = [doctorId, ...extraDoctorIds];
+  await prisma.appointment.deleteMany({ where: { doctor_id: { in: doctorIds } } });
+  await prisma.timeBlock.deleteMany({ where: { doctor_id: { in: doctorIds } } });
+  await prisma.doctor.deleteMany({ where: { doctor_id: { in: doctorIds } } });
   await prisma.auditLog.deleteMany({ where: { resource: { contains: "/timeblocks" } } });
   const staff = await prisma.staff.findMany({ where: { email: { startsWith: marker } }, select: { staff_id: true } });
   const patients = await prisma.patient.findMany({ where: { email: { startsWith: marker } }, select: { patient_id: true } });
@@ -155,4 +194,48 @@ test("patients can read active blocks but cannot create or release them", async 
     }),
   });
   assert.equal(create.status, 403);
+});
+
+test("time off is refused over a booking even when an older confirmed appointment exists", async () => {
+  const doctor = await createCalendarDoctor();
+  await createConfirmedAppointment(doctor, "2030-03-01T06:00:00.000Z");
+  await createConfirmedAppointment(doctor, "2030-03-20T06:00:00.000Z");
+
+  const response = await addBlock(doctor, "2030-03-20T05:00:00.000Z", "2030-03-20T08:00:00.000Z");
+  assert.equal(response.status, 409);
+  assert.equal(await prisma.timeBlock.count({ where: { doctor_id: doctor } }), 0);
+
+  // An appointment that ends exactly when the time off starts does not conflict.
+  const after = await addBlock(doctor, "2030-03-20T06:30:00.000Z", "2030-03-20T08:00:00.000Z");
+  assert.equal(after.status, 201);
+});
+
+test("time off locks the clinic-local day that booking and walk-ins lock", async () => {
+  const doctor = await createCalendarDoctor();
+  let pending: Promise<Response> | undefined;
+  await prisma.$transaction(async (transaction) => {
+    // 07:00 on 2 April in the clinic is still 1 April in UTC.
+    await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${doctor}:2030-04-02`}))`;
+    pending = addBlock(doctor, "2030-04-01T23:00:00.000Z", "2030-04-01T23:30:00.000Z");
+    const first = await Promise.race([
+      pending.then(() => "saved"),
+      new Promise<string>((resolve) => setTimeout(resolve, 500, "waiting")),
+    ]);
+    assert.equal(first, "waiting");
+  });
+  assert.equal((await pending!).status, 201);
+});
+
+test("patients see only when a doctor is away, admins also see why", async () => {
+  const doctor = await createCalendarDoctor();
+  assert.equal((await addBlock(doctor, "2030-05-01T01:00:00.000Z", "2030-05-01T02:00:00.000Z")).status, 201);
+  const list = async (cookie: string) => {
+    const response = await request(`/api/timeblocks?doctor_id=${doctor}`, { headers: { cookie } });
+    return (await response.json() as { timeblocks: Array<Record<string, unknown>> }).timeblocks[0];
+  };
+
+  assert.deepEqual(Object.keys(await list(patientCookie)).sort(), ["block_id", "doctor_id", "end_datetime", "start_datetime"]);
+  const full = await list(staffCookie);
+  assert.equal(full.block_reason, "Medical leave");
+  assert.equal(full.notes, "Private note");
 });

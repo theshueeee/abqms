@@ -566,3 +566,41 @@ test("queue numbers are separate per doctor and restart each clinic day", async 
     process.env.CLINIC_MOCK_NOW = today;
   }
 });
+
+test("walk-ins are refused while the doctor is away, from the start until just before the end", async () => {
+  // The test clock is 2030-02-10T03:00:00.000Z.
+  const away = await createQueueDoctor();
+  const other = await createQueueDoctor();
+  const staff = await prisma.staff.findUniqueOrThrow({ where: { email: `${marker}-doctor@example.com` } });
+  const block = await prisma.timeBlock.create({
+    data: {
+      doctor_id: away,
+      blocked_by_staff_id: staff.staff_id,
+      start_datetime: new Date("2030-02-10T03:00:00.000Z"),
+      end_datetime: new Date("2030-02-10T04:00:00.000Z"),
+      block_reason: "Medical leave",
+    },
+  });
+  const setRange = (start: string, end: string) => prisma.timeBlock.update({
+    where: { block_id: block.block_id },
+    data: { start_datetime: new Date(start), end_datetime: new Date(end) },
+  });
+  try {
+    const patients = await prisma.patient.count();
+    const refused = await register({ doctor_id: away, id_number: uniqueIc().digits });
+    assert.equal(refused.status, 409);
+    assert.match(refused.body.error!, /is away at this time$/);
+    assert.equal(await prisma.patient.count(), patients);
+    assert.equal(await prisma.appointment.count({ where: { doctor_id: away } }), 0);
+    assert.equal(await prisma.queueTicket.count({ where: { doctor_id: away } }), 0);
+
+    assert.equal((await register({ doctor_id: other, id_number: uniqueIc().digits })).status, 201);
+
+    await setRange("2030-02-10T03:00:01.000Z", "2030-02-10T04:00:00.000Z");
+    assert.equal((await register({ doctor_id: away, id_number: uniqueIc().digits })).status, 201);
+    await setRange("2030-02-10T02:00:00.000Z", "2030-02-10T03:00:00.000Z");
+    assert.equal((await register({ doctor_id: away, id_number: uniqueIc().digits })).status, 201);
+  } finally {
+    await prisma.timeBlock.delete({ where: { block_id: block.block_id } });
+  }
+});

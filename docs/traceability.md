@@ -108,6 +108,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `OQ-23` | `F-07`, `F-02` | decided |
 | `OQ-24` | `F-05`, `F-09`, `F-13` | open |
 | `OQ-25` | `F-05`, `F-06` | decided |
+| `OQ-27` | `F-03`, `F-08`, `F-09` | open |
 | `D-01`…`D-06` | `F-01` (+ `F-07`, `F-14`) | open |
 
 ## 6. Functional-requirement index

@@ -82,6 +82,11 @@ Emergency overrides (`F-10`), registration (`F-07`). The patient's live ticket a
 
 `OQ-05` · `OQ-11` · `OQ-13` · `OQ-18`.
 
+## Follow-up owed to `F-08`
+
+Once call-next exists, test it against the live queue and update `F-08`'s status (see its
+implementation status).
+
 ## Commit scope
 
 `feat(F-09): master view and single-click call next`

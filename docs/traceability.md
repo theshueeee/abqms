@@ -27,7 +27,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-05` | Check-in & Late Handling | complete | built | FR-CHKIN-05 (queue model) | 6 | `feat(F-05)` |
 | `F-06` | Reschedule & Cancellation | complete | tested | — | 9 | `feat(F-06)` |
 | `F-07` | Walk-in Registration (OCR + Manual) | complete | built | FR-WALKIN-10 (`F-09`) | 19 | `feat(F-07)` |
-| `F-08` | Live Queue View (patient-facing) | complete | built | FR-QUEUE-04 (patient client polling) | 7 | `feat(F-08)` |
+| `F-08` | Live Queue View (patient-facing) | complete | built | FR-QUEUE-07 real override (`F-10`); real call-next (`F-09`) | 9 | `feat(F-08)` |
 | `F-09` | Master View & Call-Next | blocked | specified | OQ-05, OQ-11, OQ-13, OQ-18 | 10 | `feat(F-09)` |
 | `F-10` | Emergency Override | blocked | specified | OQ-13, OQ-19 | 7 | `feat(F-10)` |
 | `F-11` | Time-Block Management | complete | tested | — | 10 | `feat(F-11)` |
@@ -60,7 +60,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 
 | ID | Requirement | Verified by | Status |
 |---|---|---|---|
-| `NFR-RT-01` | Live queue / Master View feel live | `F-08`, `F-09` | F-08: 5-second polling, 10-second budget (`NFR-RT-02`), endpoint built; client pending. ⚠ F-09 transport open (`OQ-18`) |
+| `NFR-RT-01` | Live queue / Master View feel live | `F-08`, `F-09` | F-08: 5-second polling, 10-second budget (`NFR-RT-02`), endpoint and patient page built. ⚠ F-09 transport open (`OQ-18`) |
 | `NFR-AUTO-01` | Notifications fire automatically | `F-14` | specified |
 | `NFR-AUD-01` | Audit logging silent, non-blocking | `F-15` (resilience test) | implemented — write path; resilience test with `F-15` |
 | `NFR-RBAC-01` | RBAC enforced server-side everywhere | `F-03` (guard sweep) | verified — `requireAuth` guard + 401/403 sweep tested |
@@ -108,6 +108,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `OQ-23` | `F-07`, `F-02` | decided |
 | `OQ-24` | `F-05`, `F-09`, `F-13` | open |
 | `OQ-25` | `F-05`, `F-06` | decided |
+| `OQ-27` | `F-03`, `F-08`, `F-09` | open |
 | `D-01`…`D-06` | `F-01` (+ `F-07`, `F-14`) | open |
 
 ## 6. Functional-requirement index
@@ -225,10 +226,12 @@ whether it is done. `Status` follows the same vocabulary.
 | `FR-QUEUE-01` | `GET /queue/live/:doctor_id` | `queue-live.integration.test.ts` (401/403/404/400 + own ticket) | built |
 | `FR-QUEUE-02` | distance-to-turn | `queue-live.integration.test.ts` (ties, override bump, 0 ahead) | built |
 | `FR-QUEUE-03` | ETA (sum of durations ahead, `OQ-17`) | `queue-live.integration.test.ts` (0 / N ahead) | built |
-| `FR-QUEUE-04` | 5-second client polling (`OQ-18`) | E2E two-session; patient client pending | open ⚠ |
-| `FR-QUEUE-05` | response scoping | `queue-live.integration.test.ts` (PII-inspection) | built |
+| `FR-QUEUE-04` | 5-second client polling (`OQ-18`) | `f08-live-queue-ui.cy.ts`, `f08-live-queue-e2e.cy.ts` | tested |
+| `FR-QUEUE-05` | response scoping | `queue-live.integration.test.ts` (PII-inspection) | tested |
 | `FR-QUEUE-06` | doctor + day scoping | `queue-live.integration.test.ts` (other doctor / other day) | built |
 | `FR-QUEUE-07` | override reflection | `queue-live.integration.test.ts` (simulated override); real flow with `F-10` | built ⚠ |
+| `FR-QUEUE-08` | room on the ticket | `queue-live.integration.test.ts`, `f08-live-queue-ui.cy.ts`, `f08-live-queue-e2e.cy.ts` | tested |
+| `FR-QUEUE-09` | `now_serving`, `up_next` | `queue-live.integration.test.ts`, `f08-live-queue-ui.cy.ts` | tested |
 
 ### `F-09` Master View & Call-Next — `features/F-09-master-view-call-next.md`
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ApiError, apiRequest } from "@/lib/api";
 import { formatClinicTime } from "@/lib/datetime";
+import { patientsAhead, QUEUE_STATUS_LABELS, useLiveQueue } from "@/lib/use-live-queue";
 import { PatientShell } from "../../patient-shell";
 
 type AppointmentStatus = "pending" | "confirmed" | "checked_in" | "completed" | "cancelled" | "no_show";
@@ -193,6 +194,64 @@ function PolicyLimitsPanel({
   );
 }
 
+function QueueCard() {
+  const { state, retry } = useLiveQueue();
+  const ticket = state.view === "ticket" ? state.queue.ticket : null;
+  const outOfDate = (state.view === "ticket" || state.view === "empty") && state.outOfDate;
+  const chip = ticket ? QUEUE_STATUS_LABELS[ticket.status]
+    : state.view === "empty" ? "No ticket"
+      : state.view === "loading" ? "Loading" : "Unavailable";
+
+  return (
+    <section id="queue" className="mt-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_18px_50px_rgba(24,33,31,0.08)]" aria-labelledby="queue-heading">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p className="text-xs font-black uppercase tracking-[0.12em] text-[#087b78]">Queue status</p>
+          <h2 id="queue-heading" className="mt-2 text-xl font-black text-slate-900">Dental Clinic</h2>
+        </div>
+        <span aria-live="polite" className="rounded-full border border-slate-200 px-3 py-1 text-xs font-bold text-slate-500">{chip}</span>
+      </div>
+      <div className="mt-8 border-t border-slate-100 pt-8 text-center">
+        {outOfDate && (
+          <p role="status" className="mb-4 text-sm font-semibold text-amber-700">This may be out of date.</p>
+        )}
+        {ticket ? (
+          <>
+            <p className="text-4xl font-black text-slate-900">{ticket.queue_number}</p>
+            <p className="mt-2 text-sm text-slate-600">
+              {ticket.status === "waiting"
+                ? `${patientsAhead(ticket.distance_to_turn)} of you · ~${ticket.estimated_wait_minutes} min wait`
+                : ticket.status === "called" ? "It's your turn. Please go in now." : "Your visit is in progress."}
+            </p>
+            {ticket.room && <p className="mt-1 text-sm text-slate-500">Room: {ticket.room}</p>}
+            <Link href="/patient/queue" className="mt-5 inline-flex h-12 items-center justify-center rounded-full bg-[#087b78] px-6 text-sm font-black text-white hover:bg-[#066764]">
+              View Live Queue
+            </Link>
+          </>
+        ) : (
+          <>
+            {state.view === "loading" ? (
+              <p role="status" className="text-sm text-slate-500">Loading your queue...</p>
+            ) : state.view === "error" ? (
+              <div role="alert" className="text-sm text-red-700">
+                <p>{state.message}</p>
+                <button type="button" onClick={retry} className="mt-3 inline-flex h-10 items-center justify-center rounded-full border border-red-300 px-4 font-bold">
+                  Retry queue
+                </button>
+              </div>
+            ) : (
+              <p className="text-sm text-slate-500">You have no active queue ticket today.</p>
+            )}
+            <Link href="/patient/book" className="mt-5 inline-flex h-12 items-center justify-center rounded-full bg-[#087b78] px-6 text-sm font-black text-white hover:bg-[#066764]">
+              Book an appointment
+            </Link>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export default function PatientDashboardPage() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loadingAppointments, setLoadingAppointments] = useState(true);
@@ -268,21 +327,7 @@ export default function PatientDashboardPage() {
           </button>
         </header>
 
-        <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_18px_50px_rgba(24,33,31,0.08)]" aria-labelledby="queue-heading">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="text-xs font-black uppercase tracking-[0.12em] text-[#087b78]">Queue status</p>
-              <h2 id="queue-heading" className="mt-2 text-xl font-black text-slate-900">General Outpatient Clinic</h2>
-            </div>
-            <span className="rounded-full border border-slate-200 px-3 py-1 text-xs font-bold text-slate-500">Unavailable</span>
-          </div>
-          <div className="mt-8 border-t border-slate-100 pt-8 text-center">
-            <p className="text-sm text-slate-500">Live queue information is not available yet.</p>
-            <Link href="/patient/book" className="mt-5 inline-flex h-12 items-center justify-center rounded-full bg-[#087b78] px-6 text-sm font-black text-white hover:bg-[#066764]">
-              Book an appointment
-            </Link>
-          </div>
-        </section>
+        <QueueCard />
 
         <section className="mt-8" aria-labelledby="quick-actions">
           <h2 id="quick-actions" className="text-lg font-black text-slate-900">Quick actions</h2>

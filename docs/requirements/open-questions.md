@@ -432,6 +432,18 @@ These block `F-01` (scaffold). Everything else can proceed once these are answer
 
 ---
 
+## OQ-27 — May an admin read the live queue position?
+
+**Problem:** the matrix in `index/roles-and-rbac.md` allows admins on `GET /queue/live/:doctor_id`, but the
+route refuses them with `403`, and `queue-live.integration.test.ts` expects that. The route only returns
+the signed-in patient's own ticket.
+**Affects:** `F-08` · `F-03` (route access tests) · `F-09`
+**Decision needed:** correct the matrix to patient only, or define what an admin gets from this route.
+
+**Status: open.** Noted 2026-12-20.
+
+---
+
 ## Resolving an entry
 
 1. Decide, then **edit this file**: change `Status: open` to `Status: decided`, write the answer inline

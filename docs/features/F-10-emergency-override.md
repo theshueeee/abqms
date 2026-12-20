@@ -73,6 +73,11 @@ The general queue advancement (`F-09`), compliance review of override abuse (`F-
 
 `OQ-19` (preview route — blocks `FR-OVR-03`) · `OQ-13` (concurrency).
 
+## Follow-up owed to `F-08`
+
+Once the emergency override exists, test it against the live queue and update `F-08`'s status (see its
+implementation status).
+
 ## Commit scope
 
 `feat(F-10): emergency override with reason and impact preview`

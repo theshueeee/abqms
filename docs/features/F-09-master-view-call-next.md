@@ -24,7 +24,7 @@ and its status transitions, realtime sync, concurrency safety.
 
 ## Out of scope
 
-Emergency overrides (`F-10`), registration (`F-07`). Showing the room on the patient's live ticket (`F-08`) is not decided.
+Emergency overrides (`F-10`), registration (`F-07`). The patient's live ticket already shows the room (`FR-QUEUE-08`).
 
 ## Blockers
 
@@ -81,6 +81,11 @@ Emergency overrides (`F-10`), registration (`F-07`). Showing the room on the pat
 ## Open questions
 
 `OQ-05` · `OQ-11` · `OQ-13` · `OQ-18`.
+
+## Follow-up owed to `F-08`
+
+Once call-next exists, test it against the live queue and update `F-08`'s status (see its
+implementation status).
 
 ## Commit scope
 

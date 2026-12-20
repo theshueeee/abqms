@@ -2,13 +2,13 @@
 id: F-08
 title: Live Queue View (Patient-Facing)
 spec_status: specified
-delivery_status: open
+delivery_status: built
 blocked_by: []
 parent: docs/SPEC.md
 related: [api/walkin-queue.md, data-model/queue.md, requirements/non-functional.md]
 rules: [BR-04]
 depends_on: [F-07]
-last_verified: 2026-12-13
+last_verified: 2026-12-20
 ---
 
 # F-08 — Live Queue View (Patient-Facing)
@@ -43,9 +43,11 @@ Queue mutation (`F-09`, `F-10`), staff Master View.
 | `FR-QUEUE-02` | **Distance-to-turn** = number of tickets ahead in the same doctor's queue | `GET /queue/live/:doctor_id` |
 | `FR-QUEUE-03` | An estimated wait is shown, derived from `OQ-17`'s formula | same |
 | `FR-QUEUE-04` | Updates reach the patient without manual refresh (`NFR-RT-01`) | per `OQ-18` |
-| `FR-QUEUE-05` | The response never exposes other patients' identity data — counts and the caller's own ticket only | same |
+| `FR-QUEUE-05` | The response never exposes other patients' identity data. Beyond counts and the caller's own ticket, it shows only queue numbers and statuses (`FR-QUEUE-09`) | same |
 | `FR-QUEUE-06` | The live view is scoped per doctor and per day | same |
 | `FR-QUEUE-07` | An emergency override is reflected in the patient's view (`F-10`) | same |
+| `FR-QUEUE-08` | The patient sees the room on their ticket, when it has one (decided 2026-12-20) | same |
+| `FR-QUEUE-09` | The patient sees the number being served, and the numbers and statuses of the tickets ahead (decided 2026-12-20) | same |
 
 ## Acceptance criteria
 
@@ -73,6 +75,13 @@ Queue mutation (`F-09`, `F-10`), staff Master View.
 ## Open questions
 
 `OQ-17` (F-13 analytics only) · `OQ-18` (F-09 transport only).
+
+## Implementation status
+
+**Built 2026-12-20:** `/patient/queue`, the dashboard queue card and the API fields for `FR-QUEUE-08` and
+`FR-QUEUE-09` (`frontend/pages/patient-live-queue.md`). The feature stays `built` until `F-09` and
+`F-10` supply the real call-next and override actions; the end-to-end test completes a ticket directly in
+the database.
 
 ## Commit scope
 

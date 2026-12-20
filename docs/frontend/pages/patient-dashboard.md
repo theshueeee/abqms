@@ -33,6 +33,9 @@ parent: docs/frontend/_overview.md
 - `Quick Actions` is a four-tile grid — `Book Appt`, `Reschedule`, `Cancel Visit`, `My Records` — each tile showing an icon inside a rounded square above its label. `Reschedule` maps to `/patient/reschedule` and `Cancel Visit` to `/patient/cancel` (`F-06`).
 - `Upcoming Appointments` follows quick actions, with a `View All` link. Each card shows a month/day badge, the service name, a status chip (`Confirmed` green, `Pending` grey), the weekday and start time in `Asia/Kuala_Lumpur`, and the assigned doctor.
 - `Policy Limits` is a right-hand panel beside the upcoming list, titled `Policy Limits`, holding a `Reschedule allowance` card: the copy `You have used N of M reschedules in the last 30 days.`, a usage bar, and the remaining count beside the label `remaining`.
+- As built (`F-08`), the queue card is titled `Dental Clinic` and shows status, queue number, patients
+  ahead, estimated wait, room and `View Live Queue`. Without a ticket it offers `Book an appointment`; it
+  has loading, `Retry queue` and out-of-date states (`patient-live-queue.md`).
 - The `View All` link still needs the records route tracked by `OQ-19`; it is rendered but not yet wired.
 - Mobile behavior collapses the desktop navigation into a compact navigation pattern while keeping greeting, active queue, and quick actions in a single column. The Policy Limits panel stacks below the upcoming list.
 - Shared components: `PatientShell`, `SidebarNav`, `PageHeader`, `QueueSummaryCard`, `StatusBadge`, `QuickActionCard`, `NotificationButton`, `Avatar`, `PolicyLimitsPanel`.

@@ -46,8 +46,10 @@ Owns AM walk-in registration (OCR + manual) and the live queue surface.
 - `GET /queue/live/:doctor_id` uses the patient identity from the authenticated session and
   scopes tickets to that doctor and the current `Asia/Kuala_Lumpur` queue day. It returns `queue_date`,
   `active_ticket_count`, and the caller's `ticket` (`queue_number`, status, position,
-  `distance_to_turn`, `estimated_wait_minutes`, and `is_emergency_override`). Other patient or
-  appointment identity fields are never included.
+  `distance_to_turn`, `estimated_wait_minutes`, `is_emergency_override`, and `room`, the room's name or
+  `null`). It also returns `now_serving` (the first in-progress queue number, else the first called one,
+  else `null`) and `up_next` (the tickets ahead in queue order, then the caller's, each as
+  `queue_number`, `status` and `is_you`). Other patient or appointment identity fields are never included.
 - Active queue order is `current_position`, then `created_at`, then `ticket_id`. `position` is the
   one-based rank among active tickets; `distance_to_turn` is the number of active tickets ahead.
 - `estimated_wait_minutes` sums `AppointmentType.default_duration_minutes` for active tickets ahead,
@@ -99,7 +101,7 @@ includes the existing `appointment` and `queue_ticket` plus a `patient` object w
 - **Planned with `F-09`:** `FR-MASTER-10` `GET /queue/master-view` returns, for every ticket, `doctor` (`{ doctor_id, full_name }`)
   and `room` (`{ room_id, name }`) so staff see where each patient is going. Deleted doctors and rooms
   still resolve for existing tickets; a ticket issued before `F-17` has `room: null`.
-- Whether the room is shown on the patient's live ticket (`F-08`) is not decided here.
+- The patient's live ticket shows the room (`FR-QUEUE-08`).
 
 ## Gaps affecting this domain
 

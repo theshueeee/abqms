@@ -34,7 +34,8 @@ The API test runner uses `DATABASE_URL_UNPOOLED` to avoid routing test connectio
 
 ### Walk-in end-to-end tests
 
-`cypress/e2e/f07-walkin-e2e.cy.ts`, `cypress/e2e/f11-time-off-e2e.cy.ts` and `cypress/e2e/f17-settings-e2e.cy.ts` use the real API and database, and are
+`cypress/e2e/f07-walkin-e2e.cy.ts`, `cypress/e2e/f08-live-queue-e2e.cy.ts`, `cypress/e2e/f11-time-off-e2e.cy.ts` and
+`cypress/e2e/f17-settings-e2e.cy.ts` use the real API and database, and are
 skipped unless an admin is configured.
 Use a disposable **local** database with all migrations applied and an admin from `bootstrap:admin`, then:
 
@@ -43,6 +44,9 @@ Use a disposable **local** database with all migrations applied and an admin fro
    (afternoon), and the web app on port 3000.
 3. Set `CYPRESS_ADMIN_EMAIL`, `CYPRESS_ADMIN_PASSWORD`, `CYPRESS_PM_API_URL=http://localhost:4001` and
    `E2E_DATABASE_URL`, then run `npm run test:e2e`.
+
+Recreate the database before each run. `f11-time-off-e2e` leaves a doctor on leave, so on a second run
+against the same database the walk-in tests in it and in `f07-walkin-e2e` can fail.
 
 Deployment uses NeonDB for PostgreSQL, Vercel for `apps/web`, and Render for `apps/api`. Production
 migrations must run through the API release process using the configured `DATABASE_URL`; secrets are

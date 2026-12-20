@@ -4,7 +4,7 @@ title: API — Auth
 status: active
 parent: docs/SPEC.md
 related: [api/_conventions.md, index/roles-and-rbac.md, features/F-02-patient-auth.md, features/F-03-staff-provisioning-rbac.md]
-last_verified: 2026-12-12
+last_verified: 2026-12-21
 ---
 
 # API — Auth
@@ -19,6 +19,8 @@ Owns: patient authentication, password recovery, staff provisioning, and the pat
 | `POST` | `/auth/reset-password` | public (token) | Complete password reset | `F-02` |
 | `GET` | `/auth/me` | authenticated (patient \\| staff) | Current actor id + role; used by patient portal role gate | `F-12` (`OQ-19` partial) |
 | `POST` | `/auth/staff/create` | **admin only** (`BR-07`) | Provision a staff account | `F-03` |
+| `GET` | `/auth/staff` | **admin only** | List admin accounts | `F-03` |
+| `PATCH` | `/auth/staff/:id` | **admin only** | Activate or deactivate an account | `F-03` |
 
 ## Requirements
 
@@ -34,6 +36,26 @@ Owns: patient authentication, password recovery, staff provisioning, and the pat
 - `FR-AUTH-08` Patient can read their own records ("view records" capability,
   `index/roles-and-rbac.md`); no route is specified yet — `OQ-19`.
 
+## Admin account contracts
+
+`POST /auth/staff/create` takes `{ full_name, email, phone_number, password, role: "admin" }` and returns
+`201 { staff: { id, role } }`. It returns `409 { error: "Email is already registered" }` when an admin or
+a patient has the email.
+
+`GET /auth/staff` returns `{ staff: [{ staff_id, full_name, email, phone_number, is_active, created_at,
+added_by }] }`, oldest first. `added_by` is a name, or `null`.
+
+`PATCH /auth/staff/:id` takes `{ is_active }`.
+
+| Outcome | Status | Body |
+|---|---|---|
+| Saved | `200` | `{ staff }` as in the list |
+| Malformed id or body | `400` | `{ error }` |
+| Unknown id | `404` | `{ error: "Admin account not found" }` |
+| Your own account | `409` | `{ error: "You can't deactivate your own account" }` |
+| Last active admin | `409` | `{ error: "At least one admin must stay active" }` |
+| Caller deactivated meanwhile | `403` | `{ error: "Insufficient permissions" }` |
+
 ## Notes
 
 - `POST /auth/staff/create` records the creator in `Staff.provisioned_by` (self-reference).
@@ -46,6 +68,6 @@ Owns: patient authentication, password recovery, staff provisioning, and the pat
   shared across API instances.
 - Password reset token creation calls a delivery adapter. The current adapter only records a
   delivery request; email delivery remains deferred to `F-14` and raw tokens are never logged.
-- Audit events: token issuance, password reset, staff creation (`F-15`).
+- Audit events: token issuance, password reset, staff creation, deactivation and reactivation (`F-15`).
 - Integration coverage is in `apps/api/test/auth.integration.test.ts`; Cypress API E2E coverage is
   in `cypress/e2e/auth.cy.ts`. Both use the configured PostgreSQL-backed API.

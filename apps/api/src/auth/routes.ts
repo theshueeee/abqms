@@ -1,6 +1,7 @@
 import { Request, Response, Router } from "express";
-import { StaffRole } from "@prisma/client";
+import { Prisma, StaffRole } from "@prisma/client";
 import { z } from "zod";
+import { recordAudit } from "../audit";
 import { prisma } from "../db";
 import { config } from "../config";
 import { deliverPasswordResetToken } from "./delivery";
@@ -104,6 +105,54 @@ async function createSession(response: Response, actorType: "patient" | "staff",
 }
 // Completes database session creation.
 
+// An explicit select, so the password hash can never reach a response.
+const staffSelection = {
+  staff_id: true,
+  full_name: true,
+  email: true,
+  phone_number: true,
+  is_active: true,
+  created_at: true,
+  provisioner: { select: { full_name: true } },
+} satisfies Prisma.StaffSelect;
+
+function presentStaff(staff: Prisma.StaffGetPayload<{ select: typeof staffSelection }>) {
+  const { provisioner, ...fields } = staff;
+  return { ...fields, added_by: provisioner?.full_name ?? null };
+}
+
+type ActiveChange =
+  | { kind: "ok"; changed: boolean; staff: ReturnType<typeof presentStaff> }
+  | { kind: "missing" }
+  | { kind: "last" }
+  | { kind: "actor" };
+
+/** Activates or deactivates an admin, never leaving the clinic without an active one. */
+async function setStaffActive(actorId: string, staffId: string, isActive: boolean): Promise<ActiveChange> {
+  return prisma.$transaction(async (transaction) => {
+    // Locking the active admins makes two admins deactivating each other take turns.
+    const active = await transaction.$queryRaw<{ staff_id: string }[]>`
+      SELECT "staff_id" FROM "Staff" WHERE "is_active" AND "role" = 'admin' ORDER BY "staff_id" FOR UPDATE`;
+    const target = await transaction.staff.findUnique({ where: { staff_id: staffId } });
+    if (!target) return { kind: "missing" };
+    if (!isActive) {
+      if (target.is_active && active.length <= 1) return { kind: "last" };
+      // The signed-in admin may have been deactivated while waiting for the lock.
+      if (!active.some((admin) => admin.staff_id === actorId)) return { kind: "actor" };
+      await transaction.session.updateMany({
+        where: { staff_id: staffId, revoked_at: null },
+        data: { revoked_at: new Date() },
+      });
+    }
+    const staff = await transaction.staff.update({
+      where: { staff_id: staffId },
+      data: { is_active: isActive },
+      select: staffSelection,
+    });
+    return { kind: "ok", changed: target.is_active !== isActive, staff: presentStaff(staff) };
+  });
+}
+
 export function createAuthRouter(): Router {
   const router = Router();
 
@@ -186,20 +235,80 @@ export function createAuthRouter(): Router {
     const input = parse(staffSchema, request.body, response);
     if (!input) return;
     const { password, ...staffInput } = input;
-    const existing = await prisma.staff.findUnique({ where: { email: input.email.toLowerCase() } });
+    const email = input.email.toLowerCase();
+    // Login looks for patients first, so an admin sharing a patient's email could never sign in.
+    const existing =
+      (await prisma.staff.findUnique({ where: { email } })) ??
+      (await prisma.patient.findUnique({ where: { email } }));
     if (existing) {
       response.status(409).json({ error: "Email is already registered" });
       return;
     }
-    const staff = await prisma.staff.create({
-      data: {
-        ...staffInput,
-        email: input.email.toLowerCase(),
-        password_hash: await hashPassword(password),
-        provisioned_by: request.auth!.staffId,
-      },
+    const data = {
+      ...staffInput,
+      email,
+      password_hash: await hashPassword(password),
+      provisioned_by: request.auth!.staffId,
+    };
+    const staff = await prisma.staff.create({ data }).catch((error: unknown) => {
+      // Two requests can pass the check above; the unique index refuses the second.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return null;
+      throw error;
+    });
+    if (!staff) {
+      response.status(409).json({ error: "Email is already registered" });
+      return;
+    }
+    await recordAudit(request.auth!.staffId!, "POST", "/auth/staff/create", {
+      staff_id: staff.staff_id,
+      role: staff.role,
     });
     response.status(201).json({ staff: { id: staff.staff_id, role: staff.role } });
+  });
+
+  router.get("/staff", requireAuth([StaffRole.admin]), async (_request, response) => {
+    const staff = await prisma.staff.findMany({
+      where: { role: StaffRole.admin },
+      select: staffSelection,
+      orderBy: [{ created_at: "asc" }, { staff_id: "asc" }],
+    });
+    response.json({ staff: staff.map(presentStaff) });
+  });
+
+  router.patch("/staff/:id", requireAuth([StaffRole.admin]), async (request: AuthenticatedRequest, response) => {
+    const id = z.string().uuid().safeParse(request.params.id);
+    if (!id.success) {
+      response.status(400).json({ error: "Invalid staff id" });
+      return;
+    }
+    const input = parse(z.object({ is_active: z.boolean() }), request.body, response);
+    if (!input) return;
+    const actorId = request.auth!.staffId!;
+    const staffId = id.data.toLowerCase();
+    if (!input.is_active && staffId === actorId) {
+      response.status(409).json({ error: "You can't deactivate your own account" });
+      return;
+    }
+    const result = await setStaffActive(actorId, staffId, input.is_active);
+    if (result.kind === "missing") {
+      response.status(404).json({ error: "Admin account not found" });
+      return;
+    }
+    if (result.kind === "last") {
+      response.status(409).json({ error: "At least one admin must stay active" });
+      return;
+    }
+    if (result.kind === "actor") {
+      response.status(403).json({ error: "Insufficient permissions" });
+      return;
+    }
+    if (result.changed) {
+      await recordAudit(actorId, "PATCH", `/auth/staff/${staffId}`, {
+        staff_id: staffId,
+        is_active: input.is_active,
+      });
+    }
+    response.json({ staff: result.staff });
   });
 
   router.post("/forgot-password", async (request, response) => {

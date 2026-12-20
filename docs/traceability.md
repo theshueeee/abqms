@@ -108,7 +108,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `OQ-23` | `F-07`, `F-02` | decided |
 | `OQ-24` | `F-05`, `F-09`, `F-13` | open |
 | `OQ-25` | `F-05`, `F-06` | decided |
-| `OQ-27` | `F-03`, `F-08`, `F-09` | open |
+| `OQ-27` | `F-03`, `F-08`, `F-09` | decided 2026-12-21: patient only |
 | `D-01`…`D-06` | `F-01` (+ `F-07`, `F-14`) | open |
 
 ## 6. Functional-requirement index
@@ -151,8 +151,13 @@ whether it is done. `Status` follows the same vocabulary.
 | `FR-STAFF-04` | duplicate email | negative | tested |
 | `FR-STAFF-05` | `POST /auth/login` | inactive-staff negative | tested |
 | `FR-STAFF-06` | all routes | 401/403 guard sweep | tested |
-| `FR-STAFF-07` | central guard | route inventory sweep | specified |
-| `FR-STAFF-08` | audit hook | integration | specified |
+| `FR-STAFF-07` | central guard | route inventory sweep | tested |
+| `FR-STAFF-08` | audit hook | integration | tested |
+| `FR-STAFF-09` | `GET /auth/staff` | `admin-accounts.integration.test.ts`, `f03-admins-ui.cy.ts` | tested |
+| `FR-STAFF-10` | `PATCH /auth/staff/:id` | integration, `f03-admins-e2e.cy.ts` | tested |
+| `FR-STAFF-11` | same | self, last-admin and concurrent negatives | tested |
+| `FR-STAFF-12` | same | revoked-session integration | tested |
+| `FR-STAFF-13` | `POST /auth/staff/create` | patient-email negative | tested |
 
 ### `F-04` Appointment Types & PM Booking — `features/F-04-appointment-types-and-booking.md`
 

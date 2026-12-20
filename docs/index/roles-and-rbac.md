@@ -34,6 +34,7 @@ managed by admins (`F-17`).
 |---|---|---|---|
 | Sign up / login / forgot / reset password | ✅ own | ✅ own | `api/auth.md` |
 | Create staff account | ❌ | ✅ | `POST /auth/staff/create` |
+| List, deactivate, reactivate admin accounts | ❌ | ✅ | `GET /auth/staff`, `PATCH /auth/staff/:id` — `api/auth.md` |
 | Read appointment types / doctors / cancel reasons | ✅ | ✅ | `api/_conventions.md` (read-only reference data) |
 | List all services, add, edit, activate, deactivate | ❌ | ✅ | `GET /appointment-types/all`, `POST/PATCH /appointment-types` — `api/appointments.md` |
 | Read rooms (selection list) | ✅ | ✅ | `GET /rooms` — `api/clinic-resources.md` |
@@ -44,7 +45,7 @@ managed by admins (`F-17`).
 | Reschedule / cancel | ✅ own | ✅ | `api/appointments.md` |
 | Read own reschedule allowance | ✅ own | ✅ (`?patient_id=`) | `GET /appointments/policy-limits` |
 | Walk-in OCR + register | ❌ | ✅ | `api/walkin-queue.md` |
-| Live queue position | ✅ own ticket | ✅ | `GET /queue/live/:doctor_id` |
+| Live queue position | ✅ own ticket | ❌ (`OQ-27`) | `GET /queue/live/:doctor_id` |
 | Master View | ❌ | ✅ | `GET /queue/master-view` |
 | Call next | ❌ | ✅ | `POST /queue/call-next` |
 | Emergency override | ❌ | ✅ | `POST /queue/emergency-override` |

@@ -8,7 +8,7 @@ parent: docs/SPEC.md
 related: [api/auth.md, index/roles-and-rbac.md, api/_conventions.md]
 rules: [BR-07, BR-08]
 depends_on: [F-02]
-last_verified: 2026-12-17
+last_verified: 2026-12-21
 ---
 
 # F-03 — Staff Provisioning & RBAC Enforcement
@@ -19,8 +19,8 @@ Allow an admin to provision staff accounts and guarantee that every route is aut
 
 ## In scope
 
-`POST /auth/staff/create`, `provisioned_by` tracking, `is_active` lifecycle, a reusable server-side
-RBAC guard applied to all routes.
+`POST /auth/staff/create`, `provisioned_by` tracking, `is_active` lifecycle, the admin accounts page
+(`frontend/pages/admin-accounts.md`), a reusable server-side RBAC guard applied to all routes.
 
 ## Out of scope
 
@@ -54,7 +54,12 @@ or commit it in an environment file.
 | `FR-STAFF-05` | An `is_active = false` staff member fails authentication with correct credentials | `POST /auth/login` |
 | `FR-STAFF-06` | Every route is guarded server-side; unauthenticated and wrong-role calls are refused with no data leakage | all |
 | `FR-STAFF-07` | The guard is applied centrally so a new route cannot silently ship unguarded | all |
-| `FR-STAFF-08` | Staff creation is audited (`F-15`) | `POST /auth/staff/create` |
+| `FR-STAFF-08` | Staff creation, deactivation and reactivation are audited, without email or password (`F-15`) | `POST /auth/staff/create`, `PATCH /auth/staff/:id` |
+| `FR-STAFF-09` | An admin can list admin accounts, with who added each; password hashes are never returned | `GET /auth/staff` |
+| `FR-STAFF-10` | An admin can deactivate or reactivate an account. There is no delete, because other records refer to it | `PATCH /auth/staff/:id` |
+| `FR-STAFF-11` | Deactivating your own account or the last active admin is refused, including concurrent requests | `PATCH /auth/staff/:id` |
+| `FR-STAFF-12` | Deactivating revokes that admin's sessions in the same transaction; reactivating does not restore them | `PATCH /auth/staff/:id` |
+| `FR-STAFF-13` | Creating an admin with a patient's email is refused, since login looks for patients first | `POST /auth/staff/create` |
 
 ## Acceptance criteria
 
@@ -78,6 +83,8 @@ or commit it in an environment file.
 | Integration | deactivated account cannot authenticate | `staff-inactive` |
 | Guard sweep | every registered route is covered by the guard (list routes from the router, assert protected) | `patient-booker` |
 | Negative | no-session call on each protected route returns 401 | none |
+| Access table | `access-control.integration.test.ts` lists every route; a new route fails until added | own patient and admin |
+| Accounts | `admin-accounts.integration.test.ts` (runs on its own), `f03-admins-ui.cy.ts`, `f03-admins-e2e.cy.ts` | own admins |
 | E2E | no-session staff provisioning returns 401 through the running API | `cypress/e2e/auth.cy.ts` |
 
 ## Open questions
@@ -90,6 +97,12 @@ non-login `Doctor` table managed by admins (`F-17`); `FR-STAFF-03` still has no 
 The shared session guard and role checks typecheck successfully. Database-backed login throttling
 is now shared across API instances. Integration coverage now passes for admin provisioning, creator
 tracking, invalid roles, inactive staff, patient refusal, and unauthenticated access.
+
+## Known limits
+
+- Patient signup does not check admin emails. A patient who signs up with an admin's email takes over
+  that email at login, so the admin can no longer sign in.
+- The app cannot email a first password until `F-14`; the adding admin shares it privately.
 
 ## Commit scope
 

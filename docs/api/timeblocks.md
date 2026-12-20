@@ -34,8 +34,8 @@ last_verified: 2026-12-20
 - `FR-TB-08` `POST /walkin/register` returns `409` while the doctor is away (`api/walkin-queue.md`).
 - `FR-TB-09` For a patient session, `GET /timeblocks` returns only `block_id`, `doctor_id`,
   `start_datetime` and `end_datetime`. Admins receive every field.
-- `POST /timeblocks` returns `409` when the range overlaps other time off or a `confirmed` or
-  `checked_in` appointment, `404` for a deleted doctor and `400` when the end is not after the start.
+- `POST /timeblocks` returns `409` when the range overlaps other time off or a `confirmed`
+  appointment (a `checked_in` visit does not block: the patient stays in the queue), `404` for a deleted doctor and `400` when the end is not after the start.
 
 ## Notes
 

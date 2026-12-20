@@ -7,7 +7,7 @@ blocked_by: []
 parent: docs/SPEC.md
 related: [api/auth.md, data-model/patient-staff.md, features/F-03-staff-provisioning-rbac.md]
 rules: [BR-07]
-last_verified: 2026-11-17
+last_verified: 2026-12-21
 ---
 
 # F-02 — Patient Auth & Account Recovery
@@ -41,7 +41,7 @@ Argon2id with a 12-character minimum, and hashed single-use reset tokens.
 | `FR-AUTH-05` | Forgot-password issues a single-use expiring token and never reveals whether an account exists | `POST /auth/forgot-password` |
 | `FR-AUTH-06` | Reset-password consumes the token and re-hashes the password | `POST /auth/reset-password` |
 | `FR-AUTH-07` | Repeated failed logins are rate-limited | `POST /auth/login` |
-| `FR-AUTH-08` | Patient reads their own records (bookings, tickets, reschedules) — route unspecified (`OQ-19`) | `GET /patients/me/*` |
+| `FR-AUTH-08` | Patient reads their own records (bookings, tickets, reschedules) (`OQ-19`, decided 2026-12-21) | `GET /patients/me/records` |
 | `FR-AUTH-09` | Suspended accounts cannot log in or act | all |
 
 ## Acceptance criteria
@@ -65,10 +65,12 @@ Argon2id with a 12-character minimum, and hashed single-use reset tokens.
 | Integration | rate limit trips after N failures | `patient-auth-ratelimit` |
 | Negative | duplicate email; expired token; reused token; suspended login | `patient-suspended` |
 | E2E | signup → login → logout through the running API | `cypress/e2e/auth.cy.ts` |
+| Integration | records: own only, `401`/`403`, no private fields, deleted doctor's name | `apps/api/test/patient-records.integration.test.ts` |
+| UI | records page states and entry links | `cypress/e2e/f02-records-ui.cy.ts` |
 
 ## Open questions
 
-`OQ-19` (records route, error contract).
+`OQ-19` (error contract).
 
 ## Checkpoint notes (2026-11-17)
 
@@ -77,6 +79,10 @@ production-aware secure cookies, failed-login throttling is database-backed, and
 delivery is isolated behind an adapter. Database-backed integration coverage now passes for signup,
 sessions, reset-token consumption, and login throttling. The patient records route remains
 unspecified under `OQ-19`, so the feature is tested but not shipped.
+
+## Checkpoint notes (2026-12-21)
+
+The records route and `/patient/records` page are built and tested (`FR-AUTH-08`).
 
 ## Commit scope
 

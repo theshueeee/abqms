@@ -363,7 +363,7 @@ export default function PatientDashboardPage() {
               }
             />
             <QuickActionTile
-              href="/patient/dashboard#records"
+              href="/patient/records"
               label="My Records"
               icon={
                 <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
@@ -380,7 +380,9 @@ export default function PatientDashboardPage() {
               <h2 id="upcoming-heading" className="text-lg font-black text-slate-900">
                 Upcoming Appointments
               </h2>
-              <span className="text-sm font-bold text-[#087b78]">View All</span>
+              <Link href="/patient/records" className="text-sm font-bold text-[#087b78] hover:underline">
+                View All
+              </Link>
             </div>
 
             {loadingAppointments ? (

@@ -21,7 +21,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | ID | Feature | spec | delivery | blocked by | FRs | Commit |
 |---|---|---|---|---|---|---|
 | `F-01` | Scaffold & Tooling | complete | tested | — | 6 | `chore(F-01)` |
-| `F-02` | Patient Auth & Account Recovery | complete | tested | OQ-19 (records route) | 9 | `feat(F-02)` |
+| `F-02` | Patient Auth & Account Recovery | complete | tested | — | 9 | `feat(F-02)` |
 | `F-03` | Staff Provisioning & RBAC | complete | tested | — | 8 | `feat(F-03)` |
 | `F-04` | Appointment Types & PM Booking | complete | tested | — | 21 | `feat(F-04)` |
 | `F-05` | Check-in & Late Handling | complete | built | FR-CHKIN-05 (queue model) | 6 | `feat(F-05)` |
@@ -74,6 +74,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
   integration tests, Cypress API E2E tests, and the workspace build.
 - F-02 and F-03 are now `tested`. F-02 is not `shipped` because the patient records route remains
   unspecified under `OQ-19`.
+- 2026-12-21: the records route is built and `FR-AUTH-08` is tested.
 - `npm audit --omit=dev --audit-level=high` reports existing high/critical advisories in Next.js,
   PostCSS, Zod, and Prisma tooling. Automatic remediation requires breaking dependency upgrades,
   so those upgrades are deferred to a separate dependency-maintenance change.
@@ -138,7 +139,7 @@ whether it is done. `Status` follows the same vocabulary.
 | `FR-AUTH-05` | `POST /auth/forgot-password` | token lifecycle unit | tested |
 | `FR-AUTH-06` | `POST /auth/reset-password` | reuse/expiry negatives | tested |
 | `FR-AUTH-07` | `POST /auth/login` | rate-limit integration | tested |
-| `FR-AUTH-08` | `GET /patients/me/*` (route missing) | ownership integration | specified ⚠ |
+| `FR-AUTH-08` | `GET /patients/me/records`, `/patient/records` | `patient-records.integration.test.ts`, `f02-records-ui.cy.ts` | tested |
 | `FR-AUTH-09` | all patient routes | suspended-login negative | tested |
 
 ### `F-03` Staff Provisioning & RBAC — `features/F-03-staff-provisioning-rbac.md`

@@ -9,6 +9,7 @@ import { createAppointmentsRouter } from "../src/appointments/routes";
 import { createAuthRouter } from "../src/auth/routes";
 import { createClinicResourcesRouter } from "../src/clinic-resources/routes";
 import { prisma } from "../src/db";
+import { createPatientsRouter } from "../src/patients/routes";
 import { createQueueRouter } from "../src/queue/routes";
 import { createReferenceRouter } from "../src/reference/routes";
 import { createServicesRouter } from "../src/services/routes";
@@ -43,7 +44,7 @@ const routes: Record<Access, string[]> = {
     "PATCH /appointments/:id/reschedule",
     "PATCH /appointments/:id/cancel",
   ],
-  patient: ["GET /queue/live/:doctor_id"],
+  patient: ["GET /queue/live/:doctor_id", "GET /patients/me/records"],
   admin: [
     "POST /auth/staff/create",
     "GET /auth/staff",
@@ -76,6 +77,7 @@ const mounted: [string, () => Router][] = [
   ["/accounts", createAccountsRouter],
   ["/walkin", createWalkinRouter],
   ["/queue", createQueueRouter],
+  ["/patients", createPatientsRouter],
   ["", createClinicResourcesRouter],
   ["", createServicesRouter],
   ["", createReferenceRouter],

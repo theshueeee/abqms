@@ -32,7 +32,7 @@ doctor and a room for each walk-in at registration. Doctors stay non-login resou
 - Room capacity and the "pause when full" rule (`OQ-05`, owned by `F-09`).
 - Doctor working hours, specialities, contact details or photos.
 - Fixed doctor-to-room pairing (doctor and room are chosen independently).
-- Showing the room on the patient's live ticket (`F-08`); not decided. Showing doctor and room in Master View is specified by `FR-MASTER-10` in `F-09`.
+- Showing the room on the patient's live ticket, specified by `FR-QUEUE-08` in `F-08`. Showing doctor and room in Master View is specified by `FR-MASTER-10` in `F-09`.
 - Room selection for PM online bookings (patients never choose a room or doctor, `FR-BOOK-10`).
 - Doctor login (`BR-08`).
 

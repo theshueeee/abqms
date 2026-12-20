@@ -6,7 +6,7 @@ import { ReactNode } from "react";
 const navItems = [
   { label: "Home", href: "/patient/dashboard", icon: "home" },
   { label: "Book", href: "/patient/book", icon: "calendar" },
-  { label: "Queue", href: "/patient/dashboard#queue", icon: "users" },
+  { label: "Queue", href: "/patient/queue", icon: "users" },
   { label: "Records", href: "/patient/dashboard#records", icon: "document" },
 ];
 
@@ -29,7 +29,7 @@ export function PatientShell({
   active,
 }: {
   children: ReactNode;
-  active: "home" | "book";
+  active: "home" | "book" | "queue";
 }) {
   return (
     <main className="min-h-screen bg-[#f7f8f6] lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">

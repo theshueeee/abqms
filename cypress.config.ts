@@ -1,13 +1,32 @@
 import { PrismaClient } from "@prisma/client";
 import { defineConfig } from "cypress";
 
-/** Lets end-to-end tests confirm what was stored. Only ever connects to a local database. */
-async function findQueueTicket(ticketId: string) {
+/** Test tasks may only ever connect to a local database. */
+function localDatabase(): PrismaClient {
   const url = process.env.E2E_DATABASE_URL;
   if (!url || !["localhost", "127.0.0.1"].includes(new URL(url).hostname)) {
     throw new Error("E2E_DATABASE_URL must point to a local database.");
   }
-  const prisma = new PrismaClient({ datasourceUrl: url });
+  return new PrismaClient({ datasourceUrl: url });
+}
+
+/** Stands in for "Call next" (F-09), which does not exist yet. */
+async function completeQueueTicket(ticketId: string) {
+  const prisma = localDatabase();
+  try {
+    await prisma.queueTicket.update({
+      where: { ticket_id: ticketId },
+      data: { queue_status: "completed", completed_at: new Date(), appointment: { update: { status: "completed" } } },
+    });
+    return null;
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+/** Lets end-to-end tests confirm what was stored. */
+async function findQueueTicket(ticketId: string) {
+  const prisma = localDatabase();
   try {
     const ticket = await prisma.queueTicket.findUnique({
       where: { ticket_id: ticketId },
@@ -27,7 +46,7 @@ export default defineConfig({
     specPattern: "cypress/e2e/**/*.cy.ts",
     supportFile: false,
     setupNodeEvents(on) {
-      on("task", { findQueueTicket });
+      on("task", { findQueueTicket, completeQueueTicket });
     },
   },
 });

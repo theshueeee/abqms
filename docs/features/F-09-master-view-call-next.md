@@ -24,7 +24,7 @@ and its status transitions, realtime sync, concurrency safety.
 
 ## Out of scope
 
-Emergency overrides (`F-10`), registration (`F-07`). Showing the room on the patient's live ticket (`F-08`) is not decided.
+Emergency overrides (`F-10`), registration (`F-07`). The patient's live ticket already shows the room (`FR-QUEUE-08`).
 
 ## Blockers
 

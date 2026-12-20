@@ -71,6 +71,7 @@ export function createQueueRouter(): Router {
           queue_number: true,
           queue_status: true,
           is_emergency_override: true,
+          room: { select: { name: true } },
           appointment: {
             select: {
               appointment_type: {
@@ -96,10 +97,22 @@ export function createQueueRouter(): Router {
         0,
       );
 
+      const serving =
+        activeTickets.find((entry) => entry.queue_status === "in_progress") ??
+        activeTickets.find((entry) => entry.queue_status === "called");
+
       response.json({
         queue_date: localDateString(now),
         active_ticket_count: activeTickets.length,
+        now_serving: serving?.queue_number ?? null,
+        // Other patients appear as a ticket number and status only (FR-QUEUE-05).
+        up_next: activeTickets.slice(0, ticketIndex + 1).map((entry, index) => ({
+          queue_number: entry.queue_number,
+          status: entry.queue_status,
+          is_you: index === ticketIndex,
+        })),
         ticket: {
+          room: ticket.room?.name ?? null,
           queue_number: ticket.queue_number,
           status: ticket.queue_status,
           position: ticketIndex + 1,

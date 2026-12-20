@@ -1213,10 +1213,11 @@ export function createAppointmentsRouter(): Router {
       }
       if (
         appointment.status === AppointmentStatus.cancelled ||
-        appointment.status === AppointmentStatus.completed
+        appointment.status === AppointmentStatus.completed ||
+        appointment.status === AppointmentStatus.checked_in
       ) {
         response.status(409).json({
-          error: `Appointment is already ${appointment.status}`,
+          error: `Appointment is already ${appointment.status.replace("_", " ")}`,
           appointment,
         });
         return;
@@ -1235,8 +1236,9 @@ export function createAppointmentsRouter(): Router {
       }
 
       const wasNoShow = appointment.status === AppointmentStatus.no_show;
-      const updated = await prisma.appointment.update({
-        where: { appointment_id: appointmentId },
+      // Conditional on the status read above, so a check-in made meanwhile is not overwritten.
+      const { count } = await prisma.appointment.updateMany({
+        where: { appointment_id: appointmentId, status: appointment.status },
         data: {
           status: AppointmentStatus.cancelled,
           cancellation_reason_id: input.cancellation_reason_id,
@@ -1244,6 +1246,16 @@ export function createAppointmentsRouter(): Router {
             ? { cancelled_by_patient_id: request.auth!.patientId }
             : { cancelled_by_staff_id: request.auth!.staffId! }),
         },
+      });
+      if (count === 0) {
+        response.status(409).json({
+          error: "Appointment status changed. Reload and try again.",
+          appointment: await loadAppointment(appointmentId),
+        });
+        return;
+      }
+      const updated = await prisma.appointment.findUniqueOrThrow({
+        where: { appointment_id: appointmentId },
         include: { cancellation_reason: true },
       });
 

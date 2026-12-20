@@ -233,6 +233,9 @@ after(async () => {
   await prisma.suspensionRecord.deleteMany({
     where: { patient_id: { in: [patientId, otherPatientId] } },
   });
+  await prisma.queueTicket.deleteMany({
+    where: { patient_id: { in: [patientId, otherPatientId] } },
+  });
   await prisma.appointment.deleteMany({
     where: { patient_id: { in: [patientId, otherPatientId] } },
   });
@@ -509,6 +512,72 @@ test("declining a no-show reschedule cancels the appointment", async () => {
   assert.ok(audit, "expected a cancel audit row");
   const details = audit.details as { path?: string };
   assert.equal(details.path, "decline_reschedule");
+});
+
+async function checkIn(appointmentId: string): Promise<void> {
+  const response = await withClinicNow(TARGET_SLOT, () =>
+    request(`/api/appointments/${appointmentId}/checkin`, {
+      method: "POST",
+      headers: { cookie: patientCookie },
+    }),
+  );
+  assert.equal(response.status, 200, await response.text());
+}
+
+async function assertStillCheckedIn(appointmentId: string): Promise<void> {
+  const stored = await prisma.appointment.findUniqueOrThrow({
+    where: { appointment_id: appointmentId },
+  });
+  assert.equal(stored.status, "checked_in");
+  assert.equal(stored.cancellation_reason_id, null);
+  assert.equal(stored.cancelled_by_patient_id, null);
+  assert.equal(stored.cancelled_by_staff_id, null);
+}
+
+test("neither the patient nor an admin can cancel a checked-in visit", async () => {
+  const appointmentId = await createAppointment(TARGET_SLOT, patientId);
+  await checkIn(appointmentId);
+  const ticket = await prisma.queueTicket.findUniqueOrThrow({
+    where: { appointment_id: appointmentId },
+  });
+
+  for (const cookie of [patientCookie, staffCookie]) {
+    const result = await cancel(appointmentId, cookie, cancellationReasonId);
+    assert.equal(result.status, 409, JSON.stringify(result.body));
+    assert.equal(result.body.error, "Appointment is already checked in");
+    assertNoPasswordHash(result.body);
+  }
+
+  await assertStillCheckedIn(appointmentId);
+  assert.deepEqual(
+    await prisma.queueTicket.findUnique({ where: { appointment_id: appointmentId } }),
+    ticket,
+  );
+});
+
+test("a check-in made while a cancel is in progress wins", async (context) => {
+  const appointmentId = await createAppointment(TARGET_SLOT, patientId);
+  // The reason lookup runs between the route's status read and its update.
+  const findReason = prisma.cancellationReason.findFirst;
+  const original = findReason.bind(prisma.cancellationReason);
+  prisma.cancellationReason.findFirst = (async (args: Parameters<typeof original>[0]) => {
+    await checkIn(appointmentId);
+    return original(args);
+  }) as unknown as typeof findReason;
+  context.after(() => {
+    prisma.cancellationReason.findFirst = findReason;
+  });
+
+  const result = await cancel(appointmentId, patientCookie, cancellationReasonId);
+  assert.equal(result.status, 409, JSON.stringify(result.body));
+  assert.equal(result.body.error, "Appointment status changed. Reload and try again.");
+  assertNoPasswordHash(result.body);
+
+  await assertStillCheckedIn(appointmentId);
+  const audit = await prisma.auditLog.findFirst({
+    where: { resource: `/appointments/${appointmentId}/cancel` },
+  });
+  assert.equal(audit, null, "a refused cancel must not be audited");
 });
 
 test("reschedule and cancel responses never include the patient's password hash", async () => {

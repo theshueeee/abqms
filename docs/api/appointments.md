@@ -161,7 +161,8 @@ for a patient, `cancelled_by_staff_id` for staff.
 |---|---|---|
 | Cancelled | `200` | `{ appointment }` including `cancellation_reason` |
 | Missing/invalid reason | `400` / `404` | `{ error: "Invalid request" }` / `{ error: "Cancellation reason not found" }` |
-| Already terminal | `409` | `{ error: "Appointment is already <status>", appointment }` |
+| Already terminal or checked in | `409` | `{ error: "Appointment is already <status>", appointment }` (`checked_in` reads `checked in`) |
+| Status changed during the request | `409` | `{ error: "Appointment status changed. Reload and try again.", appointment }` |
 | Not the owner | `403` | `{ error: "Cannot cancel another appointment" }` |
 | Unknown id | `404` | `{ error: "Appointment not found" }` |
 | Malformed id | `400` | `{ error: "Invalid appointment id" }` |

@@ -8,7 +8,7 @@ parent: docs/SPEC.md
 related: [api/appointments.md, data-model/scheduling.md, data-model/moderation.md, features/F-12-flagging-and-suspension.md, features/F-05-checkin-and-late-handling.md]
 rules: [BR-02, BR-03]
 depends_on: [F-04, F-05, F-12]
-last_verified: 2026-11-22
+last_verified: 2026-12-21
 ---
 
 # F-06 — Reschedule & Cancellation
@@ -41,7 +41,7 @@ None. `OQ-03`, `OQ-09` and the `OQ-19` reference-data slice were decided on 2026
 | `FR-RESCH-03` | Breaching `BR-02` flags the account and enqueues it for compliance review | → `F-12` |
 | `FR-RESCH-04` | Cancellation requires a valid `cancellation_reason_id`; missing/invalid values are refused | `PATCH /appointments/:id/cancel` |
 | `FR-RESCH-05` | Cancellation records exactly one actor: `cancelled_by_patient_id` **or** `cancelled_by_staff_id` | `PATCH …/cancel` |
-| `FR-RESCH-07` | Cancelling an already-terminal appointment is refused | `PATCH …/cancel` |
+| `FR-RESCH-07` | Cancelling an already-terminal or `checked_in` appointment is refused, including one checked in while the cancel is being processed | `PATCH …/cancel` |
 | `FR-RESCH-08` | Patients may only act on their own appointments | both |
 | `FR-RESCH-09` | The patient's remaining `BR-02` allowance is readable so the UI can show policy limits | `GET /appointments/policy-limits` |
 
@@ -57,6 +57,8 @@ None. `OQ-03`, `OQ-09` and the `OQ-19` reference-data slice were decided on 2026
    and the appointment remains unchanged.
 5. **Given** a staff-initiated cancel, **when** it commits, **then** `cancelled_by_patient_id` is null
    and `cancelled_by_staff_id` is set (and vice versa).
+6. **Given** a `checked_in` appointment, **when** its patient or an admin cancels it, **then** it is
+   refused and the appointment and queue ticket are unchanged.
 
 ## Decisions
 
@@ -90,9 +92,10 @@ None. `OQ-03`, `OQ-09` and the `OQ-19` reference-data slice were decided on 2026
 
 ## Verification
 
-`apps/api/test/reschedule-cancel.integration.test.ts` — 16 tests covering the window boundary, the
+`apps/api/test/reschedule-cancel.integration.test.ts` — 19 tests covering the window boundary, the
 4/5/6 counts, the breach flag, taken/blocked/off-grid/out-of-PM slots, reason validation, actor
-exclusivity, double cancel, the `no_show` decline path, and the policy-limits read model.
+exclusivity, double cancel, checked-in refusal (including a check-in during the cancel), the
+`no_show` decline path, and the policy-limits read model.
 
 ## Open questions
 

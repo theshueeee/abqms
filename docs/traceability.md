@@ -204,7 +204,7 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-RESCH-04` | `PATCH …/cancel` | missing-reason negative | tested |
 | `FR-RESCH-05` | `cancelled_by_*` | actor-exclusivity unit | tested |
 | `FR-RESCH-06` | `PATCH …/reschedule` | new-slot validity | tested |
-| `FR-RESCH-07` | `PATCH …/cancel` | double-cancel negative | tested |
+| `FR-RESCH-07` | `PATCH …/cancel` | double-cancel and checked-in negatives | tested |
 | `FR-RESCH-08` | both | ownership negative | tested |
 | `FR-RESCH-09` | `GET /appointments/policy-limits` | allowance read-model integration | tested |
 

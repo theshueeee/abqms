@@ -92,6 +92,13 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
   return fetch(`${baseUrl}${path}`, init);
 }
 
+// The patient row is embedded in these responses; its password hash must not be.
+function assertNoPasswordHash(body: unknown): void {
+  const json = JSON.stringify(body);
+  assert.match(json, /"patient":\{/, "expected the response to embed a patient");
+  assert.doesNotMatch(json, /password_hash/);
+}
+
 before(async () => {
   process.env.CLINIC_MOCK_NOW = "2029-01-10T07:00:00.000Z";
   server = createServer(createApp());
@@ -447,6 +454,54 @@ test("staff can check in any patient's appointment", async () => {
   const appointment = result.body.appointment as { status: string; patient_id: string };
   assert.equal(appointment.status, "checked_in");
   assert.equal(appointment.patient_id, otherPatientId);
+});
+
+test("list and booking responses never include the patient's password hash", async () => {
+  const booking = await request("/api/appointments", {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie: patientCookie },
+    body: JSON.stringify({
+      appointment_type_id: appointmentTypeId,
+      doctor_id: doctorId,
+      scheduled_datetime: "2030-02-11T05:00:00.000Z",
+    }),
+  });
+  assert.equal(booking.status, 201);
+  assertNoPasswordHash(await booking.json());
+
+  for (const cookie of [patientCookie, staffCookie]) {
+    const list = await request("/api/appointments", { headers: { cookie } });
+    assert.equal(list.status, 200);
+    assertNoPasswordHash(await list.json());
+  }
+});
+
+test("check-in responses never include the patient's password hash", async () => {
+  const appointmentId = await createAppointment(CHECKIN_SLOT, patientId);
+  const attempt = (iso: string) => withClinicNow(iso, () => checkin(appointmentId, patientCookie));
+
+  const early = await attempt("2030-02-10T04:55:00.000Z");
+  assert.equal(early.status, 409);
+  assertNoPasswordHash(early.body);
+
+  const success = await attempt("2030-02-10T05:05:00.000Z");
+  assert.equal(success.status, 200);
+  assertNoPasswordHash(success.body);
+
+  const repeat = await attempt("2030-02-10T05:06:00.000Z");
+  assert.equal(repeat.status, 409);
+  assertNoPasswordHash(repeat.body);
+
+  const lateId = await createAppointment(CHECKIN_SLOT, patientId);
+  const late = await withClinicNow("2030-02-10T05:16:00.000Z", () => checkin(lateId, patientCookie));
+  assert.equal(late.status, 409);
+  assert.equal(late.body.reschedule_required, true);
+  assertNoPasswordHash(late.body);
+
+  // The late attempt left it no_show, which is refused as a terminal status.
+  const terminal = await withClinicNow("2030-02-10T05:17:00.000Z", () => checkin(lateId, staffCookie));
+  assert.equal(terminal.status, 409);
+  assertNoPasswordHash(terminal.body);
 });
 
 test("check-in on an unknown appointment is refused", async () => {

@@ -4,7 +4,7 @@ title: API — Appointments
 status: active
 parent: docs/SPEC.md
 related: [api/_conventions.md, index/business-rules.md, data-model/scheduling.md, features/F-04-appointment-types-and-booking.md]
-last_verified: 2026-11-21
+last_verified: 2026-12-20
 ---
 
 # API — Appointments
@@ -66,6 +66,11 @@ Owns PM booking, check-in, reschedule, cancel and follow-up creation.
 - The seeded defaults are the `General Checkup` appointment type
   (`10000000-0000-4000-8000-000000000001`) and the `General Clinic Doctor` staff-linked placeholder
   (`20000000-0000-4000-8000-000000000001`, `OQ-02`).
+
+## Patient data in responses
+
+Every `appointment` object with an embedded `patient` (list, booking, check-in and reschedule
+responses, including the `409` refusals that echo the appointment) omits `password_hash`.
 
 ## Status transitions
 

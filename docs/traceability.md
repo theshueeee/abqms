@@ -236,6 +236,7 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-WALKIN-17` | `POST /walkin/register` account linking | `walkin.integration.test.ts` | tested |
 | `FR-WALKIN-18` | admin-only walk-in routes | `walkin.integration.test.ts`, `f07-walkin-e2e.cy.ts` | tested |
 | `FR-WALKIN-19` | refused while the doctor is away (`F-11`) | `walkin.integration.test.ts`, `f11-time-off-ui.cy.ts`, `f11-time-off-e2e.cy.ts` | tested |
+| `FR-WALKIN-20` | refused for an admin's e-mail | `walkin.integration.test.ts` | tested |
 
 ### `F-08` Live Queue View — `features/F-08-queue-live-view.md`
 

@@ -30,6 +30,8 @@ function email(label: string): string {
 }
 
 // Runs a block against a fixed clinic clock and restores the previous value.
+const queueDoctorIds: string[] = [];
+
 async function withClinicNow<T>(iso: string, run: () => Promise<T>): Promise<T> {
   const previous = process.env.CLINIC_MOCK_NOW;
   process.env.CLINIC_MOCK_NOW = iso;
@@ -192,7 +194,7 @@ after(async () => {
   await prisma.patient.deleteMany({
     where: { patient_id: { in: [patientId, otherPatientId] } },
   });
-  await prisma.doctor.deleteMany({ where: { doctor_id: doctorId } });
+  await prisma.doctor.deleteMany({ where: { doctor_id: { in: [doctorId, ...queueDoctorIds] } } });
   await prisma.staff.deleteMany({ where: { staff_id: doctorId } });
   await prisma.$disconnect();
   await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
@@ -431,6 +433,58 @@ test("repeat check-in on a checked-in appointment is refused", async () => {
   );
   assert.equal(second.status, 409);
   assert.match(String(second.body.error), /already checked in/);
+});
+
+/** A doctor with an empty queue, holding today's appointments for the test patient. */
+async function createQueueDay(count: number): Promise<{ doctor: string; ids: string[] }> {
+  const { doctor_id } = await prisma.doctor.create({ data: { full_name: `${marker} queue ${queueDoctorIds.length}` } });
+  queueDoctorIds.push(doctor_id);
+  const ids: string[] = [];
+  for (let index = 0; index < count; index += 1) {
+    const appointment = await prisma.appointment.create({
+      data: {
+        patient_id: patientId,
+        appointment_type_id: appointmentTypeId,
+        doctor_id,
+        scheduled_datetime: new Date(CHECKIN_SLOT),
+        booking_channel: "online",
+      },
+    });
+    ids.push(appointment.appointment_id);
+  }
+  return { doctor: doctor_id, ids };
+}
+
+test("a failed queue ticket leaves the visit confirmed with no ticket", async () => {
+  const { doctor, ids: [first, second] } = await createQueueDay(2);
+  const attempt = (id: string) => withClinicNow(CHECKIN_SLOT, () => checkin(id, patientCookie));
+  assert.equal((await attempt(first)).status, 200);
+  // The first ticket takes B-002, so the next check-in fails on the unique queue number.
+  await prisma.queueTicket.update({ where: { appointment_id: first }, data: { queue_number: "B-002" } });
+
+  assert.equal((await attempt(second)).status, 500);
+  const appointment = await prisma.appointment.findUniqueOrThrow({ where: { appointment_id: second } });
+  assert.equal(appointment.status, "confirmed");
+  assert.equal(await prisma.queueTicket.count({ where: { doctor_id: doctor } }), 1);
+});
+
+test("parallel check-ins receive different queue numbers", async () => {
+  const { doctor, ids } = await createQueueDay(5);
+  const results = await withClinicNow(CHECKIN_SLOT, () => Promise.all(ids.map((id) => checkin(id, patientCookie))));
+  assert.deepEqual(results.map((result) => result.status), [200, 200, 200, 200, 200]);
+  const tickets = await prisma.queueTicket.findMany({ where: { doctor_id: doctor } });
+  assert.deepEqual(
+    tickets.map((ticket) => ticket.queue_number).sort(),
+    ["B-001", "B-002", "B-003", "B-004", "B-005"],
+  );
+});
+
+test("two check-ins of one visit at once create one ticket", async () => {
+  const { doctor, ids: [only] } = await createQueueDay(1);
+  const results = await withClinicNow(CHECKIN_SLOT, () =>
+    Promise.all([checkin(only, patientCookie), checkin(only, staffCookie)]));
+  assert.deepEqual(results.map((result) => result.status).sort(), [200, 409]);
+  assert.equal(await prisma.queueTicket.count({ where: { doctor_id: doctor } }), 1);
 });
 
 test("a patient cannot check in another patient's appointment", async () => {

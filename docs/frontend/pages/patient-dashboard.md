@@ -48,7 +48,16 @@ parent: docs/frontend/_overview.md
 - Error: preserve the shell and show a retryable queue-summary error.
 - Success: queue summary links to live queue details.
 - Upcoming appointments: future `pending`, `confirmed`, and `checked_in` bookings are listed in
-  ascending start order; `completed`, `cancelled`, `no_show`, and past bookings are excluded.
+  ascending start order; `completed`, `cancelled`, `no_show`, and past bookings are excluded, except
+  that today's `confirmed` visits stay listed after their start time.
+- Check-in (`F-05`), on today's `confirmed` visits only:
+  - Before the start time: `Check-in opens at <time>`.
+  - From the start time: a `Check in` button. It stays after the 15-minute window, because the server
+    decides the result, not the browser's clock.
+  - Checked in: a confirmation and `View live queue`.
+  - Window missed (`reschedule_required`): `Book a new time` (`/patient/book`) and `Cancel appointment`
+    (`/patient/cancel?appointment=<id>`). The visit is gone from the dashboard after a reload.
+  - Any other refusal: the server's message. Session ended (`401`): `/login`.
 - Upcoming loading: show a status message while the patient's appointments load.
 - Upcoming empty: show `No upcoming appointments.` with a booking action.
 - Upcoming error: keep the shell and offer a `Try again` retry that refetches the list.
@@ -69,7 +78,8 @@ parent: docs/frontend/_overview.md
   clinic name, upcoming appointment service/status/start/doctor, and the reschedule allowance
   (`limit`, `window_days`, `used`, `remaining`).
 - Upcoming filtering is client-side: the API returns the patient's own rows sorted ascending, and the
-  dashboard keeps future `pending`/`confirmed`/`checked_in` rows.
+  dashboard keeps future `pending`/`confirmed`/`checked_in` rows and today's `confirmed` rows.
+- Check-in: `POST /api/appointments/:id/checkin` (`api/appointments.md`).
 - Session requirements: authenticated HTTP-only session cookie.
 - Server-side authorization: patient ownership and queue visibility are enforced by the API, not only by route guards.
 
@@ -92,7 +102,8 @@ parent: docs/frontend/_overview.md
 4. Focused Cypress coverage verifies authenticated rendering and unauthenticated redirection.
 5. A patient with a future `confirmed`/`pending`/`checked_in` appointment sees it under
    `Upcoming Appointments` with service, status, date, start time, and doctor.
-6. Past, `completed`, `cancelled`, and `no_show` appointments are not listed as upcoming.
+6. Past, `completed`, `cancelled`, and `no_show` appointments are not listed as upcoming, apart from
+   today's `confirmed` visits awaiting check-in.
 7. An appointment created through `/patient/book` appears on the dashboard after returning there.
 8. The empty, loading, and retryable error states of the upcoming list are implemented.
 9. Quick actions render `Book Appt`, `Reschedule`, `Cancel Visit`, and `My Records`, and the reschedule

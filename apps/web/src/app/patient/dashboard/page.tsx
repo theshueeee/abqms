@@ -6,6 +6,7 @@ import { ApiError, apiRequest } from "@/lib/api";
 import { formatClinicTime } from "@/lib/datetime";
 import { patientsAhead, QUEUE_STATUS_LABELS, useLiveQueue } from "@/lib/use-live-queue";
 import { PatientShell } from "../../patient-shell";
+import { CheckInPanel, type CheckInResult } from "./check-in-panel";
 
 type AppointmentStatus = "pending" | "confirmed" | "checked_in" | "completed" | "cancelled" | "no_show";
 
@@ -30,6 +31,9 @@ const STATUS_LABELS: Record<string, string> = {
   pending: "Pending",
   confirmed: "Confirmed",
   checked_in: "Checked in",
+  no_show: "Missed",
+  cancelled: "Cancelled",
+  completed: "Completed",
 };
 
 const STATUS_STYLES: Record<string, string> = {
@@ -40,6 +44,21 @@ const STATUS_STYLES: Record<string, string> = {
 
 function formatClinicDate(value: string, options: Intl.DateTimeFormatOptions): string {
   return new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuala_Lumpur", ...options }).format(new Date(value));
+}
+
+function isToday(value: string, now: number): boolean {
+  const day: Intl.DateTimeFormatOptions = { year: "numeric", month: "numeric", day: "numeric" };
+  return formatClinicDate(value, day) === formatClinicDate(new Date(now).toISOString(), day);
+}
+
+/** The current time, refreshed so check-in opens without a reload. */
+function useNow(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 5000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return now;
 }
 
 function ClockIcon() {
@@ -69,7 +88,9 @@ function StatusChip({ status }: { status: AppointmentStatus }) {
   );
 }
 
-function AppointmentCard({ appointment }: { appointment: Appointment }) {
+function AppointmentCard({ appointment, now }: { appointment: Appointment; now: number }) {
+  const [checkIn, setCheckIn] = useState<CheckInResult | null>(null);
+  const status = (checkIn?.status as AppointmentStatus | undefined) ?? appointment.status;
   const scheduled = appointment.scheduled_datetime;
   const fullDate = formatClinicDate(scheduled, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
@@ -91,7 +112,7 @@ function AppointmentCard({ appointment }: { appointment: Appointment }) {
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <h3 className="text-base font-black text-slate-900">{appointment.appointment_type.appointment_type}</h3>
-            <StatusChip status={appointment.status} />
+            <StatusChip status={status} />
           </div>
           <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-slate-600">
             <ClockIcon />
@@ -105,6 +126,15 @@ function AppointmentCard({ appointment }: { appointment: Appointment }) {
           </p>
         </div>
       </div>
+      {appointment.status === "confirmed" && isToday(scheduled, now) && (
+        <CheckInPanel
+          appointmentId={appointment.appointment_id}
+          scheduled={scheduled}
+          now={now}
+          result={checkIn}
+          onResult={setCheckIn}
+        />
+      )}
     </li>
   );
 }
@@ -300,15 +330,17 @@ export default function PatientDashboardPage() {
     return () => { cancelled = true; };
   }, []);
 
+  const now = useNow();
   const upcoming = useMemo(() => {
-    const now = Date.now();
     return appointments
       .filter((appointment) =>
-        UPCOMING_STATUSES.includes(appointment.status) &&
-        new Date(appointment.scheduled_datetime).getTime() >= now)
+        // Today's confirmed visits stay after their start time, so the patient can check in (F-05).
+        (appointment.status === "confirmed" && isToday(appointment.scheduled_datetime, now)) ||
+        (UPCOMING_STATUSES.includes(appointment.status) &&
+          new Date(appointment.scheduled_datetime).getTime() >= now))
       .sort((left, right) =>
         new Date(left.scheduled_datetime).getTime() - new Date(right.scheduled_datetime).getTime());
-  }, [appointments]);
+  }, [appointments, now]);
 
   return (
     <PatientShell active="home">
@@ -408,7 +440,7 @@ export default function PatientDashboardPage() {
             ) : (
               <ul className="mt-4 grid gap-4">
                 {upcoming.map((appointment) => (
-                  <AppointmentCard key={appointment.appointment_id} appointment={appointment} />
+                  <AppointmentCard key={appointment.appointment_id} appointment={appointment} now={now} />
                 ))}
               </ul>
             )}

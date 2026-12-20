@@ -314,6 +314,41 @@ async function transitionCheckinStatus(
 }
 // Ends the check-in status transition helper.
 
+// The status and the queue ticket are saved together, so a failure leaves the visit confirmed.
+// Returns false, changing nothing, when another request moved the visit first.
+async function checkInAndQueue(appointment: AppointmentWithRelations, arrivedAt: Date): Promise<boolean> {
+  const { appointment_id, doctor_id, patient_id, scheduled_datetime } = appointment;
+  return prisma.$transaction(async (transaction) => {
+    // The same lock walk-in registration takes, so two arrivals cannot get one queue number.
+    await lockDoctorDay(transaction, doctor_id, scheduled_datetime);
+    const { count } = await transaction.appointment.updateMany({
+      where: { appointment_id, status: { in: CHECKIN_ELIGIBLE_STATUSES } },
+      data: { status: AppointmentStatus.checked_in },
+    });
+    if (count === 0) return false;
+    if (await transaction.queueTicket.findUnique({ where: { appointment_id } })) return true;
+
+    const queueDate = startOfLocalDay(scheduled_datetime);
+    const position = 1 + await transaction.queueTicket.count({ where: { doctor_id, queue_date: queueDate } });
+    await transaction.queueTicket.create({
+      data: {
+        appointment_id,
+        patient_id,
+        doctor_id,
+        queue_date: queueDate,
+        queue_number: `B-${String(position).padStart(3, "0")}`,
+        queue_status: "waiting",
+        original_position: position,
+        current_position: position,
+        checkin_method: "manual",
+        is_checkin_verified: false,
+        arrived_at: arrivedAt,
+      },
+    });
+    return true;
+  });
+}
+
 function actorId(request: AuthenticatedRequest): string {
   // Returns the ID of the authenticated staff or patient responsible for an action.
   return request.auth!.staffId ?? request.auth!.patientId!;
@@ -917,55 +952,22 @@ export function createAppointmentsRouter(): Router {
         return;
       }
 
-      const result = await transitionCheckinStatus(appointmentId, AppointmentStatus.checked_in);
-      if (!result.updated) {
+      const checkedIn = await checkInAndQueue(appointment, now);
+      const current = await loadAppointment(appointmentId);
+      if (!checkedIn) {
         response.status(409).json({
-          error: `Appointment cannot be checked in from status ${result.appointment?.status ?? "unknown"}`,
-          appointment: result.appointment,
+          error: `Appointment cannot be checked in from status ${current?.status ?? "unknown"}`,
+          appointment: current,
         });
         return;
       }
-      await prisma.$transaction(async (transaction) => {
-        const existing = await transaction.queueTicket.findUnique({
-          where: { appointment_id: appointmentId },
-        });
-        if (existing) return;
-
-        const arrivedAt = now;
-        const queueDate = startOfLocalDay(scheduled);
-        const local = localDateParts(scheduled);
-        const lockKey = `${appointment.doctor_id}:${local.year}-${String(local.month).padStart(2, "0")}-${String(local.day).padStart(2, "0")}`;
-        await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
-
-        const position = await transaction.queueTicket.count({
-          where: {
-            doctor_id: appointment.doctor_id,
-            queue_date: queueDate,
-          },
-        });
-        await transaction.queueTicket.create({
-          data: {
-            appointment_id: appointmentId,
-            patient_id: appointment.patient_id,
-            doctor_id: appointment.doctor_id,
-            queue_date: queueDate,
-            queue_number: `B-${String(position + 1).padStart(3, "0")}`,
-            queue_status: "waiting",
-            original_position: position + 1,
-            current_position: position + 1,
-            checkin_method: "manual",
-            is_checkin_verified: false,
-            arrived_at: arrivedAt,
-          },
-        });
-      });
       await recordAudit(
         actorId(request),
         "POST",
         `/appointments/${appointmentId}/checkin`,
         { appointment_id: appointmentId, outcome: "checked_in" },
       );
-      response.status(200).json({ appointment: result.appointment });
+      response.status(200).json({ appointment: current });
     } catch (error) {
       console.error("Appointment check-in failed", error);
       response.status(500).json({ error: "Unable to check in appointment" });

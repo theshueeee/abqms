@@ -115,6 +115,10 @@ early check-in is refused. The window semantics are fixed in
 | Unknown id | `404` | `{ error }` |
 | Malformed id | `400` | `{ error }` |
 
+The status change and the queue ticket are saved in one transaction, under the same doctor-and-day lock
+as walk-in registration. If the ticket cannot be created, the response is `500` and the visit keeps its
+previous status.
+
 `no_show` is set lazily — only when a check-in is attempted after the window. An appointment nobody
 attempts stays `confirmed`; the missing sweep is tracked as `OQ-24`. Every committed transition
 writes an audit row on `/appointments/:id/checkin` with `details.outcome` of `checked_in` or

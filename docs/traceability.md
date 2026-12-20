@@ -193,9 +193,9 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 
 | ID | API / artifact | Test | Status |
 |---|---|---|---|
-| `FR-CHKIN-01` | `POST /appointments/:id/checkin` | window boundary unit | tested |
-| `FR-CHKIN-02` | same | late → `no_show` integration | tested |
-| `FR-CHKIN-03` | `PATCH …/cancel` | decline → cancelled | tested |
+| `FR-CHKIN-01` | `POST /appointments/:id/checkin`, dashboard `Check in` | window boundary unit, `f05-checkin-ui.cy.ts`, `f05-checkin-e2e.cy.ts` | tested |
+| `FR-CHKIN-02` | same | late → `no_show` integration, `f05-checkin-ui.cy.ts` | tested |
+| `FR-CHKIN-03` | `PATCH …/cancel`, `/patient/cancel?appointment=` | decline → cancelled, `f05-checkin-ui.cy.ts` | tested |
 | `FR-CHKIN-04` | same | terminal-state negative | tested |
 | `FR-CHKIN-05` | → `F-09` | Master View reflects check-in | built |
 | `FR-CHKIN-06` | same | non-owner negative | tested |

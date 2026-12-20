@@ -42,9 +42,14 @@ export default function PatientCancelPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
+  // Set when a missed check-in sends the patient here to decline that visit (FR-CHKIN-03).
+  const [missedId, setMissedId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    const requested = new URLSearchParams(window.location.search).get("appointment");
+    setMissedId(requested);
+    setSelectedId(requested);
     Promise.all([
       apiRequest<{ appointments: Appointment[] }>("/appointments", { method: "GET" }),
       apiRequest<{ cancellation_reasons: CancellationReason[] }>("/cancellation-reasons", {
@@ -75,10 +80,11 @@ export default function PatientCancelPage() {
     () =>
       appointments.filter(
         (appointment) =>
-          CANCELLABLE_STATUSES.includes(appointment.status) &&
-          new Date(appointment.scheduled_datetime).getTime() > Date.now(),
+          (appointment.appointment_id === missedId && appointment.status === "no_show") ||
+          (CANCELLABLE_STATUSES.includes(appointment.status) &&
+            new Date(appointment.scheduled_datetime).getTime() > Date.now()),
       ),
-    [appointments],
+    [appointments, missedId],
   );
 
   const selected = cancellable.find((appointment) => appointment.appointment_id === selectedId) ?? null;

@@ -8,7 +8,7 @@ parent: docs/SPEC.md
 related: [api/appointments.md, index/business-rules.md, features/F-06-reschedule-and-cancel.md]
 rules: [BR-03]
 depends_on: [F-04]
-last_verified: 2026-11-22
+last_verified: 2026-12-21
 ---
 
 # F-05 — Check-in & Late Handling
@@ -87,6 +87,9 @@ Resolved on 2026-11-21, alongside `OQ-14` and `OQ-21`:
 | Negative | non-owner check-in; already-completed check-in | `patient-other` |
 | Negative | early check-in before the scheduled time | `patient-booker` |
 | Negative | repeat check-in on a `checked_in` appointment | `patient-booker` |
+| Integration | a failed ticket leaves the visit `confirmed` with no ticket; parallel check-ins get different numbers | `appointments.integration.test.ts` |
+| UI | every dashboard check-in state and declining a missed visit | `cypress/e2e/f05-checkin-ui.cy.ts` |
+| E2E | booked visit checked in at its start time, ticket shown | `cypress/e2e/f05-checkin-e2e.cy.ts` |
 | Integration | audit row written for a `checked_in` and a `no_show` transition | `patient-booker` |
 
 ## Open questions
@@ -100,6 +103,10 @@ The check-in endpoint `POST /appointments/:id/checkin` is implemented with the w
 terminal-state and repeat-check-in rules above, and successful check-in creates or reuses the queue
 ticket projection. The decline path (`FR-CHKIN-03`) is implemented by `F-06` — cancelling a `no_show`
 appointment is the one permitted terminal transition (`OQ-25`). Master View delivery remains with F-09.
+
+Since 2026-12-21 the status change and the queue ticket are saved in one transaction, and patients check
+in from the dashboard (`frontend/pages/patient-dashboard.md`). A missed visit offers a new booking or
+cancelling it.
 
 ## Commit scope
 

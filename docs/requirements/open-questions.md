@@ -438,9 +438,9 @@ These block `F-01` (scaffold). Everything else can proceed once these are answer
 route refuses them with `403`, and `queue-live.integration.test.ts` expects that. The route only returns
 the signed-in patient's own ticket.
 **Affects:** `F-08` · `F-03` (route access tests) · `F-09`
-**Decision needed:** correct the matrix to patient only, or define what an admin gets from this route.
 
-**Status: open.** Noted 2026-12-20.
+**Status: decided 2026-12-21.** Patient only. The matrix is corrected; admins get their queue view in
+`F-09` (Master View).
 
 ---
 

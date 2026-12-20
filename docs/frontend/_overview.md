@@ -44,6 +44,7 @@ Figma. The individual page files preserve the visual observations and the implem
 | Admin Settings — Doctors & Rooms | — | `/staff/settings` | Admin | F-17 | implemented; add/rename/delete, blocked-delete and error states, mobile and unmocked flow covered by Cypress (`pages/admin-settings.md`); no Figma frame |
 | Admin Settings — Doctor Time Off | — | `/staff/settings/time-off` | Admin | F-11 | implemented; list/filter, add, remove, conflict, mobile and unmocked flow covered by Cypress (`pages/admin-time-off.md`); no Figma frame |
 | Admin Settings — Services | — | `/staff/settings/services` | Admin | F-04 | implemented; add/edit/activate/deactivate, refusals, mobile and unmocked flow covered by Cypress (`pages/admin-services.md`); no Figma frame |
+| Admin Settings — Admin Accounts | — | `/staff/settings/admins` | Admin | F-03 | implemented; list, add, deactivate, reactivate, refusals and unmocked flow covered by Cypress (`pages/admin-accounts.md`); no Figma frame |
 | Remaining prototype frames | — | — | — | — | pending inspection |
 
 ## Delivery rule

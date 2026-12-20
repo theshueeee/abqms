@@ -47,7 +47,7 @@ managed by admins (`F-17`).
 | Master View | ❌ | ✅ | `GET /queue/master-view` |
 | Call next | ❌ | ✅ | `POST /queue/call-next` |
 | Emergency override | ❌ | ✅ | `POST /queue/emergency-override` |
-| Time-block management | read-only | ✅ | `api/timeblocks.md` |
+| Time-block management | read-only: times only, no reason or notes | ✅ | `api/timeblocks.md` |
 | Suspension review lists (flagged / suspended) | ❌ | ✅ | `api/accounts.md` |
 | Suspend / reinstate an account | ❌ | ✅ | `PATCH /accounts/:id/suspend`, `PATCH /accounts/:id/reinstate` |
 | Analytics dashboard | ❌ | ✅ | `GET /analytics/dashboard` |

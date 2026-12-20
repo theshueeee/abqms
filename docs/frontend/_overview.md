@@ -41,6 +41,7 @@ Figma. The individual page files preserve the visual observations and the implem
 | Staff Compliance Review | — | `/staff/compliance` | Staff | F-12 | implemented; suspend/reinstate queue, admin-only actions, empty/error/loading states and Cypress pass (F-12) |
 | Walk-In Registration | screenshot reference | `/staff/walk-ins` | Admin | F-07 | implemented; OCR/manual, upload validation, AM-mode error, mobile, and queue confirmation covered by Cypress; web typecheck/build pass |
 | Admin Settings — Doctors & Rooms | — | `/staff/settings` | Admin | F-17 | implemented; add/rename/delete, blocked-delete and error states, mobile and unmocked flow covered by Cypress (`pages/admin-settings.md`); no Figma frame |
+| Admin Settings — Doctor Time Off | — | `/staff/settings/time-off` | Admin | F-11 | implemented; list/filter, add, remove, conflict, mobile and unmocked flow covered by Cypress (`pages/admin-time-off.md`); no Figma frame |
 | Remaining prototype frames | — | — | — | — | pending inspection |
 
 ## Delivery rule

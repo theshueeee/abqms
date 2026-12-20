@@ -8,7 +8,10 @@ import { ApiError, apiRequest } from "@/lib/api";
 import { StaffNavigation } from "../staff-navigation";
 
 /** One entry per Settings page. Add an entry only together with its page. */
-const settingsSections = [{ label: "Doctors & rooms", href: "/staff/settings" }];
+const settingsSections = [
+  { label: "Doctors & rooms", href: "/staff/settings" },
+  { label: "Doctor time off", href: "/staff/settings/time-off" },
+];
 
 export default function SettingsLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();

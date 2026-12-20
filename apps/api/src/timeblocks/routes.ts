@@ -14,6 +14,11 @@ const blockSchema = z.object({
   notes: z.string().trim().optional(),
 });
 
+// The clinic (Asia/Kuala_Lumpur) is UTC+8 all year.
+const CLINIC_OFFSET_MS = 8 * 60 * 60_000;
+// Longer than any appointment, so nothing that started earlier can still be running.
+const LONGEST_APPOINTMENT_MS = 24 * 60 * 60_000;
+
 const releaseSchema = z.object({ confirm: z.literal(true) });
 
 function parse<T>(schema: z.ZodType<T>, value: unknown, response: Response): T | undefined {
@@ -25,10 +30,12 @@ function parse<T>(schema: z.ZodType<T>, value: unknown, response: Response): T |
   return result.data;
 }
 
+/** The clinic-local days a range touches: booking and walk-in registration lock the same keys. */
 function dayKeys(start: Date, end: Date): string[] {
   const keys: string[] = [];
-  const cursor = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate()));
-  const last = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate()));
+  const localDay = (date: Date) => new Date(date.getTime() + CLINIC_OFFSET_MS).toISOString().slice(0, 10);
+  const cursor = new Date(localDay(start));
+  const last = new Date(localDay(end));
   while (cursor <= last) {
     keys.push(cursor.toISOString().slice(0, 10));
     cursor.setUTCDate(cursor.getUTCDate() + 1);
@@ -73,7 +80,14 @@ export function createTimeblocksRouter(): Router {
         // Sorts blocks chronologically from earliest to latest.
       });
       // Finishes the time-block database query.
-      response.json({ timeblocks: blocks });
+      response.json({
+        timeblocks: request.auth!.actorType === "patient"
+          // Patients only need to know when; the reason and notes can be private, such as medical leave.
+          ? blocks.map(({ block_id, doctor_id, start_datetime, end_datetime }) => (
+            { block_id, doctor_id, start_datetime, end_datetime }
+          ))
+          : blocks,
+      });
       // Returns the matching blocks in a JSON collection.
     } catch (error) {
       // Handles unexpected database failures.
@@ -110,7 +124,7 @@ export function createTimeblocksRouter(): Router {
       const block = await prisma.$transaction(async (transaction) => {
         // Runs doctor-day locking and database checks in one serializable database transaction.
         await lockDoctorDays(transaction, input.doctor_id, input.start_datetime, input.end_datetime);
-        // Locks every local/UTC day touched by the block to prevent competing writes.
+        // Locks every clinic-local day touched by the block to prevent competing writes.
         if (!(await lockActiveDoctor(transaction, input.doctor_id))) return null;
         // Uses null to represent a missing doctor to the outer handler.
         const overlap = await transaction.timeBlock.findFirst({
@@ -122,7 +136,7 @@ export function createTimeblocksRouter(): Router {
           },
         });
         if (overlap) return undefined;
-        const appointmentOverlap = await transaction.appointment.findFirst({
+        const candidates = await transaction.appointment.findMany({
           where: {
             doctor_id: input.doctor_id,
             status: {
@@ -131,20 +145,21 @@ export function createTimeblocksRouter(): Router {
                 AppointmentStatus.checked_in,
               ],
             },
-            scheduled_datetime: { lt: input.end_datetime },
+            scheduled_datetime: {
+              gt: new Date(input.start_datetime.getTime() - LONGEST_APPOINTMENT_MS),
+              lt: input.end_datetime,
+            },
           },
           include: { appointment_type: true },
         });
-        if (appointmentOverlap) {
+        const booked = candidates.some((appointment) => {
           const appointmentEnd = new Date(
-            appointmentOverlap.scheduled_datetime.getTime() +
-              appointmentOverlap.appointment_type.default_duration_minutes * 60_000,
+            appointment.scheduled_datetime.getTime() +
+              appointment.appointment_type.default_duration_minutes * 60_000,
           );
-          if (appointmentOverlap.scheduled_datetime < input.end_datetime &&
-              appointmentEnd > input.start_datetime) {
-            return "appointment";
-          }
-        }
+          return appointmentEnd > input.start_datetime;
+        });
+        if (booked) return "appointment";
         return transaction.timeBlock.create({
           data: { ...input, blocked_by_staff_id: request.auth!.staffId! },
         });

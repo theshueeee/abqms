@@ -82,6 +82,11 @@ and `room_id` (`FR-WALKIN-15`). On success, the response
 includes the existing `appointment` and `queue_ticket` plus a `patient` object with
 `patient_id`, `registration_no`, and derived `age`.
 
+## Doctor time off (`F-11`)
+
+- `FR-WALKIN-19` `POST /walkin/register` returns `409` `"<doctor name> is away at this time"` when the
+  doctor has active time off with `start <= now < end`. Nothing is created.
+
 ## Doctor and room selection (`F-17`)
 
 - `FR-WALKIN-15` `POST /walkin/register` requires `doctor_id` and `room_id`. Both must belong to a

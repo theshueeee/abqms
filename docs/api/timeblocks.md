@@ -4,7 +4,7 @@ title: API — Calendar / Time-Blocks
 status: active
 parent: docs/SPEC.md
 related: [api/_conventions.md, data-model/scheduling.md, features/F-11-timeblock-management.md]
-last_verified: 2026-11-20
+last_verified: 2026-12-20
 ---
 
 # API — Calendar / Time-Blocks
@@ -30,7 +30,12 @@ last_verified: 2026-11-20
   `block_reason`, and optional `notes`; `DELETE /timeblocks/:id` requires `{ "confirm": true }`.
 - Block creation and appointment confirmation use the same doctor-day transaction lock. A block
   cannot overlap a `confirmed` appointment, and an appointment cannot be confirmed inside an active
-  block.
+  block. Both lock the doctor's `Asia/Kuala_Lumpur` day.
+- `FR-TB-08` `POST /walkin/register` returns `409` while the doctor is away (`api/walkin-queue.md`).
+- `FR-TB-09` For a patient session, `GET /timeblocks` returns only `block_id`, `doctor_id`,
+  `start_datetime` and `end_datetime`. Admins receive every field.
+- `POST /timeblocks` returns `409` when the range overlaps other time off or a `confirmed` or
+  `checked_in` appointment, `404` for a deleted doctor and `400` when the end is not after the start.
 
 ## Notes
 

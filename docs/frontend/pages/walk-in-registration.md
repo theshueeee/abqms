@@ -47,6 +47,7 @@
 
 - `GET /api/auth/me`
 - `GET /api/doctors`
+- `GET /api/timeblocks` (marks doctors who are away)
 - `GET /api/appointment-types`
 - `POST /api/walkin/ocr` (multipart field `image`)
 - `POST /api/walkin/register`
@@ -75,3 +76,10 @@ Walk-in registration has a required visiting-room selector next to the doctor se
 - A doctor or room refused by the API (for example deleted since the page loaded) shows the API error
   and reloads the lists without clearing the rest of the form.
 - Staff keep the same layout: one extra select, stacked on mobile.
+
+## Doctor time off (`F-11`)
+
+- A doctor with time off covering the current time is listed as "<name> (away)" and cannot be selected
+  (`FR-WALKIN-19`).
+- If time off cannot be loaded, the form works without the marker and the API still refuses.
+- After a `409` the form reloads time off and clears the doctor if they are now away.

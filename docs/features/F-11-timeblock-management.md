@@ -6,7 +6,7 @@ delivery_status: tested
 parent: docs/SPEC.md
 related: [api/timeblocks.md, data-model/scheduling.md, features/F-04-appointment-types-and-booking.md]
 depends_on: [F-03]
-last_verified: 2026-11-22
+last_verified: 2026-12-20
 ---
 
 # F-11 — Time-Block Management
@@ -39,6 +39,9 @@ Slot generation itself (`F-04`), staff provisioning (`F-03`).
 | `FR-TB-05` | Blocks can be listed, filtered by `doctor_id` | `GET /timeblocks` |
 | `FR-TB-06` | Releasing a block requires staff confirmation, sets `deleted_at`, excludes it from normal results, and is recorded in the audit trail; unknown or already released ids return `404` | `DELETE /timeblocks/:id` |
 | `FR-TB-07` | Only staff may create or delete blocks; patients may read availability generally | `POST`/`DELETE` |
+| `FR-TB-08` | A walk-in is refused with `409`, creating nothing, while the doctor has active time off covering the current clinic time (`start <= now < end`) | `POST /walkin/register` |
+| `FR-TB-09` | Patients receive only `block_id`, `doctor_id`, `start_datetime` and `end_datetime`; the reason and notes are for admins | `GET /timeblocks` |
+| `FR-TB-10` | Admins list current and upcoming time off, add it and remove it after confirmation; all times are clinic time | `/staff/settings/time-off` |
 
 ## Acceptance criteria
 
@@ -62,6 +65,9 @@ Slot generation itself (`F-04`), staff provisioning (`F-03`).
 | Integration | confirmed appointment conflicts with block creation and confirmation | `doctor-slots` |
 | Concurrency | block creation and appointment confirmation use the doctor-day lock | `doctor-slots` |
 | Negative | patient actor; inverted date range; unknown or already released id | `patient-booker` |
+| Integration | a conflict is found behind an older appointment; clinic-local day lock; patient field scoping; walk-in refusal at both boundaries | `timeblocks.integration.test.ts`, `walkin.integration.test.ts` |
+| Cypress | admin page states, clinic-time payloads, conflict, removal, mobile, "(away)" marker | `f11-time-off-ui.cy.ts` |
+| End to end | add, refuse a walk-in, remove, register | `f11-time-off-e2e.cy.ts` |
 
 ## Open questions
 
@@ -75,6 +81,13 @@ since landed with `F-04`: active blocks are excluded from generated PM availabil
 (`FR-BOOK-05`, `FR-TB-03`), and both directions of the appointment/block conflict rule are enforced —
 creating a block that overlaps a `confirmed` appointment is refused, and confirming an appointment
 inside an active block is refused (`FR-TB-02`).
+
+The admin page, walk-in refusal and patient field scoping (`FR-TB-08` to `FR-TB-10`) were built on
+2026-12-20. Two defects were fixed with them: the appointment check looked at only one earlier
+appointment, so time off could be saved over a booking, and time-off creation locked UTC days instead of
+the clinic-local days that booking and walk-in registration lock.
+
+Patients already waiting when time off starts stay in the queue. Moving them belongs to `F-09`.
 
 ## Commit scope
 

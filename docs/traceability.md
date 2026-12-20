@@ -4,7 +4,7 @@ title: Traceability Matrix
 status: active
 parent: docs/SPEC.md
 related: [requirements/open-questions.md, requirements/non-functional.md]
-last_verified: 2026-12-20
+last_verified: 2026-12-21
 ---
 
 # Traceability Matrix
@@ -23,7 +23,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-01` | Scaffold & Tooling | complete | tested | — | 6 | `chore(F-01)` |
 | `F-02` | Patient Auth & Account Recovery | complete | tested | OQ-19 (records route) | 9 | `feat(F-02)` |
 | `F-03` | Staff Provisioning & RBAC | complete | tested | — | 8 | `feat(F-03)` |
-| `F-04` | Appointment Types & PM Booking | complete | tested | — | 11 | `feat(F-04)` |
+| `F-04` | Appointment Types & PM Booking | complete | tested | — | 21 | `feat(F-04)` |
 | `F-05` | Check-in & Late Handling | complete | built | FR-CHKIN-05 (queue model) | 6 | `feat(F-05)` |
 | `F-06` | Reschedule & Cancellation | complete | tested | — | 9 | `feat(F-06)` |
 | `F-07` | Walk-in Registration (OCR + Manual) | complete | built | FR-WALKIN-10 (`F-09`) | 19 | `feat(F-07)` |
@@ -169,6 +169,16 @@ whether it is done. `Status` follows the same vocabulary.
 | `FR-BOOK-09` | `GET /appointments/availability` | slot generation + defaults integration + F-04 Cypress | tested |
 | `FR-BOOK-10` | `GET /appointments/availability`, `POST /appointments` | `scheduled_datetime`-only integration + defaults Cypress | tested |
 | `FR-BOOK-11` | `GET /appointments/availability` | elapsed-slot mock-clock integration | tested |
+| `FR-SVC-01` | `GET /appointment-types/all` | integration + Cypress | tested |
+| `FR-SVC-02` | `POST /appointment-types` | integration + Cypress (mocked and unmocked) | tested |
+| `FR-SVC-03` | `PATCH /appointment-types/:id` | integration + Cypress | tested |
+| `FR-SVC-04` | `PATCH /appointment-types/:id` | integration + unmocked Cypress walk-in form | tested |
+| `FR-SVC-05` | `POST`, `PATCH` | validation, case and parallel-create integration | tested |
+| `FR-SVC-06` | `POST`, `PATCH` | validation integration | tested |
+| `FR-SVC-07` | `PATCH` | appointment and ticket integration | tested |
+| `FR-SVC-08` | `PATCH` | parallel deactivation integration | tested |
+| `FR-SVC-09` | service routes | 401/403 integration | tested |
+| `FR-SVC-10` | audit hook | audit-failure resilience | tested |
 
 Appointment responses never contain the patient's `password_hash` (list, book, check-in, reschedule
 and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.integration.test.ts`.

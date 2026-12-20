@@ -20,6 +20,8 @@ import { IdTextRecognizer } from "./walkin/ocr";
 // Loads the OCR function type so tests can supply a stub.
 import { createClinicResourcesRouter } from "./clinic-resources/routes";
 // Loads the route factory for admin-managed doctors and rooms.
+import { createServicesRouter } from "./services/routes";
+// Loads the route factory for admin-managed services.
 
 export function createApp(options: { recognizeIdText?: IdTextRecognizer } = {}) {
   // Creates and configures one Express application instance for use by the server.
@@ -42,6 +44,8 @@ export function createApp(options: { recognizeIdText?: IdTextRecognizer } = {}) 
   // Mounts patient-facing live queue endpoints beneath the /api/queue URL prefix.
   app.use("/api", createClinicResourcesRouter());
   // Mounts the doctor and room endpoints beneath the /api URL prefix.
+  app.use("/api", createServicesRouter());
+  // Mounts the admin service-management endpoints beneath the /api URL prefix.
   app.use("/api", createReferenceRouter());
   // Mounts shared reference-data endpoints beneath the /api URL prefix.
 

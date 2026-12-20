@@ -1,8 +1,14 @@
+import {
+  adminEmail,
+  adminPassword,
+  fillRequiredFields,
+  openFormAsAdmin,
+  uniqueIc,
+  web,
+} from "../support/staff";
+
 // Runs against the real web app, API and database: nothing here is mocked.
 // Needs a disposable database; see "Walk-in end-to-end tests" in readme.md.
-const web = "http://localhost:3000";
-const adminEmail = Cypress.env("ADMIN_EMAIL") as string | undefined;
-const adminPassword = Cypress.env("ADMIN_PASSWORD") as string | undefined;
 const pmApiUrl = Cypress.env("PM_API_URL") as string | undefined;
 
 type Ticket = {
@@ -16,32 +22,6 @@ type Ticket = {
   booking_channel: string;
   appointment_status: string;
 };
-
-function openFormAsAdmin() {
-  cy.visit(`${web}/login`);
-  cy.get("#email").type(adminEmail!);
-  cy.get("#password").type(adminPassword!, { log: false });
-  cy.get("form").submit();
-  cy.location("pathname").should("eq", "/staff/compliance");
-  cy.visit(`${web}/staff/walk-ins`);
-  cy.get("#doctor option").should("have.length.greaterThan", 1);
-}
-
-function fillRequiredFields(fullName: string) {
-  cy.get("#full-name").type(fullName);
-  cy.get("#auto-rn").check();
-  cy.get("#gender").type("Female");
-  cy.get("#date-of-birth").type("1995-04-10");
-  cy.get("#home-address").type("10 Jalan Mawar");
-  cy.get("#home-state").type("Selangor");
-  cy.get("#home-office-phone").type("0387654321");
-  cy.get("#mobile-phone").type("0112345678");
-  cy.get("#next-of-kin-name").type("Siti Abdullah");
-  cy.get("#next-of-kin-contact").type("0198765432");
-  for (const field of ["#doctor", "#room", "#appointment-type"]) {
-    cy.get(`${field} option`).eq(1).then((option) => cy.get(field).select(String(option.val())));
-  }
-}
 
 function submit() {
   cy.intercept("POST", "/api/walkin/register").as("register");
@@ -63,10 +43,6 @@ function expectTicketShownAndStored(expected: Partial<Ticket>) {
       ...expected,
     });
   });
-}
-
-function uniqueIc(): string {
-  return String(Date.now()).slice(-12);
 }
 
 (adminEmail && adminPassword ? describe : describe.skip)("F-07 walk-in registration, end to end", () => {

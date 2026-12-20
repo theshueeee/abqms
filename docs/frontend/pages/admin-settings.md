@@ -1,8 +1,7 @@
 # Admin Settings — Doctors & Rooms
 
-**Deferred.** Built last, after every other feature (`F-17` stage B). No Figma frame has been
-inspected; this page records requirements only, and the layout is to be confirmed against Figma
-before implementation.
+Built 2026-12-20 (`F-17` stage B). There is no Figma frame; the layout below was agreed for the build
+and follows the walk-in page's colours and card style.
 
 ## Application mapping
 
@@ -10,26 +9,47 @@ before implementation.
 - Role: Admin only. Unauthenticated users go to
   `/login`; patients go to the patient portal. The API stays authoritative (`BR-07`).
 - Owning feature: `F-17`
-- Entry: admin navigation item "Settings"
+- Entry: staff navigation item "Settings"
 
 ## Layout and components
 
-- Desktop: staff navigation rail, page title, then two cards: **Doctors** and **Visiting rooms**.
-- Mobile: cards stacked in one column with full-width actions.
-- Each card: a list (name, edit, delete), an "Add" action opening a dialog with one name field, and an
-  edit dialog with the same field.
-- Delete always opens a confirmation dialog naming the item.
-- Reuse the existing teal/green palette and shared card, dialog, alert and form primitives.
+```
++----------+------------------+--------------------------------+
+| Walk-ins | Settings         | Doctors & rooms                |
+| Account  |                  |                                |
+| review   | > Doctors & rooms| +- Doctors --+ +- Rooms -----+ |
+| Settings |                  | | [+ Add]    | | [+ Add]     | |
+|          |                  | | Dr Aminah  | | Room 1      | |
+| Sign out |                  | | Dr Lim     | | Room 2      | |
++----------+------------------+-+------------+-+-------------+-+
+```
+
+- Desktop: staff navigation rail, a Settings menu column, then the section. The two cards sit side by side
+  from the `lg` breakpoint and stack below it.
+- Mobile: the Settings menu is a wrapping row above the content.
+- Settings menu: built from one list in `staff/settings/layout.tsx`, which also checks the session.
+  Later sections add their entry there together with their page.
+- Each card: a list (name, Rename, Delete), an "Add" button opening a dialog with one name field, and a
+  rename dialog with the same field.
+- Delete always opens a confirmation dialog naming the item. For the last doctor or room it warns that
+  walk-in registration stops (for a doctor, online booking too).
+- Shared components: `staff/staff-navigation.tsx` (all staff pages) and `staff/settings/settings-dialog.tsx`
+  (native `<dialog>`, reused by later sections).
 
 ## States and behavior
 
-- Loading: load `GET /api/auth/me`, `GET /api/doctors`, `GET /api/rooms`.
+- Session: checked once for all Settings pages; if it cannot be verified, `Try again` re-checks it.
+- Loading: each list shows its own status message.
+- List failure: an error with `Try again`; the other card keeps working.
 - Empty: explain that walk-in registration needs at least one doctor and one room, with the Add action.
-- Validation: required name, 100-character limit; show a duplicate-name error (`409`) without closing the dialog.
-- Blocked delete: show the `409` counts, for example "Dr Lim has 2 patients waiting today. Clear them
-  first." The item stays in the list.
-- Success: the list refreshes and a status message confirms the change.
-- Error: show the API error without clearing the dialog input.
+- Validation: the name is trimmed and must be 1–100 characters; a duplicate (`409`) shows the API message.
+  The dialog stays open with what was typed.
+- Saving: dialog buttons are disabled, so a second click cannot submit twice.
+- Success: the list reloads and a status message confirms the change.
+- Blocked delete: the item stays and the dialog shows the counts, for example "Dr Lim has 2 patients in
+  today's queue and 1 upcoming appointment."
+- Already deleted elsewhere (`404`): the dialog closes, the list reloads and says it no longer exists.
+- Session expired (`401`): go to `/login`.
 
 ## Integration
 
@@ -40,5 +60,6 @@ before implementation.
 
 ## Accessibility
 
-- Dialogs trap focus and return it to the triggering control; labels on every input; feedback exposed
-  with status/alert roles; visible keyboard focus; usable at narrow viewports.
+- Dialogs trap focus, close on Escape and return focus to the triggering control, or to the card heading
+  after a delete; labels on every input; feedback exposed with status/alert roles; visible keyboard focus;
+  no horizontal scrolling at 390px.

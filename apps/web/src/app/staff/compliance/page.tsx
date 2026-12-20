@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, apiRequest } from "@/lib/api";
+import { StaffNavigation } from "../staff-navigation";
 
 type Flag = {
   suspension_id: string;
@@ -225,21 +225,6 @@ function SuspendedCard({
   );
 }
 
-function StaffHeader() {
-  return (
-    <header className="border-b border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
-        <Link href="/staff/compliance" className="text-xl font-black tracking-tight text-[#087b78]">
-          UM Dentistry
-        </Link>
-        <Link href="/login" className="text-sm font-semibold text-slate-600 hover:text-[#087b78]">
-          Sign out
-        </Link>
-      </div>
-    </header>
-  );
-}
-
 export default function CompliancePage() {
   const [role, setRole] = useState<"admin" | "guest" | "pending">("pending");
   const [flagged, setFlagged] = useState<FlaggedRow[]>([]);
@@ -301,8 +286,8 @@ export default function CompliancePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f7f8f6]">
-      <StaffHeader />
+    <div className="min-h-screen bg-[#f7f8f6] lg:pl-60">
+      <StaffNavigation active="compliance" />
       <main className="mx-auto max-w-5xl px-5 py-8">
         <h1 className="text-2xl font-black tracking-tight text-slate-900">Compliance Review</h1>
         <p className="mt-1 text-sm text-slate-600">Review flagged accounts and manage suspensions.</p>

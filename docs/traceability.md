@@ -35,15 +35,17 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-13` | Analytics Dashboard | blocked | specified | OQ-17, OQ-22 | 8 | `feat(F-13)` |
 | `F-14` | Notifications | blocked | specified | OQ-12, OQ-14, D-06 | 8 | `feat(F-14)` |
 | `F-15` | Audit Logging | blocked | specified | OQ-08, OQ-22 | 8 | `feat(F-15)` |
-| `F-16` | Follow-up Booking | complete | tested | — | 8 | `feat(F-16)` |
+| `F-16` | Follow-up Booking | complete | shipped | FR-FUP-06 email waits on `F-14` | 8 | `feat(F-16)` |
 | `F-17` | Doctor & Room Management (Admin Settings) | complete | tested | — | 12 | `feat(F-17)` |
-| `F-18` | Staff Schedule Calendar | complete | tested | — | 22 | `feat(F-18)` |
+| `F-18` | Staff Schedule Calendar | complete | shipped | FR-SBOOK-07 email waits on `F-14` | 22 | `feat(F-18)` |
 | `F-19` | Suspension Mediation Portal | complete | specified | FR-MED-12 waits on `F-14` | 18 | `feat(F-19)` |
 
 **Suggested build order** (respecting dependencies):
 `F-01` → `F-02`, `F-03` → `F-11` → `F-04` → `F-05`, `F-06` → `F-12` → `F-07` → `F-08`, `F-09` →
 `F-10` → `F-16` → `F-14`, `F-15` → `F-13`.
 `F-17` is complete: the admin Settings page (stage B) was brought forward and built before `F-09`.
+`F-18` and `F-16` shipped 2026-12-21, ahead of `F-10`: `F-16` was built on top of `F-18` and reuses its
+booking panel. Their confirmation emails (`FR-SBOOK-07`, `FR-FUP-06`) arrive with `F-14`.
 
 ## 2. Business-rule coverage
 

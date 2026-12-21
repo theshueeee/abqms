@@ -2,7 +2,7 @@
 id: F-16
 title: Follow-up Booking
 spec_status: complete
-delivery_status: tested
+delivery_status: shipped
 blocked_by: []
 parent: docs/SPEC.md
 related: [api/appointments.md, api/walkin-queue.md, api/auth.md, data-model/scheduling.md, features/F-04-appointment-types-and-booking.md, features/F-09-master-view-call-next.md, features/F-18-staff-schedule-calendar.md, frontend/pages/staff-schedule.md, frontend/pages/staff-queue.md, frontend/pages/patient-records.md]

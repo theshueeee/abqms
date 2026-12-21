@@ -29,8 +29,8 @@ The 15-patient-per-doctor/day cap is removed (`OQ-15`).** Details: `index/busine
 | **Frontend implementation plan** | `FRONTEND-BUILD-PLAN.md` → the owning feature/API files | Responsive Figma-driven vertical-slice delivery |
 | **Frontend frame implementation** | `frontend/_overview.md` → `frontend/_design-system.md` → `frontend/pages/` | One specification per inspected Figma frame |
 | A specific feature | `features/F-NN-*.md` → the `api/` and `data-model/` files it cites | Feature files are the delivery units |
-| Follow-up booking linked to a completed visit | `features/F-16-followup-booking.md` | Built and tested 2026-12-21 (email waits for `F-14`) |
-| Staff afternoon calendar, booking for a patient | `features/F-18-staff-schedule-calendar.md` → `frontend/pages/staff-schedule.md` | Built and tested 2026-12-21 (email waits for `F-14`) |
+| Follow-up booking linked to a completed visit | `features/F-16-followup-booking.md` | Shipped 2026-12-21 (email waits for `F-14`) |
+| Staff afternoon calendar, booking for a patient | `features/F-18-staff-schedule-calendar.md` → `frontend/pages/staff-schedule.md` | Shipped 2026-12-21 (email waits for `F-14`) |
 | Account review, suspensions, warnings | `features/F-19-suspension-mediation-portal.md` → `frontend/pages/staff-compliance.md` → `api/accounts.md` | Specified 2026-12-21; replaces the `F-12` page |
 | Doctors, rooms, admin Settings | `features/F-17-doctor-room-management.md` → `data-model/clinic-resources.md` → `api/clinic-resources.md` | API, walk-in selectors and Settings page built |
 | End-to-end user behaviour | `workflows/patient-journey.md`, `workflows/admin-journey.md` | Narrative only; deep-links to features |

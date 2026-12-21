@@ -2,7 +2,7 @@
 id: F-18
 title: Staff Schedule Calendar
 spec_status: complete
-delivery_status: tested
+delivery_status: shipped
 blocked_by: []
 parent: docs/SPEC.md
 related: [api/appointments.md, api/auth.md, api/timeblocks.md, data-model/scheduling.md, frontend/pages/staff-schedule.md, features/F-04-appointment-types-and-booking.md, features/F-11-timeblock-management.md]

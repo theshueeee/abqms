@@ -106,14 +106,21 @@ function ItemButton({
     <button
       type="button"
       data-cy="appointment-card"
-      aria-label={`${appointment.patient.full_name}, ${appointment.appointment_type.appointment_type}, ${doctorName}, ${range}, ${statusLabels[appointment.status]}`}
+      aria-label={`${appointment.is_follow_up ? "Follow-up: " : ""}${appointment.patient.full_name}, ${appointment.appointment_type.appointment_type}, ${doctorName}, ${range}, ${statusLabels[appointment.status]}`}
       onClick={(event) => onOpen(item, event.currentTarget)}
       className={`flex w-full min-w-0 flex-1 flex-col items-start gap-0.5 rounded-lg border-l-4 px-2.5 py-2 text-left text-xs shadow-sm transition hover:shadow-md ${
         muted ? "border-slate-300 bg-slate-50 text-slate-500" : "border-teal-700 bg-white text-slate-800"
       }`}
     >
-      <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${chipClass[appointment.status]}`}>
-        {statusLabels[appointment.status]}
+      <span className="flex flex-wrap gap-1">
+        <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${chipClass[appointment.status]}`}>
+          {statusLabels[appointment.status]}
+        </span>
+        {appointment.is_follow_up ? (
+          <span data-cy="follow-up-tag" className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-bold text-violet-800">
+            Follow-up
+          </span>
+        ) : null}
       </span>
       <span className="w-full truncate text-sm font-black">{appointment.patient.full_name}</span>
       <span className="w-full truncate">{appointment.appointment_type.appointment_type}</span>

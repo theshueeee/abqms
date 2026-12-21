@@ -47,7 +47,7 @@ reschedule, cancel and follow-up creation.
 - `FR-RESCH-05` Cancellation records exactly one actor: `cancelled_by_patient_id` or
   `cancelled_by_staff_id`.
 - `FR-RESCH-09` `GET /appointments/policy-limits` exposes the remaining `BR-02` allowance.
-- `FR-FUP-01` Follow-up creation sets `is_follow_up = true` and `parent_appointment_id`.
+- `FR-FUP-01` Follow-up creation sets `is_follow_up = true` and `parent_appointment_id` (`F-16`).
 
 ## F-04 request contract
 
@@ -124,6 +124,21 @@ flagged patient can be booked. The row is stored with `booking_channel = online`
 The audit row records the admin as actor, with `details` set to
 `{ appointment_id, patient_id, on_behalf: true }` (`FR-SBOOK-08`). Patient bookings keep
 `{ appointment_id }`.
+
+## Follow-up booking (`F-16`)
+
+`POST /appointments/:id/follow-up { scheduled_datetime, doctor_id?, appointment_type_id? }` is admin only
+(patient `403`). The visit must exist (`404 Appointment not found`) and be `completed`
+(`409 { error: "Only a completed visit can have a follow-up" }`); a malformed id is `400`. The patient
+is the visit's. `doctor_id` defaults to the visit's doctor (`404 Doctor not found` if that doctor was
+removed and no other was given), and `appointment_type_id` defaults as in `F-04`. Every `F-04` slot rule
+applies with the same errors. The result is `201 { appointment }` with `status = confirmed`,
+`booking_channel = online`, `is_follow_up = true` and `parent_appointment_id`. Chains may be any depth
+and a visit may have several follow-ups. The audit row (resource `/appointments/:id/follow-up`) has
+`{ appointment_id, parent_appointment_id, patient_id, on_behalf: true }`.
+
+`GET /appointments/schedule` appointments also carry `is_follow_up` and
+`parent: { appointment_id, scheduled_datetime } | null`.
 
 ## Services (`F-04`)
 

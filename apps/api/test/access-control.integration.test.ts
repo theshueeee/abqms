@@ -70,6 +70,7 @@ const routes: Record<Access, string[]> = {
     "POST /queue/call-next",
     "GET /appointments/schedule",
     "GET /patients/search",
+    "POST /appointments/:id/follow-up",
   ],
 };
 

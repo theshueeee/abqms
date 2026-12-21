@@ -80,8 +80,9 @@ added_by }] }`, oldest first. `added_by` is a name, or `null`.
 `200 { records }`, newest scheduled time first, with `Cache-Control: no-store`. Each record is
 `{ appointment_id, scheduled_datetime, status, booking_channel, appointment_type: { appointment_type },
 doctor: { full_name }, cancellation_reason: { reason_text } | null,
-queue_ticket: { queue_number, queue_status } | null, reschedule_logs: [{ old_scheduled_datetime,
-new_scheduled_datetime, reason, rescheduled_at }] }`. History is newest first, and a deleted doctor's
+queue_ticket: { queue_number, queue_status } | null, parent: { appointment_id, scheduled_datetime } | null,
+follow_ups: [{ appointment_id, scheduled_datetime, status }], reschedule_logs: [{ old_scheduled_datetime,
+new_scheduled_datetime, reason, rescheduled_at }] }` (`parent` and `follow_ups` added by `F-16`). History is newest first, and a deleted doctor's
 name is still returned. No other field is sent. No session is `401`; an admin is `403`.
 
 ## Notes

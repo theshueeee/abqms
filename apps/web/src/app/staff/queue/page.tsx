@@ -9,7 +9,11 @@ import {
   type MasterView,
   type MasterViewDoctor,
 } from "@/lib/master-view";
+import { doctorsApi } from "@/lib/clinic-resources";
+import { clinicToday, shiftDate } from "@/lib/schedule";
 import { StaffNavigation } from "../staff-navigation";
+import { BookingPanel } from "../schedule/booking-panel";
+import type { FollowUpOf } from "../schedule/booking-panel";
 
 const POLL_MS = 5000;
 
@@ -118,7 +122,9 @@ function useMasterView(enabled: boolean) {
   return { state, applyDoctor, retry };
 }
 
-function TicketRow({ ticket }: { ticket: MasterTicket }) {
+type FollowUpRequest = { ticket: MasterTicket; doctorId: string; opener: HTMLElement };
+
+function TicketRow({ ticket, onFollowUp }: { ticket: MasterTicket; onFollowUp?: (opener: HTMLElement) => void }) {
   const time = ticket.completed_at ?? ticket.called_at ?? ticket.arrived_at;
   const timeLabel = ticket.completed_at ? "Finished" : ticket.called_at ? "Called" : "Arrived";
   return (
@@ -143,11 +149,34 @@ function TicketRow({ ticket }: { ticket: MasterTicket }) {
           {timeLabel} {formatTime(time)}
         </time>
       </div>
+      {ticket.is_follow_up ? (
+        <span className="mt-1 inline-block rounded-full bg-violet-100 px-2 py-0.5 text-xs font-bold text-violet-800">Follow-up</span>
+      ) : null}
+      {onFollowUp ? (
+        <button
+          type="button"
+          onClick={(event) => onFollowUp(event.currentTarget)}
+          aria-label={`Book follow-up for ${ticket.patient_name} (${ticket.queue_number})`}
+          className="mt-2 text-sm font-bold text-teal-800 underline"
+        >
+          Book follow-up
+        </button>
+      ) : null}
     </li>
   );
 }
 
-function Column({ title, tickets, empty }: { title: string; tickets: MasterTicket[]; empty: string }) {
+function Column({
+  title,
+  tickets,
+  empty,
+  onFollowUp,
+}: {
+  title: string;
+  tickets: MasterTicket[];
+  empty: string;
+  onFollowUp?: (ticket: MasterTicket, opener: HTMLElement) => void;
+}) {
   const id = `col-${title.toLowerCase().replace(/\s+/g, "-")}`;
   return (
     <section aria-labelledby={id} className="rounded-2xl bg-slate-50 p-4">
@@ -159,7 +188,13 @@ function Column({ title, tickets, empty }: { title: string; tickets: MasterTicke
         <p className="text-sm text-slate-500">{empty}</p>
       ) : (
         <ul className="space-y-2">
-          {tickets.map((ticket) => <TicketRow key={ticket.ticket_id} ticket={ticket} />)}
+          {tickets.map((ticket) => (
+            <TicketRow
+              key={ticket.ticket_id}
+              ticket={ticket}
+              onFollowUp={onFollowUp ? (opener) => onFollowUp(ticket, opener) : undefined}
+            />
+          ))}
         </ul>
       )}
     </section>
@@ -169,9 +204,11 @@ function Column({ title, tickets, empty }: { title: string; tickets: MasterTicke
 function DoctorQueue({
   doctor,
   onDoctor,
+  onFollowUp,
 }: {
   doctor: MasterViewDoctor;
   onDoctor: (doctor: MasterViewDoctor) => void;
+  onFollowUp: (request: FollowUpRequest) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
@@ -252,7 +289,12 @@ function DoctorQueue({
       <div className="mt-5 grid gap-4 lg:grid-cols-3">
         <Column title="Waiting" tickets={doctor.waiting} empty="No one waiting." />
         <Column title="In progress" tickets={doctor.in_progress} empty="No one in consultation." />
-        <Column title="Completed" tickets={doctor.completed} empty="No finished visits yet today." />
+        <Column
+          title="Completed"
+          tickets={doctor.completed}
+          empty="No finished visits yet today."
+          onFollowUp={(ticket, opener) => onFollowUp({ ticket, doctorId: doctor.doctor_id, opener })}
+        />
       </div>
     </article>
   );
@@ -263,6 +305,22 @@ export default function StaffQueuePage() {
   const [sessionError, setSessionError] = useState("");
   const [doctorFilter, setDoctorFilter] = useState("all");
   const { state, applyDoctor, retry } = useMasterView(role === "admin");
+  const [followUp, setFollowUp] = useState<FollowUpRequest | null>(null);
+  const [activeDoctors, setActiveDoctors] = useState<Array<{ doctor_id: string; full_name: string }>>([]);
+  const [announcement, setAnnouncement] = useState("");
+
+  async function openFollowUp(request: FollowUpRequest) {
+    setAnnouncement("");
+    try {
+      // The panel offers only doctors who can still be booked.
+      const list = await doctorsApi.list();
+      setActiveDoctors(list.map((entry) => ({ doctor_id: entry.id, full_name: entry.name })));
+      setFollowUp(request);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) window.location.assign("/login");
+      else setAnnouncement(error instanceof ApiError ? error.message : "Unable to load doctors.");
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -321,6 +379,10 @@ export default function StaffQueuePage() {
           ) : null}
         </div>
 
+        <p role="status" className={announcement ? "mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800" : "sr-only"}>
+          {announcement}
+        </p>
+
         {state.view === "ready" && state.outOfDate ? (
           <p role="status" className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
             Could not refresh the queue. Showing the last update; retrying.
@@ -341,11 +403,37 @@ export default function StaffQueuePage() {
             </p>
           ) : (
             shown.map((doctor) => (
-              <DoctorQueue key={doctor.doctor_id} doctor={doctor} onDoctor={applyDoctor} />
+              <DoctorQueue key={doctor.doctor_id} doctor={doctor} onDoctor={applyDoctor} onFollowUp={(request) => void openFollowUp(request)} />
             ))
           )}
         </div>
       </main>
+      {followUp ? (
+        <BookingPanel
+          prefill={{
+            doctorId: activeDoctors.some((entry) => entry.doctor_id === followUp.doctorId) ? followUp.doctorId : "",
+            date: shiftDate(clinicToday(), 1),
+            time: "",
+          }}
+          followUpOf={{
+            appointmentId: followUp.ticket.appointment_id,
+            patient: { full_name: followUp.ticket.patient_name },
+            description: `Follow-up to today's ${followUp.ticket.queue_number} visit (${formatTime(followUp.ticket.arrived_at)}) with ${followUp.ticket.doctor_name}`,
+          } satisfies FollowUpOf}
+          doctors={activeDoctors}
+          onClose={() => {
+            followUp.opener.focus();
+            setFollowUp(null);
+          }}
+          onBooked={async (message) => {
+            const opener = followUp.opener;
+            setFollowUp(null);
+            setAnnouncement(message);
+            opener.focus();
+          }}
+          onConflict={() => undefined}
+        />
+      ) : null}
     </div>
   );
 }

@@ -29,6 +29,11 @@ Built 2026-12-21 (`F-02`, `FR-AUTH-08`). There is no Figma frame; it follows the
 - Loading, load failure with `Try again`, and an empty state with `Book an appointment`.
 - A section with nothing to show says so. Session ended (`401`): `/login`.
 
+## Follow-ups (`F-16`)
+
+A follow-up reads "Follow-up to your <date> visit". The visit it continues reads "Follow-up booked for
+<date, time>" for each follow-up that is not cancelled.
+
 ## Integration
 
 - `GET /api/patients/me/records`; contract in `api/auth.md`.

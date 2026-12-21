@@ -4,13 +4,14 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, apiRequest } from "@/lib/api";
+import { formatClinicTime } from "@/lib/datetime";
 import { clinicToday, fetchSchedule, isDateKey, shiftDate, SLOT_TIMES, slotInstant } from "@/lib/schedule";
 import type { Schedule, ScheduleAppointment, ScheduleBlock, ScheduleDoctor } from "@/lib/schedule";
 import { StaffNavigation } from "../staff-navigation";
 import { TimeOffDialog } from "../time-off-dialog";
 import type { TimeOffDialogMode } from "../time-off-dialog";
 import { BookingPanel } from "./booking-panel";
-import type { BookingPrefill } from "./booking-panel";
+import type { BookingPrefill, FollowUpOf } from "./booking-panel";
 import { AppointmentDetails, BlockDetails } from "./details-dialogs";
 import { ScheduleList, ScheduleTable } from "./schedule-grid";
 import type { CellRef, GridItem } from "./schedule-grid";
@@ -18,7 +19,7 @@ import type { CellRef, GridItem } from "./schedule-grid";
 const POLL_MS = 30_000;
 
 type Overlay =
-  | { kind: "booking"; prefill: BookingPrefill }
+  | { kind: "booking"; prefill: BookingPrefill; followUpOf?: FollowUpOf }
   | { kind: "time-off"; mode: TimeOffDialogMode }
   | { kind: "appointment"; appointment: ScheduleAppointment; doctor: ScheduleDoctor }
   | { kind: "block"; block: ScheduleBlock; doctor: ScheduleDoctor };
@@ -338,6 +339,7 @@ function SchedulePage() {
       {overlay?.kind === "booking" ? (
         <BookingPanel
           prefill={overlay.prefill}
+          followUpOf={overlay.followUpOf}
           doctors={doctors}
           onClose={() => {
             setOverlay(null);
@@ -367,6 +369,20 @@ function SchedulePage() {
           appointment={overlay.appointment}
           doctorName={overlay.doctor.full_name}
           onClose={close}
+          onFollowUp={() => {
+            const { appointment, doctor } = overlay;
+            const when = `${new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "short" })
+              .format(new Date(appointment.scheduled_datetime))}, ${formatClinicTime(appointment.scheduled_datetime)}`;
+            setOverlay({
+              kind: "booking",
+              prefill: { doctorId: doctor.doctor_id, date: shiftDate(today, 1), time: "" },
+              followUpOf: {
+                appointmentId: appointment.appointment_id,
+                patient: appointment.patient,
+                description: `Follow-up to the ${when} visit with ${doctor.full_name}`,
+              },
+            });
+          }}
           returnFocus={() => focusTarget.current}
         />
       ) : null}

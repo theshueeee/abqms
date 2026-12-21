@@ -14,6 +14,12 @@ const recordSelection = {
   doctor: { select: { full_name: true } },
   cancellation_reason: { select: { reason_text: true } },
   queue_ticket: { select: { queue_number: true, queue_status: true } },
+  // F-16: a follow-up names the visit it continues, and a visit lists its follow-ups.
+  parent_appointment: { select: { appointment_id: true, scheduled_datetime: true } },
+  follow_ups: {
+    orderBy: { scheduled_datetime: "asc" },
+    select: { appointment_id: true, scheduled_datetime: true, status: true },
+  },
   reschedule_logs: {
     orderBy: { rescheduled_at: "desc" },
     select: {
@@ -42,7 +48,9 @@ export function createPatientsRouter(): Router {
         orderBy: [{ scheduled_datetime: "desc" }, { created_at: "desc" }],
         select: recordSelection,
       });
-      response.json({ records });
+      response.json({
+        records: records.map(({ parent_appointment, ...record }) => ({ ...record, parent: parent_appointment })),
+      });
     } catch (error) {
       console.error("Patient records lookup failed", error);
       response.status(500).json({ error: "Unable to load your records" });

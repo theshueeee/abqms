@@ -4,7 +4,7 @@ import { describeTimeOff } from "@/lib/time-off";
 import { formatClinicTime } from "@/lib/datetime";
 import { statusLabels } from "@/lib/schedule";
 import type { ScheduleAppointment, ScheduleBlock } from "@/lib/schedule";
-import { dangerButtonClass, secondaryButtonClass, SettingsDialog } from "../settings/settings-dialog";
+import { dangerButtonClass, primaryButtonClass, secondaryButtonClass, SettingsDialog } from "../settings/settings-dialog";
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -24,11 +24,14 @@ export function AppointmentDetails({
   appointment,
   doctorName,
   onClose,
+  onFollowUp,
   returnFocus,
 }: {
   appointment: ScheduleAppointment;
   doctorName: string;
   onClose: () => void;
+  /** F-16: offered for a completed visit. */
+  onFollowUp: () => void;
   returnFocus: () => HTMLElement | null;
 }) {
   return (
@@ -44,9 +47,18 @@ export function AppointmentDetails({
           value={`${dayFormat.format(new Date(appointment.scheduled_datetime))}, ${formatClinicTime(appointment.scheduled_datetime)} – ${formatClinicTime(appointment.end_datetime)}`}
         />
         <Row label="Doctor" value={doctorName} />
+        {appointment.parent ? (
+          <Row
+            label="Follow-up to"
+            value={`${dayFormat.format(new Date(appointment.parent.scheduled_datetime))}, ${formatClinicTime(appointment.parent.scheduled_datetime)} visit`}
+          />
+        ) : null}
       </dl>
-      <div className="mt-5 flex justify-end">
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
         <button type="button" onClick={onClose} className={secondaryButtonClass}>Close</button>
+        {appointment.status === "completed" ? (
+          <button type="button" onClick={onFollowUp} className={primaryButtonClass}>Book follow-up</button>
+        ) : null}
       </div>
     </SettingsDialog>
   );

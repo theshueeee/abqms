@@ -15,6 +15,9 @@ type VisitRecord = {
   doctor: { full_name: string };
   cancellation_reason: { reason_text: string } | null;
   queue_ticket: { queue_number: string; queue_status: string } | null;
+  /** F-16: the visit this one follows up, and the follow-ups booked from this one. */
+  parent: { appointment_id: string; scheduled_datetime: string } | null;
+  follow_ups: { appointment_id: string; scheduled_datetime: string; status: string }[];
   reschedule_logs: {
     old_scheduled_datetime: string;
     new_scheduled_datetime: string;
@@ -58,7 +61,15 @@ function isUpcoming(record: VisitRecord): boolean {
   return UPCOMING_STATUSES.includes(record.status) && clinicDay(record.scheduled_datetime) >= clinicDay(new Date());
 }
 
+function visitDay(value: string): string {
+  return new Intl.DateTimeFormat("en-MY", {
+    timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "long", year: "numeric",
+  }).format(new Date(value));
+}
+
 function RecordCard({ record }: { record: VisitRecord }) {
+  // A cancelled follow-up is no longer "booked", so only live ones are named on the original visit.
+  const followUps = record.follow_ups.filter((entry) => entry.status !== "cancelled");
   return (
     <li className="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_10px_30px_rgba(24,33,31,0.05)]">
       <div className="flex items-start justify-between gap-3">
@@ -82,6 +93,16 @@ function RecordCard({ record }: { record: VisitRecord }) {
           {QUEUE_LABELS[record.queue_ticket.queue_status] ?? record.queue_ticket.queue_status}
         </p>
       )}
+      {record.parent && (
+        <p data-cy="follow-up-of" className="mt-1 text-sm font-semibold text-teal-800">
+          Follow-up to your {visitDay(record.parent.scheduled_datetime)} visit
+        </p>
+      )}
+      {followUps.map((entry) => (
+        <p key={entry.appointment_id} data-cy="follow-up-booked" className="mt-1 text-sm font-semibold text-teal-800">
+          Follow-up booked for {formatVisitTime(entry.scheduled_datetime)}
+        </p>
+      ))}
       {record.cancellation_reason && (
         <p className="mt-1 break-words text-sm text-slate-500">
           Cancellation reason: {record.cancellation_reason.reason_text}

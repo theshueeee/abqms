@@ -11,6 +11,8 @@ function record(id: string, extra: Record<string, unknown> = {}) {
     doctor: { full_name: "Dr Aminah" },
     cancellation_reason: null,
     queue_ticket: null,
+    parent: null,
+    follow_ups: [],
     reschedule_logs: [],
     ...extra,
   };

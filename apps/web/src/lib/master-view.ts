@@ -4,6 +4,9 @@ const REQUEST_TIMEOUT_MS = 10000;
 
 export type MasterTicket = {
   ticket_id: string;
+  /** F-16: the visit behind the ticket, so a completed one can be followed up. */
+  appointment_id: string;
+  is_follow_up: boolean;
   queue_number: string;
   status: "waiting" | "called" | "in_progress" | "completed";
   patient_name: string;

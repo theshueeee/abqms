@@ -173,6 +173,8 @@ test("a patient reads only their own records, newest first, with nothing private
         doctor: { full_name: `${marker} Dr Gone` },
         cancellation_reason: null,
         queue_ticket: null,
+        parent: null,
+        follow_ups: [],
         reschedule_logs: [
           {
             old_scheduled_datetime: "2030-03-03T05:00:00.000Z",
@@ -197,6 +199,8 @@ test("a patient reads only their own records, newest first, with nothing private
         doctor: { full_name: `${marker} Dr Gone` },
         cancellation_reason: { reason_text: `${marker} Feeling better` },
         queue_ticket: { queue_number: "B-007", queue_status: "no_show" },
+        parent: null,
+        follow_ups: [],
         reschedule_logs: [],
       },
     ],

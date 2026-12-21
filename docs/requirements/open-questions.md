@@ -251,6 +251,8 @@ local time, with `AppointmentType.default_duration_minutes` determining whether 
 before 17:00. Active `TimeBlock` rows and existing non-cancelled/non-no-show appointments exclude
 overlapping slots. The OQ-15 follow-up, walk-in, emergency, and follow-up capacity implications are
 out of scope unless the removed cap is later reintroduced by a separate decision.
+**Follow-up chain depth: decided 2026-12-21 (`F-16`).** Unlimited; each follow-up points to its immediate
+parent and a visit may have several.
 
 ## OQ-16 — `queue_number` format is unexplained
 

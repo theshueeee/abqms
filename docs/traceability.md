@@ -38,7 +38,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-16` | Follow-up Booking | complete | shipped | FR-FUP-06 email waits on `F-14` | 8 | `feat(F-16)` |
 | `F-17` | Doctor & Room Management (Admin Settings) | complete | shipped | — | 12 | `feat(F-17)` |
 | `F-18` | Staff Schedule Calendar | complete | shipped | FR-SBOOK-07 email waits on `F-14` | 22 | `feat(F-18)` |
-| `F-19` | Suspension Mediation Portal | complete | tested | FR-MED-12 waits on `F-14` | 18 | `feat(F-19)` |
+| `F-19` | Suspension Mediation Portal | complete | shipped | FR-MED-12 waits on `F-14` | 18 | `feat(F-19)` |
 
 **Suggested build order** (respecting dependencies):
 `F-01` → `F-02`, `F-03` → `F-11` → `F-04` → `F-05`, `F-06` → `F-12` → `F-07` → `F-08`, `F-09` →

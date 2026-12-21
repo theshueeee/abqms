@@ -104,6 +104,14 @@ Use the colours, radius and type from `_design-system.md`. Reuse `StaffNavigatio
 - **Polling:** every 30 seconds while visible, paused while the tab is hidden, and refreshed when the
   tab regains focus. A refresh never closes an open panel or dialog.
 
+## Follow-ups (`F-16`)
+
+- Cards for follow-ups carry a violet "Follow-up" tag, and their details name the original visit.
+- The details of a `completed` visit offer **Book follow-up**. It opens the booking panel titled
+  **Book Follow-up**: the patient is shown, not searched, with "Follow-up to the <date, time> visit with
+  <doctor>". The doctor defaults to the visit's, the date to the next clinic day. Confirm sends
+  `POST /api/appointments/:id/follow-up`.
+
 ## Integration
 
 | Purpose | Request |

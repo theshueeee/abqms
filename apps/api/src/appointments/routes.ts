@@ -545,6 +545,93 @@ const cancelSchema = z.object({
 });
 // Ends the cancellation request schema.
 
+type BookingRefusal = "start_hours" | "hours" | "grid" | "past" | "patient" | "doctor" | "type" | "occupied" | "block";
+type BookingResult = { kind: "created"; appointment: AppointmentWithRelations } | { kind: BookingRefusal };
+
+/**
+ * Every F-04 booking rule, shared by patient bookings, staff bookings (F-18) and follow-ups (F-16): PM window,
+ * slot grid, future time, active doctor and service, patient not suspended, no overlap, no active time block.
+ */
+async function createBooking(input: {
+  patientId: string;
+  scheduled: Date;
+  doctorId?: string;
+  appointmentTypeId?: string;
+  parentAppointmentId?: string;
+}): Promise<BookingResult> {
+  const local = localDateParts(input.scheduled);
+  const minutes = local.hour * 60 + local.minute;
+  if (minutes < PM_START_MINUTES || minutes >= PM_END_MINUTES) return { kind: "start_hours" };
+  if (minutes % SLOT_INTERVAL_MINUTES !== 0) return { kind: "grid" };
+  if (input.scheduled <= clinicNow()) return { kind: "past" };
+
+  return prisma.$transaction(async (transaction): Promise<BookingResult> => {
+    const [appointmentType, doctor] = await Promise.all([
+      resolveAppointmentType(transaction, input.appointmentTypeId),
+      resolveDoctor(transaction, input.doctorId),
+    ]);
+    if (!doctor) return { kind: "doctor" };
+    if (!appointmentType) return { kind: "type" };
+
+    // Serializes all writes for this doctor and local clinic day.
+    await lockDoctorDay(transaction, doctor.doctor_id, input.scheduled);
+    // Refuses a doctor deleted since it was resolved, and blocks a delete until this booking commits.
+    if (!(await lockActiveDoctor(transaction, doctor.doctor_id))) return { kind: "doctor" };
+    const patient = await transaction.patient.findUnique({ where: { patient_id: input.patientId } });
+    if (!patient || patient.account_status === "suspended") return { kind: "patient" };
+
+    const slotValidation = validatePmSlot(input.scheduled, appointmentType.default_duration_minutes, clinicNow());
+    if (slotValidation) return { kind: slotValidation.kind };
+    const conflict = await assertNoConflict(
+      transaction,
+      doctor.doctor_id,
+      input.scheduled,
+      appointmentType.default_duration_minutes,
+    );
+    if (conflict.kind !== "ok") return { kind: conflict.kind };
+
+    const appointment = await transaction.appointment.create({
+      data: {
+        patient_id: input.patientId,
+        appointment_type_id: appointmentType.appointment_type_id,
+        doctor_id: doctor.doctor_id,
+        scheduled_datetime: input.scheduled,
+        booking_channel: "online",
+        status: AppointmentStatus.confirmed,
+        ...(input.parentAppointmentId
+          ? { is_follow_up: true, parent_appointment_id: input.parentAppointmentId }
+          : {}),
+      },
+      include: appointmentInclude,
+    });
+    return { kind: "created", appointment };
+  });
+}
+
+const bookingRefusals: Record<BookingRefusal, [number, string]> = {
+  start_hours: [409, "Scheduled time must be within PM hours"],
+  hours: [409, "Appointment would end outside PM hours"],
+  grid: [400, "Scheduled time must use the 30-minute slot grid"],
+  past: [400, "Scheduled time must be in the future"],
+  patient: [403, "Patient account is unavailable"],
+  doctor: [404, "Doctor not found"],
+  type: [404, "Appointment type not found"],
+  occupied: [409, "Time slot is already taken"],
+  block: [409, "Time slot overlaps an active time block"],
+};
+
+function sendBookingRefusal(kind: BookingRefusal, response: Response): void {
+  const [status, error] = bookingRefusals[kind];
+  response.status(status).json({ error });
+}
+
+// F-16 follow-up body: the patient comes from the visit, so only the slot can be chosen.
+const followUpSchema = z.object({
+  appointment_type_id: z.string().uuid().optional(),
+  doctor_id: z.string().uuid().optional(),
+  scheduled_datetime: z.coerce.date(),
+});
+
 export function createAppointmentsRouter(): Router {
   // Creates the Express router containing all appointment workflows.
   const router = Router();
@@ -698,6 +785,9 @@ export function createAppointmentsRouter(): Router {
             doctor_id: true,
             scheduled_datetime: true,
             status: true,
+            // F-16: follow-ups show their tag and the visit they continue.
+            is_follow_up: true,
+            parent_appointment: { select: { appointment_id: true, scheduled_datetime: true } },
             appointment_type: {
               select: { appointment_type_id: true, appointment_type: true, default_duration_minutes: true },
             },
@@ -748,8 +838,9 @@ export function createAppointmentsRouter(): Router {
             status: isToday ? (awayDoctorIds.has(doctor.doctor_id) ? "away" : "available") : null,
             appointments: appointments
               .filter((appointment) => appointment.doctor_id === doctor.doctor_id)
-              .map(({ doctor_id: _doctorId, appointment_type, ...appointment }) => ({
+              .map(({ doctor_id: _doctorId, appointment_type, parent_appointment, ...appointment }) => ({
                 ...appointment,
+                parent: parent_appointment,
                 end_datetime: addMinutes(
                   appointment.scheduled_datetime,
                   appointment_type.default_duration_minutes,
@@ -846,133 +937,78 @@ export function createAppointmentsRouter(): Router {
       // Stops the route after ownership validation.
     }
 
-    const scheduledLocal = localDateParts(input.scheduled_datetime);
-    // Converts the proposed time into clinic-local components for policy checks.
-    const scheduledMinutes = scheduledLocal.hour * 60 + scheduledLocal.minute;
-    // Calculates clinic-local minutes after midnight.
-    if (scheduledMinutes < PM_START_MINUTES || scheduledMinutes >= PM_END_MINUTES) {
-      // Rejects starts outside the 12:00-17:00 clinic operating window.
-      response.status(409).json({ error: "Scheduled time must be within PM hours" });
-      // Returns HTTP 409 for an operating-hours conflict.
-      return;
-      // Stops the booking route.
-    }
-    if (scheduledMinutes % SLOT_INTERVAL_MINUTES !== 0) {
-      // Rejects times that do not begin on the 30-minute grid.
-      response.status(400).json({ error: "Scheduled time must use the 30-minute slot grid" });
-      // Returns HTTP 400 for a grid-format violation.
-      return;
-      // Stops booking processing.
-    }
-    if (input.scheduled_datetime <= clinicNow()) {
-      // Rejects appointments that are now or in the past.
-      response.status(400).json({ error: "Scheduled time must be in the future" });
-      // Returns HTTP 400 for a past scheduling request.
-      return;
-      // Stops booking processing.
-    }
-
     try {
-      // Runs resolution, locking, validation, and creation in one controlled database workflow.
-      const result = await prisma.$transaction(async (transaction) => {
-        // Executes all booking checks and writes on one transaction connection.
-        const [appointmentType, doctor] = await Promise.all([
-          // Resolves the service and doctor concurrently within the transaction.
-          resolveAppointmentType(transaction, input.appointment_type_id),
-          // Loads the requested or fallback active appointment type.
-          resolveDoctor(transaction, input.doctor_id),
-          // Loads the requested or fallback active doctor.
-        ]);
-        // Completes concurrent resolution of booking resources.
-        if (!doctor) return { kind: "doctor" as const };
-        // Returns a typed doctor-not-found result.
-        if (!appointmentType) return { kind: "type" as const };
-        // Returns a typed appointment-type-not-found result.
-
-        await lockDoctorDay(transaction, doctor.doctor_id, input.scheduled_datetime);
-        // Serializes all writes for this doctor and local clinic day.
-        if (!(await lockActiveDoctor(transaction, doctor.doctor_id))) return { kind: "doctor" as const };
-        // Refuses a doctor deleted since it was resolved, and blocks a delete until this booking commits.
-        const patient = await transaction.patient.findUnique({ where: { patient_id: patientId } });
-        // Loads the target patient to verify account existence and suspension state.
-        if (!patient || patient.account_status === "suspended") return { kind: "patient" as const };
-        // Rejects missing or suspended patients before creating an appointment.
-
-        const slotValidation = validatePmSlot(
-          input.scheduled_datetime,
-          appointmentType.default_duration_minutes,
-          clinicNow(),
-        );
-        if (slotValidation) return { kind: slotValidation.kind };
-
-        const conflict = await assertNoConflict(
-          transaction,
-          doctor.doctor_id,
-          input.scheduled_datetime,
-          appointmentType.default_duration_minutes,
-        );
-        if (conflict.kind !== "ok") return { kind: conflict.kind };
-
-        const appointment = await transaction.appointment.create({
-          data: {
-            patient_id: patientId!,
-            appointment_type_id: appointmentType.appointment_type_id,
-            doctor_id: doctor.doctor_id,
-            scheduled_datetime: input.scheduled_datetime,
-            booking_channel: "online",
-            status: AppointmentStatus.confirmed,
-          },
-          include: { appointment_type: true, doctor: { select: doctorSelection }, patient: patientWithoutHash },
-        });
-        return { kind: "created" as const, appointment };
+      const result = await createBooking({
+        patientId,
+        scheduled: input.scheduled_datetime,
+        doctorId: input.doctor_id,
+        appointmentTypeId: input.appointment_type_id,
       });
-
-      if (result.kind === "patient") {
-        response.status(403).json({ error: "Patient account is unavailable" });
+      if (result.kind !== "created") {
+        sendBookingRefusal(result.kind, response);
         return;
       }
-      if (result.kind === "doctor") {
-        response.status(404).json({ error: "Doctor not found" });
-        return;
-      }
-      if (result.kind === "type") {
-        response.status(404).json({ error: "Appointment type not found" });
-        return;
-      }
-      if (result.kind === "hours") {
-        response.status(409).json({ error: "Appointment would end outside PM hours" });
-        return;
-      }
-      if (result.kind === "occupied") {
-        response.status(409).json({ error: "Time slot is already taken" });
-        return;
-      }
-      if (result.kind === "block") {
-        response.status(409).json({ error: "Time slot overlaps an active time block" });
-        return;
-      }
-      if (result.kind === "grid") {
-        response.status(400).json({ error: "Scheduled time must use the 30-minute slot grid" });
-        return;
-      }
-      if (result.kind === "past") {
-        response.status(400).json({ error: "Scheduled time must be in the future" });
-        return;
-      }
-
       await recordAudit(
         request.auth!.staffId ?? request.auth!.patientId!,
         "POST",
         "/appointments",
         request.auth!.actorType === "staff"
           // FR-SBOOK-08: a booking made for a patient records whose it is.
-          ? { appointment_id: result.appointment!.appointment_id, patient_id: patientId, on_behalf: true }
-          : { appointment_id: result.appointment!.appointment_id },
+          ? { appointment_id: result.appointment.appointment_id, patient_id: patientId, on_behalf: true }
+          : { appointment_id: result.appointment.appointment_id },
       );
       response.status(201).json({ appointment: result.appointment });
     } catch (error) {
       console.error("Appointment booking failed", error);
       response.status(500).json({ error: "Unable to create appointment" });
+    }
+  });
+
+  // F-16: an admin books the next visit of a completed one, linked to it. Chains may be any depth.
+  router.post("/:id/follow-up", requireAuth([StaffRole.admin]), async (request: AuthenticatedRequest, response) => {
+    const parentId = typeof request.params.id === "string" ? request.params.id : "";
+    if (!z.string().uuid().safeParse(parentId).success) {
+      response.status(400).json({ error: "Invalid appointment id" });
+      return;
+    }
+    const input = parse(followUpSchema, request.body, response);
+    if (!input) return;
+
+    try {
+      const parent = await prisma.appointment.findUnique({
+        where: { appointment_id: parentId },
+        select: { appointment_id: true, patient_id: true, doctor_id: true, status: true },
+      });
+      if (!parent) {
+        response.status(404).json({ error: "Appointment not found" });
+        return;
+      }
+      if (parent.status !== AppointmentStatus.completed) {
+        response.status(409).json({ error: "Only a completed visit can have a follow-up" });
+        return;
+      }
+      const result = await createBooking({
+        patientId: parent.patient_id,
+        scheduled: input.scheduled_datetime,
+        // The same doctor by default; refused if they have since been removed and no other was chosen.
+        doctorId: input.doctor_id ?? parent.doctor_id,
+        appointmentTypeId: input.appointment_type_id,
+        parentAppointmentId: parent.appointment_id,
+      });
+      if (result.kind !== "created") {
+        sendBookingRefusal(result.kind, response);
+        return;
+      }
+      await recordAudit(request.auth!.staffId!, "POST", `/appointments/${parentId}/follow-up`, {
+        appointment_id: result.appointment.appointment_id,
+        parent_appointment_id: parent.appointment_id,
+        patient_id: parent.patient_id,
+        on_behalf: true,
+      });
+      response.status(201).json({ appointment: result.appointment });
+    } catch (error) {
+      console.error("Follow-up booking failed", error);
+      response.status(500).json({ error: "Unable to create follow-up" });
     }
   });
 

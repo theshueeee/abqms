@@ -264,7 +264,8 @@ const masterTicketSelect = {
   patient: { select: { full_name: true } },
   doctor: { select: { full_name: true } },
   room: { select: { name: true } },
-  appointment: { select: { appointment_type: { select: { appointment_type: true } } } },
+  appointment_id: true,
+  appointment: { select: { is_follow_up: true, appointment_type: { select: { appointment_type: true } } } },
 } satisfies Prisma.QueueTicketSelect;
 
 type MasterTicketRow = Prisma.QueueTicketGetPayload<{ select: typeof masterTicketSelect }>;
@@ -272,6 +273,9 @@ type MasterTicketRow = Prisma.QueueTicketGetPayload<{ select: typeof masterTicke
 function masterTicket(row: MasterTicketRow) {
   return {
     ticket_id: row.ticket_id,
+    // F-16: a completed visit can be followed up from the Master View.
+    appointment_id: row.appointment_id,
+    is_follow_up: row.appointment.is_follow_up,
     queue_number: row.queue_number,
     status: row.queue_status,
     patient_name: row.patient.full_name,

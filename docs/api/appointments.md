@@ -3,19 +3,21 @@ id: API-APPOINTMENTS
 title: API — Appointments
 status: active
 parent: docs/SPEC.md
-related: [api/_conventions.md, index/business-rules.md, data-model/scheduling.md, features/F-04-appointment-types-and-booking.md]
+related: [api/_conventions.md, index/business-rules.md, data-model/scheduling.md, features/F-04-appointment-types-and-booking.md, features/F-18-staff-schedule-calendar.md]
 last_verified: 2026-12-21
 ---
 
 # API — Appointments
 
-Owns PM booking, check-in, reschedule, cancel and follow-up creation.
+Owns PM booking (including staff booking on a patient's behalf), the staff schedule grid, check-in,
+reschedule, cancel and follow-up creation.
 
 | Method | Path | Access | Purpose | Feature |
 |---|---|---|---|---|
 | `GET` | `/appointments` | patient: own only; staff: filterable by date/doctor | List bookings | `F-04` |
+| `GET` | `/appointments/schedule` | **admin only** | One day's PM grid: every active doctor with appointments and time blocks | `F-18` |
 | `GET` | `/appointments/availability` | authenticated | List unoccupied PM slots for a date; optional doctor/type overrides | `F-04` |
-| `POST` | `/appointments` | patient (own) / staff | Create a booking | `F-04` |
+| `POST` | `/appointments` | patient (own) / staff (on behalf, `F-18`) | Create a booking | `F-04`, `F-18` |
 | `PATCH` | `/appointments/:id/reschedule` | owner / staff | Move a booking | `F-06` |
 | `PATCH` | `/appointments/:id/cancel` | owner / staff | Cancel a booking | `F-06` |
 | `GET` | `/appointments/policy-limits` | patient: own; staff: `?patient_id=` | Remaining `BR-02` allowance | `F-06` |
@@ -66,6 +68,62 @@ Owns PM booking, check-in, reschedule, cancel and follow-up creation.
 - The seeded defaults are the `General Checkup` appointment type
   (`10000000-0000-4000-8000-000000000001`) and the `General Clinic Doctor` staff-linked placeholder
   (`20000000-0000-4000-8000-000000000001`, `OQ-02`).
+
+## F-18 schedule contract
+
+`GET /appointments/schedule?date=YYYY-MM-DD` is admin only (patient `403`). `date` is a clinic day in
+`Asia/Kuala_Lumpur`. If it is missing or malformed the response is `400 { error: "Invalid date" }`.
+Past and future dates are both allowed.
+
+```json
+{
+  "date": "2026-10-24",
+  "window": { "start": "2026-10-24T04:00:00.000Z", "end": "2026-10-24T09:00:00.000Z" },
+  "doctors": [
+    {
+      "doctor_id": "…",
+      "full_name": "Dr. Azwan",
+      "status": "available",
+      "appointments": [
+        {
+          "appointment_id": "…",
+          "scheduled_datetime": "…",
+          "end_datetime": "…",
+          "status": "confirmed",
+          "appointment_type": { "appointment_type_id": "…", "appointment_type": "Scaling & Polishing" },
+          "patient": { "patient_id": "…", "full_name": "…", "email": "…", "phone_number": "…" }
+        }
+      ],
+      "blocks": [
+        { "block_id": "…", "start_datetime": "…", "end_datetime": "…", "block_reason": "…", "notes": null }
+      ]
+    }
+  ]
+}
+```
+
+- `doctors` lists active doctors (`deleted_at IS NULL`), sorted by `full_name` ignoring case.
+- `appointments` covers that doctor's appointments whose `scheduled_datetime` falls on the date, sorted
+  by time. It excludes `cancelled`. `end_datetime` is `scheduled_datetime` plus the service's
+  `default_duration_minutes`.
+- `blocks` covers active time blocks (`deleted_at IS NULL`) that overlap the PM `window`, with their
+  real start and end. The client clips them to the grid.
+- `status` is `away` when the date is today and an active block covers the current clinic time
+  (`start <= now < end`). It is `available` on today's date otherwise, and `null` on any other date.
+- `patient` never includes `password_hash` or ID-document fields.
+- Read only, so no audit row.
+
+## Staff booking on behalf (`F-18`)
+
+`POST /appointments` from an admin session requires `patient_id`. Without it the response is
+`400 { error: "patient_id is required for staff bookings" }`. Everything else follows the `F-04`
+request contract above. The patient must exist and not be suspended (`404`/`403` as for `F-04`). A
+flagged patient can be booked. The row is stored with `booking_channel = online` and
+`status = confirmed` (`F-18` decision 5).
+
+The audit row records the admin as actor, with `details` set to
+`{ appointment_id, patient_id, on_behalf: true }` (`FR-SBOOK-08`). Patient bookings keep
+`{ appointment_id }`.
 
 ## Services (`F-04`)
 

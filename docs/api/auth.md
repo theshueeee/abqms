@@ -9,7 +9,8 @@ last_verified: 2026-12-21
 
 # API — Auth
 
-Owns: patient authentication, password recovery, staff provisioning, and the patient's own records.
+Owns: patient authentication, password recovery, staff provisioning, the patient's own records, and
+admin patient search.
 
 | Method | Path | Access | Purpose | Feature |
 |---|---|---|---|---|
@@ -22,6 +23,7 @@ Owns: patient authentication, password recovery, staff provisioning, and the pat
 | `GET` | `/auth/staff` | **admin only** | List admin accounts | `F-03` |
 | `PATCH` | `/auth/staff/:id` | **admin only** | Activate or deactivate an account | `F-03` |
 | `GET` | `/patients/me/records` | **patient only** | The signed-in patient's own visits | `F-02` |
+| `GET` | `/patients/search?q=` | **admin only** | Find a patient to book for | `F-18` |
 
 ## Requirements
 
@@ -36,6 +38,21 @@ Owns: patient authentication, password recovery, staff provisioning, and the pat
 - `FR-AUTH-07` Rate limiting on login attempts — `OQ-19`.
 - `FR-AUTH-08` Patient can read their own records ("view records" capability,
   `index/roles-and-rbac.md`) through `GET /patients/me/records` (`OQ-19`, decided 2026-12-21).
+
+## Patient search contract (`F-18`)
+
+`GET /patients/search?q=` is admin only (patient `403`). `q` is trimmed and must be 2–100
+characters, otherwise `400 { error: "Search must be 2 to 100 characters" }`. The match is a
+case-insensitive substring on `full_name`, `email`, `phone_number` or `last_known_id_number`. Up to
+10 patients are returned, sorted by `full_name`.
+
+```json
+{ "patients": [ { "patient_id": "…", "full_name": "…", "email": "…", "phone_number": "…",
+  "date_of_birth": "…", "account_status": "active", "id_type": "MyKad", "id_last4": "1234" } ] }
+```
+
+`password_hash`, `suspension_reason` and the full ID number are never returned. Suspended patients are
+included so the admin sees why one cannot be booked (`FR-SBOOK-03`). Read only, so no audit row.
 
 ## Admin account contracts
 

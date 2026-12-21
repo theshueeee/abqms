@@ -37,6 +37,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-15` | Audit Logging | blocked | specified | OQ-08, OQ-22 | 8 | `feat(F-15)` |
 | `F-16` | Follow-up Booking | blocked | specified | OQ-15 | 7 | `feat(F-16)` |
 | `F-17` | Doctor & Room Management (Admin Settings) | complete | tested | — | 12 | `feat(F-17)` |
+| `F-18` | Staff Schedule Calendar | complete | specified | — | 22 | `feat(F-18)` |
 
 **Suggested build order** (respecting dependencies):
 `F-01` → `F-02`, `F-03` → `F-11` → `F-04` → `F-05`, `F-06` → `F-12` → `F-07` → `F-08`, `F-09` →
@@ -54,7 +55,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `BR-05` | Override needs reason + audit | `F-10`, `F-13`, `F-15` | specified |
 | `BR-06` | Audit is silent and non-blocking | `F-15` | implemented — write path (`recordAudit` on booking/reschedule/cancel/timeblock/override) on every audited route; read UI is `F-15` |
 | `BR-07` | Server-side RBAC on every route | `F-03` | implemented — `requireAuth` guard on every route + 401/403 sweep tested |
-| `BR-08` | Doctors are not system users | `F-03`, `F-16`, `F-17` | `OQ-02` decided 2026-12-15: separate `Doctor` table, built in `F-17` |
+| `BR-08` | Doctors are not system users | `F-03`, `F-16`, `F-17`, `F-18` | `OQ-02` decided 2026-12-15: separate `Doctor` table, built in `F-17` |
 
 ## 3. Non-functional coverage
 
@@ -378,6 +379,33 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-CLIN-10` | delete vs walk-in registration | concurrency test | tested |
 | `FR-CLIN-11` | audit hook | audit-failure resilience | tested |
 | `FR-CLIN-12` | `/staff/settings` (stage B) | `f17-settings-ui.cy.ts`, `f17-settings-e2e.cy.ts` | tested |
+
+### `F-18` Staff Schedule Calendar — `features/F-18-staff-schedule-calendar.md`
+
+| ID | API / artifact | Test | Status |
+|---|---|---|---|
+| `FR-SCHED-01` | `/staff/schedule`, `GET /appointments/schedule` role guard | patient `403` integration; Cypress redirect | specified |
+| `FR-SCHED-02` | date navigation, `?date=` | Cypress | specified |
+| `FR-SCHED-03` | doctor rows, PM columns | schedule integration (sorting, deleted doctors) | specified |
+| `FR-SCHED-04` | appointment cards | schedule integration (cancelled out); Cypress placement | specified |
+| `FR-SCHED-05` | block bars | schedule integration (PM overlap); Cypress | specified |
+| `FR-SCHED-06` | derived Away/Available | schedule integration (mock clock boundaries) | specified |
+| `FR-SCHED-07` | Morning Queue View link | Cypress | specified |
+| `FR-SCHED-08` | past/elapsed read-only | Cypress | specified |
+| `FR-SCHED-09` | refresh and 30-second polling | Cypress | specified |
+| `FR-SBOOK-01` | booking panel entry points | Cypress | specified |
+| `FR-SBOOK-02` | `GET /patients/search` | search integration | specified |
+| `FR-SBOOK-03` | suspended not selectable | search integration; Cypress | specified |
+| `FR-SBOOK-04` | service/doctor/slot selection | Cypress | specified |
+| `FR-SBOOK-05` | service clash disables confirm | Cypress | specified |
+| `FR-SBOOK-06` | staff `POST /appointments` with `patient_id` | staff booking integration | specified |
+| `FR-SBOOK-07` | confirmation email | `email-stub` integration | specified |
+| `FR-SBOOK-08` | audit `on_behalf` | staff booking integration | specified |
+| `FR-SBOOK-09` | `409` keeps the form | Cypress | specified |
+| `FR-SBLK-01` | Block Time / cell → `F-11` dialog | Cypress | specified |
+| `FR-SBLK-02` | `F-11` conflict rules | Cypress (`409` shown) | specified |
+| `FR-SBLK-03` | block details and Remove | Cypress; `f18-schedule-e2e.cy.ts` | specified |
+| `FR-SBLK-04` | appointment details | Cypress | specified |
 
 ---
 

@@ -4,7 +4,7 @@ title: Data Model — Queue
 status: active
 parent: docs/SPEC.md
 related: [data-model/_overview.md, index/business-rules.md, features/F-09-master-view-call-next.md]
-last_verified: 2026-12-21
+last_verified: 2026-12-22
 ---
 
 # Data Model — Queue
@@ -18,7 +18,7 @@ last_verified: 2026-12-21
 | `patient_id` | FK → `Patient` | Required; guest walk-ins use a guest `Patient` row (`OQ-04`) |
 | `doctor_id` | FK → `Doctor` | `data-model/clinic-resources.md` |
 | `room_id` | FK → `Room`, nullable | Null only on tickets with no room: issued before `F-17`, or from a PM booking check-in |
-| `queue_date` | Date | Local clinic calendar day; UTC midnight storage convention (`OQ-14`) |
+| `queue_date` | Date | Local clinic calendar day, written as UTC midnight of that day by `queueDateFor()` (`queue/locks.ts`). Raw SQL reads it as the clinic date (`OQ-14`) |
 | `queue_number` | String | `B-###`, reset per doctor per local clinic day (`OQ-16`) |
 | `queue_status` | Enum(`waiting`, `called`, `in_progress`, `completed`, `no_show`) | Distinct from `Appointment.status`; see mapping note below |
 | `is_emergency_override` | Boolean | |

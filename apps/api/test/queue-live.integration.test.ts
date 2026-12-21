@@ -11,8 +11,8 @@ import { createDoctorWithId } from "./fixtures";
 const marker = `queue-live-test-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const password = "correct horse battery staple";
 const clinicNow = "2030-02-10T03:00:00.000Z";
-const queueDate = new Date(Date.UTC(2030, 1, 10, -8));
-const previousQueueDate = new Date(Date.UTC(2030, 1, 9, -8));
+const queueDate = new Date(Date.UTC(2030, 1, 10)); // 10 Feb, the clinic day
+const previousQueueDate = new Date(Date.UTC(2030, 1, 9));
 let server: Server;
 let baseUrl: string;
 let doctorId: string;

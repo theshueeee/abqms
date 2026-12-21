@@ -236,6 +236,10 @@ test("staff can register a guest walk-in atomically", async () => {
   assert.equal(ticket.appointment_id, appointment.appointment_id);
   assert.equal(ticket.checkin_method, "manual");
   assert.equal(ticket.is_checkin_verified, false);
+  // 11:00 clinic time on 10 Feb: the DATE column holds the clinic's calendar day, not the day before.
+  const [stored] = await prisma.$queryRaw<{ day: string }[]>`
+    SELECT "queue_date"::text AS day FROM "QueueTicket" WHERE "ticket_id" = ${ticket.ticket_id}::uuid`;
+  assert.equal(stored.day, "2030-02-10");
 });
 
 test("walk-in registration is refused in PM mode", async () => {

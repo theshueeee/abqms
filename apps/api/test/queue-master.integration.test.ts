@@ -10,7 +10,7 @@ import { prisma } from "../src/db";
 const marker = `queue-master-test-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const password = "correct horse battery staple";
 const clinicNow = "2030-03-11T02:00:00.000Z"; // 10:00 clinic time
-const queueDate = new Date(Date.UTC(2030, 2, 11, -8));
+const queueDate = new Date(Date.UTC(2030, 2, 11)); // 11 Mar, the clinic day
 let server: Server;
 let baseUrl: string;
 let adminId: string;

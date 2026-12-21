@@ -64,3 +64,64 @@ export async function callNext(doctorId: string, expectedCurrentTicketId: string
     throw error;
   }
 }
+
+/** F-10: the dialog's quick-reason chips. They only fill the reason text; the API takes any reason. */
+export const QUICK_REASONS = ["Medical Emergency", "Doctor Referral", "Admin Priority"] as const;
+
+export type OverridePreview = {
+  ticket: {
+    ticket_id: string;
+    queue_number: string;
+    patient_name: string;
+    service: string;
+    duration_minutes: number;
+    current_place: number;
+    new_place: number;
+  };
+  displaced: {
+    ticket_id: string;
+    queue_number: string;
+    patient_name: string;
+    current_place: number;
+    new_place: number;
+    /** The queue number that held the new place before the override. */
+    pushed_to_slot: string;
+    delay_minutes: number;
+  }[];
+  /** The waiting order the preview was computed from; confirm sends it back. */
+  waiting_ticket_ids: string[];
+};
+
+export type OverrideResult =
+  | { kind: "applied"; doctor: MasterViewDoctor }
+  | { kind: "stale"; preview: OverridePreview }
+  | { kind: "refused"; message: string };
+
+export function previewOverride(ticketId: string): Promise<OverridePreview> {
+  return apiRequest<OverridePreview>(
+    `/queue/emergency-override/preview?ticket_id=${encodeURIComponent(ticketId)}`,
+    { method: "GET", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) },
+  );
+}
+
+/** Sends the order the preview showed, so an outdated preview is refused rather than applied (OQ-13). */
+export async function confirmOverride(preview: OverridePreview, reason: string): Promise<OverrideResult> {
+  try {
+    const body = await apiRequest<{ doctor: MasterViewDoctor }>("/queue/emergency-override", {
+      method: "POST",
+      body: JSON.stringify({
+        ticket_id: preview.ticket.ticket_id,
+        reason,
+        expected_waiting_ticket_ids: preview.waiting_ticket_ids,
+      }),
+    });
+    return { kind: "applied", doctor: body.doctor };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 409) {
+      const body = error.body as { code?: string; preview?: OverridePreview } | undefined;
+      if (body?.code === "stale" && body.preview) return { kind: "stale", preview: body.preview };
+      return { kind: "refused", message: error.message };
+    }
+    throw error;
+  }
+}

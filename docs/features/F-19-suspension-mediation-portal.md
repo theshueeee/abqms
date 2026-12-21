@@ -2,7 +2,7 @@
 id: F-19
 title: Suspension Mediation Portal
 spec_status: complete
-delivery_status: tested
+delivery_status: shipped
 blocked_by: []
 parent: docs/SPEC.md
 related: [api/accounts.md, api/appointments.md, data-model/moderation.md, data-model/scheduling.md, frontend/pages/staff-compliance.md, features/F-12-flagging-and-suspension.md, features/F-14-notifications.md]

@@ -215,6 +215,13 @@ walk-in registration also take, and the request names the ticket the caller sees
 changes nothing, so simultaneous presses advance exactly one ticket. Positions are not rewritten.
 Emergency overrides (`F-10`) must take the same lock; their ordering rule stays with `F-10`.
 
+**Status: decided 2026-12-21 for emergency overrides.** An override moves a `waiting` or `called` ticket
+ahead of every ordinary waiting ticket and behind emergencies already waiting. It runs under the same
+doctor-day lock and renumbers the waiting tickets' `current_position` consecutively from the in-progress
+ticket's position + 1 (1 if nobody is in consultation); `original_position` never changes. The request
+names the waiting order its preview showed; if that changed, it returns `409` with a fresh preview. There
+is no undo. OQ-13 is closed.
+
 ## OQ-14 — No timezone policy
 
 **Problem:** `QueueTicket.queue_date` is a `Date` while everything else is `DateTime`, and no timezone is
@@ -332,6 +339,10 @@ server-side (`BR-07`). The patient's own records route remains open.
 
 **Status: decided (partial) 2026-12-21.** The patient's own records are read through
 `GET /patients/me/records` (`F-02`, `FR-AUTH-08`), patient only; contract in `api/auth.md`.
+
+**Status: decided (partial) 2026-12-21.** The emergency-override impact preview is
+`GET /queue/emergency-override/preview?ticket_id=` (`F-10`, `FR-OVR-03`), admin only and read-only;
+contract in `api/walkin-queue.md`.
 
 ## OQ-20 — OCR provider, upload limits and PII retention
 

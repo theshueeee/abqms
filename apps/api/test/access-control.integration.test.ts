@@ -72,6 +72,8 @@ const routes: Record<Access, string[]> = {
     "DELETE /rooms/:id",
     "GET /queue/master-view",
     "POST /queue/call-next",
+    "GET /queue/emergency-override/preview",
+    "POST /queue/emergency-override",
     "GET /appointments/schedule",
     "GET /patients/search",
     "POST /appointments/:id/follow-up",

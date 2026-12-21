@@ -68,8 +68,9 @@ Owns AM walk-in registration (OCR + manual) and the live queue surface.
 active doctor plus any deleted doctor with tickets today; with it, only that doctor (`400` malformed,
 `404` unknown). Each doctor entry is `{ doctor_id, doctor_name, current_ticket_id, waiting, in_progress,
 completed }`. `waiting` holds `waiting` and `called` tickets in queue order; `completed` is newest first;
-`no_show` tickets are left out. Each ticket is `{ ticket_id, queue_number, status, patient_name, service,
-doctor_name, room_name, is_emergency_override, arrived_at, called_at, completed_at }`. Names of deleted
+`no_show` tickets are left out. Each ticket is `{ ticket_id, appointment_id, is_follow_up, queue_number, status, patient_name, service,
+doctor_name, room_name, is_emergency_override, arrived_at, called_at, completed_at }` (`appointment_id` and
+`is_follow_up` added by `F-16`). Names of deleted
 doctors and rooms still show (`FR-MASTER-10`); `room_name` is `null` for a ticket without a room.
 
 `POST /queue/call-next` (admin) takes `{ doctor_id, expected_current_ticket_id: uuid | null }`, where the

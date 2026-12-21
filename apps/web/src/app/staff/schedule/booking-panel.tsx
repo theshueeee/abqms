@@ -5,6 +5,7 @@ import type { FormEvent, KeyboardEvent as ReactKeyboardEvent } from "react";
 import { ApiError } from "@/lib/api";
 import { formatClinicTime } from "@/lib/datetime";
 import {
+  bookFollowUp,
   bookForPatient,
   fetchAvailability,
   listActiveServices,
@@ -24,6 +25,14 @@ const labelClass = "mb-1.5 block text-sm font-semibold text-slate-700";
 
 export type BookingPrefill = { doctorId: string; date: string; time: string };
 
+/** F-16: booking the next visit of a completed one. The patient is fixed to that visit's. */
+export type FollowUpOf = {
+  appointmentId: string;
+  patient: { full_name: string; email?: string; phone_number?: string };
+  /** For example "Follow-up to the 9 Jun, 3:00 PM visit with Dr Lim". */
+  description: string;
+};
+
 function isStatus(error: unknown, status: number): boolean {
   return error instanceof ApiError && error.status === status;
 }
@@ -36,12 +45,14 @@ function dateLabel(date: string): string {
 /** The "Book Appointment" side panel (a full-screen sheet on phones). */
 export function BookingPanel({
   prefill,
+  followUpOf,
   doctors,
   onClose,
   onBooked,
   onConflict,
 }: {
   prefill: BookingPrefill;
+  followUpOf?: FollowUpOf;
   doctors: Array<{ doctor_id: string; full_name: string }>;
   onClose: () => void;
   onBooked: (message: string) => Promise<void>;
@@ -69,8 +80,10 @@ export function BookingPanel({
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
 
+  const panel = useRef<HTMLElement>(null);
   useEffect(() => {
-    searchInput.current?.focus();
+    // With no search to type in (a follow-up), focus goes to the first field.
+    (searchInput.current ?? panel.current?.querySelector<HTMLElement>("select"))?.focus();
   }, []);
 
   const loadServices = useCallback(async () => {
@@ -144,7 +157,7 @@ export function BookingPanel({
   const chosenInstant = time ? slotInstant(date, time) : "";
   const fits = Boolean(slots && chosenInstant && slots.includes(chosenInstant));
   const clash = Boolean(slots && time && !fits && service);
-  const canConfirm = Boolean(patient && service && doctor && fits) && !busy;
+  const canConfirm = Boolean((patient || followUpOf) && service && doctor && fits) && !busy;
   const enabledResults = results?.filter((entry) => entry.account_status !== "suspended") ?? [];
 
   function choose(match: PatientMatch) {
@@ -171,18 +184,23 @@ export function BookingPanel({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canConfirm || saving.current || !patient || !doctor || !service) return;
+    const who = followUpOf?.patient ?? patient;
+    if (!canConfirm || saving.current || !who || !doctor || !service) return;
     saving.current = true;
     setBusy(true);
     setError("");
     try {
-      await bookForPatient({
-        patient_id: patient.patient_id,
+      const slot = {
         doctor_id: doctor.doctor_id,
         appointment_type_id: service.appointment_type_id,
         scheduled_datetime: chosenInstant,
-      });
-      await onBooked(`Booked ${patient.full_name} with ${doctor.full_name} at ${formatClinicTime(chosenInstant)}`);
+      };
+      if (followUpOf) await bookFollowUp(followUpOf.appointmentId, slot);
+      else await bookForPatient({ ...slot, patient_id: patient!.patient_id });
+      const when = `${dateLabel(date)}, ${formatClinicTime(chosenInstant)}`;
+      await onBooked(followUpOf
+        ? `Booked a follow-up for ${who.full_name} with ${doctor.full_name} on ${when}`
+        : `Booked ${who.full_name} with ${doctor.full_name} at ${formatClinicTime(chosenInstant)}`);
     } catch (failure) {
       if (isStatus(failure, 401)) {
         window.location.assign("/login");
@@ -209,8 +227,9 @@ export function BookingPanel({
 
   return (
     <aside
+      ref={panel}
       role="dialog"
-      aria-label="Book appointment"
+      aria-label={followUpOf ? "Book follow-up" : "Book appointment"}
       data-cy="booking-panel"
       onKeyDown={(event) => {
         if (event.key === "Escape" && !busy && !(event.target instanceof HTMLInputElement && results)) onClose();
@@ -218,7 +237,7 @@ export function BookingPanel({
       className="fixed inset-0 z-30 flex flex-col bg-white shadow-[0_18px_50px_rgba(24,33,31,0.18)] md:inset-y-0 md:left-auto md:right-0 md:w-[360px] md:border-l md:border-slate-200"
     >
       <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-        <h2 className="text-lg font-black">Book Appointment</h2>
+        <h2 className="text-lg font-black">{followUpOf ? "Book Follow-up" : "Book Appointment"}</h2>
         <button type="button" onClick={onClose} disabled={busy} aria-label="Close" className="flex h-10 w-10 items-center justify-center rounded-full text-xl text-slate-500 hover:bg-slate-100">
           ×
         </button>
@@ -226,6 +245,16 @@ export function BookingPanel({
       <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
         <fieldset disabled={busy} className="min-h-0 flex-1 space-y-4 overflow-y-auto border-0 px-5 py-4">
           <legend className="sr-only">Booking details</legend>
+          {followUpOf ? (
+            <div data-cy="follow-up-patient" className="rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-sm [overflow-wrap:anywhere]">
+              <p className="text-xs font-bold uppercase tracking-wide text-teal-800">Patient</p>
+              <p className="font-bold">{followUpOf.patient.full_name}</p>
+              {followUpOf.patient.email ? (
+                <p className="text-slate-600">{followUpOf.patient.email} · {followUpOf.patient.phone_number}</p>
+              ) : null}
+              <p className="mt-1 text-slate-700">{followUpOf.description}</p>
+            </div>
+          ) : (
           <div>
             <label htmlFor="booking-patient" className={labelClass}>Patient Search</label>
             {patient ? (
@@ -305,6 +334,7 @@ export function BookingPanel({
               </>
             )}
           </div>
+          )}
 
           <div>
             <label htmlFor="booking-service" className={labelClass}>Service Required</label>

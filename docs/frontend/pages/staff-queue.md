@@ -36,6 +36,12 @@ Built 2026-12-21 (`F-09`). There is no Figma frame; it follows the staff Setting
 - Results: "Now serving A-003.", "Consultation finished. No one else is waiting.", "No one is waiting."
   (no-op), or, on `409`, "The queue had already moved on. It has been refreshed; check it and try again."
 
+## Follow-ups (`F-16`)
+
+Each completed ticket has a **Book follow-up** link that opens the `F-18` booking panel with that patient
+fixed, the ticket's doctor if still active, and the next clinic day. A success message reads "Booked a
+follow-up for <patient> with <doctor> on <date, time>". Follow-up tickets carry a "Follow-up" tag.
+
 ## Integration
 
 - `GET /api/queue/master-view`, `POST /api/queue/call-next`; client in `apps/web/src/lib/master-view.ts`;

@@ -14,6 +14,9 @@ export type ScheduleAppointment = {
   scheduled_datetime: string;
   end_datetime: string;
   status: AppointmentStatus;
+  /** F-16: a follow-up names the visit it continues. */
+  is_follow_up: boolean;
+  parent: { appointment_id: string; scheduled_datetime: string } | null;
   appointment_type: { appointment_type_id: string; appointment_type: string };
   patient: { patient_id: string; full_name: string; email: string; phone_number: string };
 };
@@ -94,6 +97,13 @@ export type StaffBooking = {
 
 export async function bookForPatient(input: StaffBooking): Promise<void> {
   await apiRequest("/appointments", { method: "POST", body: JSON.stringify(input) });
+}
+
+export type FollowUpBooking = Omit<StaffBooking, "patient_id">;
+
+/** F-16: books the next visit of a completed one; the patient comes from that visit. */
+export async function bookFollowUp(parentAppointmentId: string, input: FollowUpBooking): Promise<void> {
+  await apiRequest(`/appointments/${parentAppointmentId}/follow-up`, { method: "POST", body: JSON.stringify(input) });
 }
 
 /** Today's date in clinic time, as YYYY-MM-DD. `now` is for tests. */

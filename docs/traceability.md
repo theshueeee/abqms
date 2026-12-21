@@ -35,7 +35,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-13` | Analytics Dashboard | blocked | specified | OQ-17, OQ-22 | 8 | `feat(F-13)` |
 | `F-14` | Notifications | blocked | specified | OQ-12, OQ-14, D-06 | 8 | `feat(F-14)` |
 | `F-15` | Audit Logging | blocked | specified | OQ-08, OQ-22 | 8 | `feat(F-15)` |
-| `F-16` | Follow-up Booking | blocked | specified | OQ-15 | 7 | `feat(F-16)` |
+| `F-16` | Follow-up Booking | complete | tested | — | 8 | `feat(F-16)` |
 | `F-17` | Doctor & Room Management (Admin Settings) | complete | tested | — | 12 | `feat(F-17)` |
 | `F-18` | Staff Schedule Calendar | complete | tested | — | 22 | `feat(F-18)` |
 | `F-19` | Suspension Mediation Portal | complete | specified | FR-MED-12 waits on `F-14` | 18 | `feat(F-19)` |
@@ -99,7 +99,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `OQ-12` | `F-02`, `F-14` | decided for F-02; open for F-14 |
 | `OQ-13` | `F-08`, `F-09`, `F-10` | decided for F-08 and F-09 (2026-12-21); override ordering open for `F-10` |
 | `OQ-14` | `F-05`, `F-07`, `F-13`, `F-14` | decided |
-| `OQ-15` | `F-04`, `F-07`, `F-13`, `F-16` | decided |
+| `OQ-15` | `F-04`, `F-07`, `F-13`, `F-16` | decided (chain depth: 2026-12-21, `F-16`) |
 | `OQ-16` | `F-07`, `F-08` | decided |
 | `OQ-17` | `F-08`, `F-13` | decided for F-08; open for F-13 |
 | `OQ-18` | `F-08`, `F-09` | decided (F-09: 2026-12-21) |
@@ -356,13 +356,15 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 
 | ID | API / artifact | Test | Status |
 |---|---|---|---|
-| `FR-FUP-01` | `POST /appointments/:id/follow-up` | role guard | specified |
-| `FR-FUP-02` | parent linkage | integration | specified |
-| `FR-FUP-03` | completed-parent rule | negative | specified |
-| `FR-FUP-04` | cap interaction | arithmetic unit (per `OQ-15`) | open ⚠ |
-| `FR-FUP-05` | chain traversal | depth 1/2 unit | specified |
-| `FR-FUP-06` | → `F-14` | email enqueue | specified |
-| `FR-FUP-07` | chain depth policy | per `OQ-15` | open ⚠ |
+| `FR-FUP-01` | `POST /appointments/:id/follow-up` admin only | `followup.integration.test.ts` (patient `403`), `access-control.integration.test.ts` | tested |
+| `FR-FUP-02` | parent linkage, patient, channel, status | `followup.integration.test.ts` | tested |
+| `FR-FUP-03` | completed-parent rule, unknown/malformed id | `followup.integration.test.ts` | tested |
+| `FR-FUP-04` | `F-04` slot rules; no cap (`OQ-15`) | `followup.integration.test.ts` (taken, blocked, past, grid, PM, suspended, removed doctor) | tested |
+| `FR-FUP-05` | links in schedule, Master View, patient records | `followup.integration.test.ts`; `f16-followup-ui.cy.ts` | tested |
+| `FR-FUP-06` | → `F-14` | shares the booking path; email test moves to `F-14` | deferred to `F-14` |
+| `FR-FUP-07` | unlimited depth, several per visit | `followup.integration.test.ts` (depth 2, two from one visit) | tested |
+| `FR-FUP-08` | audit details | `followup.integration.test.ts` | tested |
+| `FR-FUP-UI-01`…`05` | Schedule, Queue, Records | `f16-followup-ui.cy.ts`; `f16-followup-e2e.cy.ts` | tested |
 
 ### `F-17` Doctor & Room Management — `features/F-17-doctor-room-management.md`
 

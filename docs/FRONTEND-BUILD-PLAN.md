@@ -82,7 +82,8 @@ Continue in the dependency-safe order:
 10. F-13 — Analytics
 11. F-14 — Notifications
 12. F-15 — Audit logging
-13. F-16 — Follow-up booking
+13. F-16 — Follow-up booking: **Book follow-up** on completed visits in `/staff/schedule` and `/staff/queue`,
+    and the link in Patient Records. Specified and built 2026-12-21.
 14. F-17 — Doctor and room management. The walk-in doctor/room selectors ship with the walk-in rework
     (F-07); the admin Settings page (`/staff/settings`) was built 2026-12-20, ahead of F-09, so admins can
     manage them without calling the API.

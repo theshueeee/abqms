@@ -28,7 +28,7 @@ it they can book an appointment for a patient and block a doctor's time. Doctors
 
 ## Out of scope
 
-- Follow-up booking chained to a completed visit (`F-16`, still blocked). The screenshot's
+- Follow-up booking chained to a completed visit (`F-16`, built on top of this feature). The screenshot's
   "Book Follow-up" title is renamed "Book Appointment" (decision 1).
 - Rescheduling, cancelling or checking in from the calendar. Appointment cards are read-only here.
 - The AM walk-in queue. It stays in `F-09`; the calendar only links to it (`BR-04`).

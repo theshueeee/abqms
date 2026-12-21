@@ -32,7 +32,7 @@ Queue mutation (`F-09`, `F-10`), staff Master View.
 - `OQ-17` — resolved for F-08: estimated wait sums expected service durations for active tickets
   ahead. F-13 analytics formulas remain open.
 - `OQ-18` — resolved for F-08: the patient client polls every 5 seconds with a maximum
-  commit-to-view delay of 10 seconds. F-09 transport remains open.
+  commit-to-view delay of 10 seconds. F-09 uses the same transport (decided 2026-12-21).
 - `OQ-16` — resolved: queue numbers use `B-###` per doctor and clinic-local day.
 
 ## Requirements
@@ -79,9 +79,10 @@ Queue mutation (`F-09`, `F-10`), staff Master View.
 ## Implementation status
 
 **Built 2026-12-20:** `/patient/queue`, the dashboard queue card and the API fields for `FR-QUEUE-08` and
-`FR-QUEUE-09` (`frontend/pages/patient-live-queue.md`). The feature stays `built` until `F-09` and
-`F-10` supply the real call-next and override actions; the end-to-end test completes a ticket directly in
-the database.
+`FR-QUEUE-09` (`frontend/pages/patient-live-queue.md`). The feature stays `built` until `F-10` supplies the
+real override action. Real call-next exists since `F-09` (2026-12-21): `queue-master.integration.test.ts`
+shows the live queue following it. The end-to-end test still completes a ticket directly in the database,
+because call-next would also start the next patient.
 
 ## Commit scope
 

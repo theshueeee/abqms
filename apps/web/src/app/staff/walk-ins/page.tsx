@@ -293,6 +293,9 @@ function QueueSuccess({
       >
         Register another patient
       </button>
+      <a href="/staff/queue" className="mt-3 block text-sm font-bold text-teal-800 underline">
+        View the queue
+      </a>
     </section>
   );
 }

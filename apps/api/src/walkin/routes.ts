@@ -7,6 +7,7 @@ import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
 import { hashPassword } from "../auth/security";
 import { recordAudit } from "../audit";
 import { lockActiveDoctor, lockActiveRoom } from "../clinic-resources/locks";
+import { lockDoctorDay } from "../queue/locks";
 import { prisma } from "../db";
 import { IdTextRecognizer, parseMyKadNumber, recognizeWithTesseract } from "./ocr";
 
@@ -318,8 +319,7 @@ export function createWalkinRouter(
       }
 
       const registration = await prisma.$transaction(async (transaction) => {
-        const lockKey = `${input.doctor_id}:${local.year}-${String(local.month).padStart(2, "0")}-${String(local.day).padStart(2, "0")}`;
-        await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
+        await lockDoctorDay(transaction, input.doctor_id, now);
         if (!(await lockActiveDoctor(transaction, input.doctor_id))) throw new Error("DOCTOR_NOT_FOUND");
         if (!(await lockActiveRoom(transaction, input.room_id))) throw new Error("ROOM_NOT_FOUND");
         // Half-open, so registration works again at the exact end of the time off.

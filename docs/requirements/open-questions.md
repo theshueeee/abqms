@@ -96,6 +96,9 @@ may toggle it).
 `F-17`, admin-managed and chosen at walk-in registration. What stays open is the capacity rule only:
 whether a room can be "full", what that means, and how `F-09` pauses calls. `F-09` stays blocked on it.
 
+**Status: decided 2026-12-21.** There is no capacity rule: a room is never "full" and call-next never
+pauses for one. `FR-MASTER-05` is removed from `F-09`.
+
 ## OQ-06 — AM/PM dual-mode boundaries are undefined
 
 **Problem:** `BR-04` gates the entire product (walk-in vs booking) but no clock boundary, holiday rule or
@@ -200,6 +203,14 @@ racing a call-next — from producing duplicate or skipped positions.
 **Status: partially decided 2026-12-13.** F-08 live reads order active tickets by
 `current_position`, then `created_at`, then `ticket_id`. Mutation ordering and concurrency safety
 for call-next and emergency overrides remain open.
+
+**Status: decided 2026-12-21 for call-next.** Call-next picks the first `waiting` or `called` ticket in
+the same order. It runs in one transaction under the doctor-day advisory lock that booking, check-in and
+walk-in registration also take, and the request names the ticket the caller sees in consultation
+(`expected_current_ticket_id`). If that is no longer the in-progress ticket the request returns `409` and
+changes nothing, so simultaneous presses advance exactly one ticket. Positions are not rewritten.
+Emergency overrides (`F-10`) must take the same lock; their ordering rule stays with `F-10`.
+
 ## OQ-14 — No timezone policy
 
 **Problem:** `QueueTicket.queue_date` is a `Date` while everything else is `DateTime`, and no timezone is
@@ -283,6 +294,10 @@ acceptable propagation delay, and specify authentication and scoping for the cha
 every 5 seconds, scoped to the caller's ticket, doctor, and current clinic-local day. Queue changes
 must appear in the patient view within 10 seconds (`NFR-RT-02`). F-09 transport/auth and its
 propagation budget remain open.
+
+**Status: decided 2026-12-21 for F-09.** Master View is an admin-only endpoint polled every 5 seconds,
+paused while the tab is hidden. The same 10-second budget applies. A call-next response carries the
+doctor's updated queue, so the admin who pressed sees the change at once.
 
 ## OQ-19 — API conventions omitted and several required endpoints are missing
 

@@ -1,10 +1,11 @@
 import { Prisma, QueueStatus, StaffRole } from "@prisma/client";
-import { Router } from "express";
+import { Response, Router } from "express";
 import { z } from "zod";
 import { recordAudit } from "../audit";
 import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
 import { prisma } from "../db";
 import { clinicDateString, lockDoctorDay } from "./locks";
+import { OverridePlan, planOverride, renumber } from "./override";
 
 const TIME_ZONE = "Asia/Kuala_Lumpur";
 export const ACTIVE_QUEUE_STATUSES: QueueStatus[] = ["waiting", "called", "in_progress"];
@@ -19,6 +20,15 @@ const callNextSchema = z.object({
   doctor_id: z.string().uuid(),
   // The ticket the caller sees in consultation; a stale value means someone else already advanced.
   expected_current_ticket_id: z.string().uuid().nullable(),
+});
+
+const ticketIdSchema = z.string().uuid();
+const overrideSchema = z.object({
+  ticket_id: z.string().uuid(),
+  // Free text; the dialog's quick-reason chips fill it with a label (BR-05). Stored as typed.
+  reason: z.string().max(500).refine((value) => value.trim().length > 0),
+  // The waiting order the caller's preview showed; a different order means the preview is stale.
+  expected_waiting_ticket_ids: z.array(z.string().uuid()),
 });
 
 function localDateParts(date: Date): { year: number; month: number; day: number } {
@@ -198,7 +208,261 @@ export function createQueueRouter(): Router {
     }
   });
 
+  router.get(
+    "/emergency-override/preview",
+    requireAuth([StaffRole.admin]),
+    async (request, response) => {
+      response.setHeader("Cache-Control", "no-store");
+      const ticketId = ticketIdSchema.safeParse(request.query.ticket_id);
+      if (!ticketId.success) {
+        response.status(400).json({ error: "Invalid ticket_id" });
+        return;
+      }
+      try {
+        const context = await loadOverrideContext(prisma, ticketId.data, clinicNow());
+        if (context.kind !== "ok") {
+          sendOverrideRefusal(response, context);
+          return;
+        }
+        response.json(context.preview);
+      } catch (error) {
+        console.error("Override preview failed", error);
+        response.status(500).json({ error: "Unable to preview the override" });
+      }
+    },
+  );
+
+  router.post(
+    "/emergency-override",
+    requireAuth([StaffRole.admin]),
+    async (request: AuthenticatedRequest, response) => {
+      response.setHeader("Cache-Control", "no-store");
+      const parsed = overrideSchema.safeParse(request.body);
+      if (!parsed.success) {
+        response.status(400).json({ error: "ticket_id, a reason and expected_waiting_ticket_ids are required" });
+        return;
+      }
+      const body = parsed.data;
+      const reason = body.reason;
+      const staffId = request.auth!.staffId!;
+      const now = clinicNow();
+      try {
+        const outcome = await applyOverride(body.ticket_id, body.expected_waiting_ticket_ids, reason, staffId, now);
+        if (outcome.kind !== "applied") {
+          sendOverrideRefusal(response, outcome);
+          return;
+        }
+        await recordAudit(staffId, "POST", "/queue/emergency-override", {
+          ticket_id: body.ticket_id,
+          patient_id: outcome.patientId,
+          doctor_id: outcome.doctorId,
+          reason,
+          original_position: outcome.originalPosition,
+          previous_position: outcome.previousPosition,
+          new_position: outcome.newPosition,
+          displaced_count: outcome.plan.displaced.length,
+        });
+        const [doctorView] = (await loadMasterView(now, outcome.doctorId)).doctors;
+        response.json({ ticket_id: body.ticket_id, new_place: outcome.plan.target.new_place, doctor: doctorView });
+      } catch (error) {
+        console.error("Emergency override failed", error);
+        response.status(500).json({ error: "Unable to apply the override" });
+      }
+    },
+  );
+
   return router;
+}
+
+type OverrideRefusal =
+  | { kind: "not_found" }
+  | { kind: "not_waiting" }
+  | { kind: "already_emergency" }
+  | { kind: "stale"; preview: OverridePreview };
+
+function sendOverrideRefusal(response: Response, refusal: OverrideRefusal): void {
+  switch (refusal.kind) {
+    case "not_found":
+      response.status(404).json({ error: "Queue ticket not found for today" });
+      return;
+    case "not_waiting":
+      response.status(409).json({ error: "Only a waiting patient can be moved to the front", code: "not_waiting" });
+      return;
+    case "already_emergency":
+      response.status(409).json({ error: "This patient is already an emergency", code: "already_emergency" });
+      return;
+    case "stale":
+      response.status(409).json({ error: "The queue changed since the preview", code: "stale", preview: refusal.preview });
+  }
+}
+
+type OverridePreview = {
+  ticket: {
+    ticket_id: string;
+    queue_number: string;
+    patient_name: string;
+    service: string;
+    duration_minutes: number;
+    current_place: number;
+    new_place: number;
+  };
+  displaced: {
+    ticket_id: string;
+    queue_number: string;
+    patient_name: string;
+    current_place: number;
+    new_place: number;
+    /** The queue number that held the new place before the override ("pushed to slot B-013"). */
+    pushed_to_slot: string;
+    delay_minutes: number;
+  }[];
+  waiting_ticket_ids: string[];
+};
+
+const overrideTicketSelect = {
+  ticket_id: true,
+  patient_id: true,
+  doctor_id: true,
+  queue_date: true,
+  queue_number: true,
+  queue_status: true,
+  is_emergency_override: true,
+  original_position: true,
+  current_position: true,
+  patient: { select: { full_name: true } },
+  appointment: {
+    select: { appointment_type: { select: { appointment_type: true, default_duration_minutes: true } } },
+  },
+} satisfies Prisma.QueueTicketSelect;
+
+type OverrideTicketRow = Prisma.QueueTicketGetPayload<{ select: typeof overrideTicketSelect }>;
+
+type OverrideContext =
+  | OverrideRefusal
+  | {
+      kind: "ok";
+      target: OverrideTicketRow;
+      waiting: OverrideTicketRow[];
+      inProgressPosition: number | null;
+      plan: OverridePlan;
+      preview: OverridePreview;
+    };
+
+// Reads the target and the doctor's waiting tickets for today. Inside the override transaction it runs
+// after the doctor-day lock, so the plan it returns is the one that gets written.
+async function loadOverrideContext(
+  client: Prisma.TransactionClient,
+  ticketId: string,
+  now: Date,
+): Promise<Exclude<OverrideContext, { kind: "stale" }>> {
+  const queueDate = queueDateFor(now);
+  const target = await client.queueTicket.findUnique({ where: { ticket_id: ticketId }, select: overrideTicketSelect });
+  // queue_date is a @db.Date: Prisma stores the UTC date of queueDateFor(now) and reads it back as UTC
+  // midnight, so compare the dates the way they were written (the same value every queue filter uses).
+  const storedDay = (date: Date) => date.toISOString().slice(0, 10);
+  if (!target || storedDay(target.queue_date) !== storedDay(queueDate)) return { kind: "not_found" };
+  const today = { doctor_id: target.doctor_id, queue_date: queueDate };
+  if (!WAITING_STATUSES.includes(target.queue_status)) return { kind: "not_waiting" };
+  if (target.is_emergency_override) return { kind: "already_emergency" };
+
+  const [waiting, inProgress] = await Promise.all([
+    client.queueTicket.findMany({
+      where: { ...today, queue_status: { in: WAITING_STATUSES } },
+      orderBy: QUEUE_ORDER,
+      select: overrideTicketSelect,
+    }),
+    client.queueTicket.findFirst({
+      where: { ...today, queue_status: "in_progress" },
+      orderBy: QUEUE_ORDER,
+      select: { current_position: true },
+    }),
+  ]);
+  const plan = planOverride(
+    waiting.map((row) => ({
+      ticket_id: row.ticket_id,
+      is_emergency_override: row.is_emergency_override,
+      duration_minutes: row.appointment.appointment_type.default_duration_minutes,
+    })),
+    ticketId,
+  );
+  const byId = new Map(waiting.map((row) => [row.ticket_id, row]));
+  const preview: OverridePreview = {
+    ticket: {
+      ticket_id: target.ticket_id,
+      queue_number: target.queue_number,
+      patient_name: target.patient.full_name,
+      service: target.appointment.appointment_type.appointment_type,
+      duration_minutes: target.appointment.appointment_type.default_duration_minutes,
+      current_place: plan.target.current_place,
+      new_place: plan.target.new_place,
+    },
+    displaced: plan.displaced.map((entry) => ({
+      ...entry,
+      queue_number: byId.get(entry.ticket_id)!.queue_number,
+      patient_name: byId.get(entry.ticket_id)!.patient.full_name,
+      pushed_to_slot: waiting[entry.new_place - 1].queue_number,
+    })),
+    waiting_ticket_ids: waiting.map((row) => row.ticket_id),
+  };
+  return { kind: "ok", target, waiting, inProgressPosition: inProgress?.current_position ?? null, plan, preview };
+}
+
+type OverrideOutcome =
+  | OverrideRefusal
+  | {
+      kind: "applied";
+      patientId: string;
+      doctorId: string;
+      originalPosition: number;
+      previousPosition: number;
+      newPosition: number;
+      plan: OverridePlan;
+    };
+
+// One transaction under the doctor-day lock that call-next, check-in, booking and walk-in also take (OQ-13).
+async function applyOverride(
+  ticketId: string,
+  expectedWaiting: string[],
+  reason: string,
+  staffId: string,
+  now: Date,
+): Promise<OverrideOutcome> {
+  const doctor = await prisma.queueTicket.findUnique({ where: { ticket_id: ticketId }, select: { doctor_id: true } });
+  if (!doctor) return { kind: "not_found" };
+  return prisma.$transaction(async (transaction) => {
+    await lockDoctorDay(transaction, doctor.doctor_id, now);
+    const context = await loadOverrideContext(transaction, ticketId, now);
+    if (context.kind !== "ok") return context;
+    const current = context.waiting.map((row) => row.ticket_id);
+    if (current.length !== expectedWaiting.length || current.some((id, index) => id !== expectedWaiting[index])) {
+      return { kind: "stale", preview: context.preview };
+    }
+
+    const positions = renumber(context.plan.order, context.inProgressPosition);
+    for (const row of context.waiting) {
+      const position = positions.get(row.ticket_id)!;
+      const isTarget = row.ticket_id === ticketId;
+      if (position === row.current_position && !isTarget) continue;
+      await transaction.queueTicket.update({
+        where: { ticket_id: row.ticket_id },
+        data: {
+          current_position: position,
+          ...(isTarget
+            ? { is_emergency_override: true, override_reason: reason, override_by_staff_id: staffId }
+            : {}),
+        },
+      });
+    }
+    return {
+      kind: "applied",
+      patientId: context.target.patient_id,
+      doctorId: context.target.doctor_id,
+      originalPosition: context.target.original_position,
+      previousPosition: context.target.current_position,
+      newPosition: positions.get(ticketId)!,
+      plan: context.plan,
+    };
+  });
 }
 
 type CallNextOutcome =

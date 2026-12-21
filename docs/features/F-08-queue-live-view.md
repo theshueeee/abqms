@@ -1,8 +1,8 @@
 ---
 id: F-08
 title: Live Queue View (Patient-Facing)
-spec_status: specified
-delivery_status: built
+spec_status: complete
+delivery_status: tested
 blocked_by: []
 parent: docs/SPEC.md
 related: [api/walkin-queue.md, data-model/queue.md, requirements/non-functional.md]
@@ -83,6 +83,9 @@ Queue mutation (`F-09`, `F-10`), staff Master View.
 real override action. Real call-next exists since `F-09` (2026-12-21): `queue-master.integration.test.ts`
 shows the live queue following it. The end-to-end test still completes a ticket directly in the database,
 because call-next would also start the next patient.
+
+**Tested 2026-12-21:** with `F-10` built, `f08-live-queue-e2e.cy.ts` overrides a later walk-in through the
+real API and the patient's open view moves from 0 to 1 patient ahead without a reload (`FR-QUEUE-07`).
 
 ## Commit scope
 

@@ -13,6 +13,7 @@ import { doctorsApi } from "@/lib/clinic-resources";
 import { clinicToday, shiftDate } from "@/lib/schedule";
 import { StaffNavigation } from "../staff-navigation";
 import { BookingPanel } from "../schedule/booking-panel";
+import { OverrideDialog } from "./override-dialog";
 import type { FollowUpOf } from "../schedule/booking-panel";
 
 const POLL_MS = 5000;
@@ -119,7 +120,10 @@ function useMasterView(enabled: boolean) {
     refreshRef.current();
   }, []);
 
-  return { state, applyDoctor, retry };
+  /** Polls now, keeping what is on screen until the answer arrives. */
+  const refresh = useCallback(() => refreshRef.current(), []);
+
+  return { state, applyDoctor, retry, refresh };
 }
 
 type FollowUpRequest = { ticket: MasterTicket; doctorId: string; opener: HTMLElement };
@@ -204,16 +208,21 @@ function Column({
 function DoctorQueue({
   doctor,
   onDoctor,
+  onRefresh,
   onFollowUp,
 }: {
   doctor: MasterViewDoctor;
   onDoctor: (doctor: MasterViewDoctor) => void;
+  onRefresh: () => void;
   onFollowUp: (request: FollowUpRequest) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
+  const [overriding, setOverriding] = useState(false);
+  const overrideButton = useRef<HTMLButtonElement>(null);
   const serving = doctor.in_progress[0];
   const nextUp = doctor.waiting[0];
+  const canOverride = doctor.waiting.some((ticket) => !ticket.is_emergency_override);
 
   async function press() {
     if (busy) return;
@@ -263,15 +272,46 @@ function DoctorQueue({
             {doctor.waiting.length} waiting
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => void press()}
-          disabled={busy || (!serving && !nextUp)}
-          className="inline-flex h-11 items-center justify-center rounded-full bg-[#087b78] px-5 text-sm font-bold text-white transition hover:bg-[#066764] disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {buttonLabel}
-        </button>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <button
+            ref={overrideButton}
+            type="button"
+            onClick={() => {
+              setNotice(null);
+              setOverriding(true);
+            }}
+            disabled={busy || !canOverride}
+            className="inline-flex h-11 items-center justify-center rounded-full border border-red-300 bg-white px-5 text-sm font-bold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Emergency override
+          </button>
+          <button
+            type="button"
+            onClick={() => void press()}
+            disabled={busy || (!serving && !nextUp)}
+            className="inline-flex h-11 items-center justify-center rounded-full bg-[#087b78] px-5 text-sm font-bold text-white transition hover:bg-[#066764] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {buttonLabel}
+          </button>
+        </div>
       </div>
+      {overriding ? (
+        <OverrideDialog
+          doctor={doctor}
+          returnFocus={() => overrideButton.current}
+          onClose={() => setOverriding(false)}
+          onApplied={(updated, queueNumber) => {
+            setOverriding(false);
+            onDoctor(updated);
+            setNotice({ tone: "success", text: `${queueNumber} moved to the front of the queue.` });
+          }}
+          onRefused={(message) => {
+            setOverriding(false);
+            setNotice({ tone: "error", text: message });
+            onRefresh();
+          }}
+        />
+      ) : null}
       {notice ? (
         <p
           role={notice.tone === "error" ? "alert" : "status"}
@@ -304,7 +344,7 @@ export default function StaffQueuePage() {
   const [role, setRole] = useState<"pending" | "admin">("pending");
   const [sessionError, setSessionError] = useState("");
   const [doctorFilter, setDoctorFilter] = useState("all");
-  const { state, applyDoctor, retry } = useMasterView(role === "admin");
+  const { state, applyDoctor, retry, refresh } = useMasterView(role === "admin");
   const [followUp, setFollowUp] = useState<FollowUpRequest | null>(null);
   const [activeDoctors, setActiveDoctors] = useState<Array<{ doctor_id: string; full_name: string }>>([]);
   const [announcement, setAnnouncement] = useState("");
@@ -403,7 +443,7 @@ export default function StaffQueuePage() {
             </p>
           ) : (
             shown.map((doctor) => (
-              <DoctorQueue key={doctor.doctor_id} doctor={doctor} onDoctor={applyDoctor} onFollowUp={(request) => void openFollowUp(request)} />
+              <DoctorQueue key={doctor.doctor_id} doctor={doctor} onDoctor={applyDoctor} onRefresh={refresh} onFollowUp={(request) => void openFollowUp(request)} />
             ))
           )}
         </div>

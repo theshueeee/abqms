@@ -38,19 +38,27 @@ Built 2026-12-21 (`F-09`). There is no Figma frame; it follows the staff Setting
 
 ## Emergency override (`F-10`)
 
-- Each waiting ticket that is not already an emergency has an **Emergency** button. It opens a dialog
-  titled "Emergency override for <number>, <patient>".
-- Reason: radio options Medical Emergency, Doctor Referral, Admin Priority and Other. Other shows a text
-  box (at most 500 characters). **Confirm override** stays disabled until a reason is given.
-- Impact preview, loaded from `GET /api/queue/emergency-override/preview` when the dialog opens: the
-  ticket's new place, then each displaced ticket as "B-004 Jane Tan: place 2 → 3, +15 min", or "Nobody
-  is displaced." when it is already first.
-- Confirm sends the preview's `waiting_ticket_ids`. It is disabled while the request runs. On success the
-  dialog closes, the response's doctor entry replaces the card, and the message reads
-  "B-007 moved to the front of the queue."
-- On a stale `409` the dialog shows the new preview with "The queue changed. Check the new impact and
-  confirm again." Other `409`s close the dialog with the server's message and refresh the queue.
-- Emergency tickets keep the rose "Emergency" badge. Polling continues while the dialog is open.
+Design: `frontend/staff-emergency-override-prototype.png`.
+
+- Each doctor card has an **Emergency override** button next to Call next, enabled when someone is
+  waiting who is not already an emergency. It opens a modal with a red header,
+  "⚠ Emergency Queue Override", and a close button.
+- Intro: "This action will immediately move the selected patient to the front of the queue. Use only for
+  verified clinical emergencies." (The design's "pausing current operations" is left out: nothing pauses.)
+- **Select Patient** (required): a dropdown of the doctor's waiting tickets that are not emergencies,
+  as "B-014 · Jane Tan".
+- **Reason for Override** (required): a text box, placeholder "Enter clinical justification…", at most
+  500 characters. **Quick Reason Select** chips (Medical Emergency, Doctor Referral, Admin Priority) fill
+  the text box.
+- **Queue Impact Preview**, loaded from `GET /api/queue/emergency-override/preview` once a patient is
+  chosen: one line per displaced ticket, "B-012 pushed to slot B-013 (+8 min)", or "Nobody is displaced."
+- Footer: **Cancel** and **Confirm Emergency Override**, disabled until a patient, a reason and the
+  preview are present, and while the request runs. Confirm sends the preview's `waiting_ticket_ids`.
+- Success closes the modal, replaces the card from the response and shows
+  "B-014 moved to the front of the queue."
+- A stale `409` shows the new preview with "The queue changed. Check the new impact and confirm again."
+  Other `409`s close the modal with the server's message and refresh the queue.
+- The design's "Notify displaced patients via WhatsApp" checkbox is not built (no WhatsApp channel).
 
 ## Follow-ups (`F-16`)
 

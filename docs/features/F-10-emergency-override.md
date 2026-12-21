@@ -2,7 +2,7 @@
 id: F-10
 title: Emergency Override
 spec_status: complete
-delivery_status: specified
+delivery_status: tested
 blocked_by: []
 parent: docs/SPEC.md
 related: [api/walkin-queue.md, data-model/queue.md, features/F-13-analytics.md]
@@ -45,14 +45,17 @@ The general queue advancement (`F-09`), compliance review of override abuse (`F-
 6. **Preview.** `GET /queue/emergency-override/preview?ticket_id=` lists the displaced tickets. Each
    moves back one place and waits longer by the target's service duration, the same arithmetic as the
    F-08 wait estimate.
-7. **Reasons.** The quick-select codes store their label. `other` stores the free text as typed
-   (not blank, at most 500 characters).
+7. **Reasons.** One free-text reason, not blank, at most 500 characters, stored as typed. The quick-reason
+   chips (Medical Emergency / Doctor Referral / Admin Priority) fill the text box (design:
+   `frontend/staff-emergency-override-prototype.png`).
+8. **No WhatsApp notice.** The design's "Notify displaced patients via WhatsApp" checkbox is not built:
+   there is no WhatsApp channel, and `F-14` is email only.
 
 ## Requirements
 
 | ID | Requirement | API |
 |---|---|---|
-| `FR-OVR-01` | Override requires a reason: quick-select (Medical Emergency / Doctor Referral / Admin Priority) or free text under Other (`BR-05`) | `POST /queue/emergency-override` |
+| `FR-OVR-01` | Override requires a non-blank reason; quick-reason chips (Medical Emergency / Doctor Referral / Admin Priority) fill it (`BR-05`) | `POST /queue/emergency-override` |
 | `FR-OVR-02` | The selected ticket moves to the front of its doctor's waiting tickets immediately, behind emergencies already waiting (decision 1) | `POST /queue/emergency-override` |
 | `FR-OVR-03` | Before confirming, staff can preview who is bumped and by how many places and minutes; a confirm based on an outdated preview is refused | `GET /queue/emergency-override/preview` |
 | `FR-OVR-04` | `is_emergency_override`, `override_reason`, `override_by_staff_id` and `original_position` are persisted | `POST /queue/emergency-override` |
@@ -84,7 +87,7 @@ The general queue advancement (`F-09`), compliance review of override abuse (`F-
 | Level | What | Fixtures |
 |---|---|---|
 | Unit | reorder function: displaced positions and delay arithmetic | `queue-ordering` |
-| Unit | quick-select values are a closed list; free text is accepted and stored verbatim | none |
+| Integration | a blank reason is refused; the reason is stored verbatim | none |
 | Integration | override moves to front; `original_position` unchanged | `queue-day` |
 | Integration | preview is side-effect free (snapshot state before/after) | `queue-day` |
 | Concurrency | override racing a call-next leaves consistent, gap-free positions | `queue-day` |
@@ -94,10 +97,14 @@ The general queue advancement (`F-09`), compliance review of override abuse (`F-
 
 None. `OQ-13` and `OQ-19` are decided for this feature (see Decisions).
 
-## Follow-up owed to `F-08`
+## Implementation status
 
-Once the emergency override exists, test it against the live queue and update `F-08`'s status (see its
-implementation status).
+**Built and tested 2026-12-21.** `apps/api/src/queue/override.ts` (ordering and renumbering, pure) and the
+two routes in `apps/api/src/queue/routes.ts`. The **Emergency override** button and dialog are on
+`/staff/queue` (`apps/web/src/app/staff/queue/override-dialog.tsx`). Tests: `queue-override.integration.test.ts`
+(13, including the race with call-next), `f10-override-ui.cy.ts` (8, mocked), `f10-override-e2e.cy.ts`
+(unmocked). The `F-08` follow-up is done: `f08-live-queue-e2e.cy.ts` shows a displaced patient's view
+gaining one patient ahead. `FR-OVR-05`'s repeat-offender signal is read by `F-13`.
 
 ## Commit scope
 

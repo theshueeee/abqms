@@ -104,25 +104,25 @@ that are not already emergencies can be overridden.
   "ticket": { "ticket_id", "queue_number", "patient_name", "service", "duration_minutes",
               "current_place", "new_place" },
   "displaced": [{ "ticket_id", "queue_number", "patient_name", "current_place", "new_place",
-                  "delay_minutes" }],
+                  "pushed_to_slot", "delay_minutes" }],
   "waiting_ticket_ids": ["…"]
 }
 ```
 
 Places count from 1 among the doctor's waiting tickets. Each displaced ticket moves back one place and
 waits `duration_minutes` longer (the target's service duration, as in the F-08 wait estimate).
+`pushed_to_slot` is the queue number that held the ticket's new place before the override.
 `waiting_ticket_ids` is the order the preview was computed from.
 
 `POST /queue/emergency-override` body:
 
 ```json
-{ "ticket_id": "uuid", "reason_code": "medical_emergency | doctor_referral | admin_priority | other",
-  "reason_text": "required when reason_code is other, at most 500 characters",
+{ "ticket_id": "uuid", "reason": "not blank, at most 500 characters",
   "expected_waiting_ticket_ids": ["uuid", "…"] }
 ```
 
-`override_reason` stores the quick-select label (`Medical Emergency`, `Doctor Referral`, `Admin Priority`)
-or, for `other`, the free text as typed. Responses:
+`override_reason` stores `reason` as typed. The dialog's quick-reason chips (`Medical Emergency`,
+`Doctor Referral`, `Admin Priority`) only fill the text. Responses:
 
 - `200 { ticket_id, new_place, doctor }`, where `doctor` is the Master View entry after the change.
 - `400` malformed body or missing reason; nothing changes.

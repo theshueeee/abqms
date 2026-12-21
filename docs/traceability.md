@@ -27,9 +27,9 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-05` | Check-in & Late Handling | complete | built | FR-CHKIN-05 (test: check-in ticket in Master View) | 6 | `feat(F-05)` |
 | `F-06` | Reschedule & Cancellation | complete | shipped | — | 9 | `feat(F-06)` |
 | `F-07` | Walk-in Registration (OCR + Manual) | complete | shipped | — | 19 | `feat(F-07)` |
-| `F-08` | Live Queue View (patient-facing) | complete | built | FR-QUEUE-07 real override (`F-10`) | 9 | `feat(F-08)` |
+| `F-08` | Live Queue View (patient-facing) | complete | tested | — | 9 | `feat(F-08)` |
 | `F-09` | Master View & Call-Next | complete | shipped | — | 9 | `feat(F-09)` |
-| `F-10` | Emergency Override | blocked | specified | OQ-19 (override ordering, `OQ-13`) | 7 | `feat(F-10)` |
+| `F-10` | Emergency Override | complete | tested | FR-OVR-05 analytics signal reads with `F-13` | 7 | `feat(F-10)` |
 | `F-11` | Time-Block Management | complete | shipped | — | 10 | `feat(F-11)` |
 | `F-12` | Flagging & Suspension Review | complete | shipped | — | 11 | `feat(F-12)` |
 | `F-13` | Analytics Dashboard | blocked | specified | OQ-17, OQ-22 | 8 | `feat(F-13)` |
@@ -55,7 +55,7 @@ booking panel. Their confirmation emails (`FR-SBOOK-07`, `FR-FUP-06`) arrive wit
 | `BR-02` | <5 reschedules / rolling 30 days | `F-06`, `F-12` | implemented — counted from `RescheduleLog` (`OQ-03` decided 2026-11-22) |
 | `BR-03` | 15-minute check-in window | `F-05` | implemented — window semantics fixed in `features/F-05-checkin-and-late-handling.md` |
 | `BR-04` | AM = walk-in, PM = booked | `F-04`, `F-07` | PM `[12:00,17:00)` scheduled-time window (`OQ-06`); request not clock-gated |
-| `BR-05` | Override needs reason + audit | `F-10`, `F-13`, `F-15` | specified |
+| `BR-05` | Override needs reason + audit | `F-10`, `F-13`, `F-15` | implemented — reason required, audited as `POST /queue/emergency-override` (`F-10`) |
 | `BR-06` | Audit is silent and non-blocking | `F-15` | implemented — write path (`recordAudit` on booking/reschedule/cancel/timeblock/override) on every audited route; read UI is `F-15` |
 | `BR-07` | Server-side RBAC on every route | `F-03` | implemented — `requireAuth` guard on every route + 401/403 sweep tested |
 | `BR-08` | Doctors are not system users | `F-03`, `F-16`, `F-17`, `F-18` | `OQ-02` decided 2026-12-15: separate `Doctor` table, built in `F-17` |
@@ -101,13 +101,13 @@ booking panel. Their confirmation emails (`FR-SBOOK-07`, `FR-FUP-06`) arrive wit
 | `OQ-10` | `F-12`, `F-13`, `F-19` | decided; extended 2026-12-21 (`warned`) |
 | `OQ-11` | `F-04`, `F-05`, `F-09` | decided |
 | `OQ-12` | `F-02`, `F-14` | decided for F-02; open for F-14 |
-| `OQ-13` | `F-08`, `F-09`, `F-10` | decided for F-08 and F-09 (2026-12-21); override ordering open for `F-10` |
+| `OQ-13` | `F-08`, `F-09`, `F-10` | decided (F-10 override ordering 2026-12-21) |
 | `OQ-14` | `F-05`, `F-07`, `F-13`, `F-14` | decided |
 | `OQ-15` | `F-04`, `F-07`, `F-13`, `F-16` | decided (chain depth: 2026-12-21, `F-16`) |
 | `OQ-16` | `F-07`, `F-08` | decided |
 | `OQ-17` | `F-08`, `F-13` | decided for F-08; open for F-13 |
 | `OQ-18` | `F-08`, `F-09` | decided (F-09: 2026-12-21) |
-| `OQ-19` | `F-02`, `F-04`, `F-06`, `F-10`, all | decided for F-04, F-06, F-12; open elsewhere |
+| `OQ-19` | `F-02`, `F-04`, `F-06`, `F-10`, all | decided for F-02, F-04, F-06, F-10, F-12; API conventions open |
 | `OQ-20` | `F-07`, `F-14` | decided |
 | `OQ-21` | `F-05`, `F-12`, `F-13`, `F-15` | decided; closed by `OQ-26` (2026-12-17) |
 | `OQ-26` | `F-03`, `F-11`, `F-12`, `F-13`, `F-15`, `F-17` | decided 2026-12-17: two roles, Patient and Admin; tested |
@@ -255,7 +255,7 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-QUEUE-04` | 5-second client polling (`OQ-18`) | `f08-live-queue-ui.cy.ts`, `f08-live-queue-e2e.cy.ts` | tested |
 | `FR-QUEUE-05` | response scoping | `queue-live.integration.test.ts` (PII-inspection) | tested |
 | `FR-QUEUE-06` | doctor + day scoping | `queue-live.integration.test.ts` (other doctor / other day) | built |
-| `FR-QUEUE-07` | override reflection | `queue-live.integration.test.ts` (simulated override); real flow with `F-10` | built ⚠ |
+| `FR-QUEUE-07` | override reflection | `queue-live.integration.test.ts`, `f08-live-queue-e2e.cy.ts` (real override) | tested |
 | `FR-QUEUE-08` | room on the ticket | `queue-live.integration.test.ts`, `f08-live-queue-ui.cy.ts`, `f08-live-queue-e2e.cy.ts` | tested |
 | `FR-QUEUE-09` | `now_serving`, `up_next` | `queue-live.integration.test.ts`, `f08-live-queue-ui.cy.ts` | tested |
 
@@ -278,13 +278,13 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 
 | ID | API / artifact | Test | Status |
 |---|---|---|---|
-| `FR-OVR-01` | `POST /queue/emergency-override` | missing-reason negative | specified |
-| `FR-OVR-02` | reorder | front-of-queue integration | specified ⚠ |
-| `FR-OVR-03` | preview route (missing) | side-effect-free test | open ⚠ |
-| `FR-OVR-04` | override fields | integration | specified |
-| `FR-OVR-05` | → `F-15`, `F-13` | audit + signal integration | specified |
-| `FR-OVR-06` | doctor/day scope | cross-queue negative | specified |
-| `FR-OVR-07` | role guard | patient-refused negative | specified |
+| `FR-OVR-01` | `POST /queue/emergency-override` | `queue-override.integration.test.ts` (blank reason), `f10-override-ui.cy.ts` | tested |
+| `FR-OVR-02` | reorder behind earlier emergencies | `queue-override.integration.test.ts`, `f10-override-e2e.cy.ts` | tested |
+| `FR-OVR-03` | `GET /queue/emergency-override/preview` | side-effect-free + stale `409` integration, `f10-override-ui.cy.ts` | tested |
+| `FR-OVR-04` | override fields | `queue-override.integration.test.ts` | tested |
+| `FR-OVR-05` | audit row; `F-15`, `F-13` read it | `queue-override.integration.test.ts` (audit) | built — signal with `F-13` |
+| `FR-OVR-06` | doctor/day scope | `queue-override.integration.test.ts` (other day `404`) | tested |
+| `FR-OVR-07` | role guard | `queue-override.integration.test.ts`, `access-control.integration.test.ts` | tested |
 
 ### `F-11` Time-Block Management — `features/F-11-timeblock-management.md`
 

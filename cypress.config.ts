@@ -40,13 +40,31 @@ async function findQueueTicket(ticketId: string) {
   }
 }
 
+/**
+ * F-10: overrides through the real API with an admin session cookie, from Node, so a spec can keep a
+ * patient signed in to the browser while an admin acts.
+ */
+async function emergencyOverride({ cookie, ticketId, reason }: { cookie: string; ticketId: string; reason: string }) {
+  const api = "http://localhost:3000/api/queue/emergency-override";
+  const preview = await fetch(`${api}/preview?ticket_id=${ticketId}`, { headers: { cookie } });
+  if (!preview.ok) throw new Error(`Preview failed: ${preview.status}`);
+  const { waiting_ticket_ids } = (await preview.json()) as { waiting_ticket_ids: string[] };
+  const response = await fetch(api, {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ ticket_id: ticketId, reason, expected_waiting_ticket_ids: waiting_ticket_ids }),
+  });
+  if (!response.ok) throw new Error(`Override failed: ${response.status}`);
+  return null;
+}
+
 export default defineConfig({
   e2e: {
     baseUrl: "http://localhost:4000",
     specPattern: "cypress/e2e/**/*.cy.ts",
     supportFile: false,
     setupNodeEvents(on) {
-      on("task", { findQueueTicket, completeQueueTicket });
+      on("task", { findQueueTicket, completeQueueTicket, emergencyOverride });
     },
   },
 });

@@ -51,7 +51,9 @@ against the same database the walk-in tests in it and in `f07-walkin-e2e` can fa
 
 Deployment uses NeonDB for PostgreSQL, Vercel for `apps/web`, and Render for `apps/api`. Production
 migrations must run through the API release process using the configured `DATABASE_URL`; secrets are
-provided by the hosting platforms and are never committed.
+provided by the hosting platforms and are never committed. Set `TRUST_PROXY=1` on Render, so the
+audit log (`F-15`) and the login throttle see each client's real IP. Leave it at `0` when nothing
+sits in front of the API.
 
 ## Neon setup
 

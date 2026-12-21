@@ -138,6 +138,13 @@ cannot be recorded faithfully, and the filter set is undefined.
 **Decision needed:** define an action namespace (or add an `event_type` column), add an actor-type
 discriminator, and specify filters and retention.
 
+**Status: decided 2026-12-21 (`F-15`).** `AuditLog` gains an `event` column (dotted semantic names
+such as `auth.login`, `account.system_flag` and `queue.emergency_override`), an `actor_type` enum
+(`patient`, `staff`, `system`; `user_id` is null for `system`) and `ip_address`. `action` and `resource`
+keep the HTTP verb and path. Existing rows are backfilled. The admin filters are date, role, module,
+event and actor. Only successful auth events are audited. The reminder cron event
+(`notification.reminder_sent`) is reserved for `F-14`. Full namespace: `features/F-15-audit-logging.md`.
+
 ## OQ-09 — Cancellation reason is required by the API but nullable in the model
 
 **Problem:** `PATCH /appointments/:id/cancel` requires `cancellation_reason_id`, but the column is
@@ -397,6 +404,9 @@ staff-readable review lists and the `dental_assistant` mention above.
 characters. Authentication returns generic failures, applies a 15-minute per-account/IP failed
 login block after five failures, and uses server-side database sessions. Remaining NFR targets stay
 open for the features that need them.
+
+**Status: audit retention decided 2026-12-21 (`F-15`).** Audit entries are kept indefinitely and never
+purged; revisit only if table size becomes a problem. The other NFR targets remain open.
 
 **Problem:** The spec states five qualitative constraints (`NFR-RT-01`, `NFR-AUTO-01`, `NFR-AUD-01`,
 `NFR-RBAC-01`, `NFR-UX-01`) but no numbers: no latency, capacity, availability, security policy

@@ -39,7 +39,7 @@ Figma. The individual page files preserve the visual observations and the implem
 | Patient Booking — Date/Time | [6-214](https://www.figma.com/proto/4vzskzwnRHQKcnW11Tqubg/DentaQueue?node-id=6-214&scaling=min-zoom&content-scaling=fixed&page-id=0%3A1) | `/patient/book` | Patient | F-04 | implemented; server-side service/doctor defaults + availability/booking Cypress pass |
 | Patient Reschedule | — | `/patient/reschedule` | Patient | F-06 | implemented; shared slot picker, limit-exceeded state and Cypress pass |
 | Patient Cancel | — | `/patient/cancel` | Patient | F-06 | implemented; reason select, actor contract and Cypress pass |
-| Suspension Mediation Portal | screenshot reference | `/staff/compliance` | Admin | F-12, F-19 | F-12 two-list page implemented; F-19 redesign specified, not built (`pages/staff-compliance.md`) |
+| Suspension Mediation Portal | screenshot reference | `/staff/compliance` | Admin | F-12, F-19 | F-19 portal implemented and tested; replaces the F-12 two-list page (`pages/staff-compliance.md`) |
 | Walk-In Registration | screenshot reference | `/staff/walk-ins` | Admin | F-07 | implemented; OCR/manual, upload validation, AM-mode error, mobile, and queue confirmation covered by Cypress; web typecheck/build pass |
 | Admin Settings — Doctors & Rooms | — | `/staff/settings` | Admin | F-17 | implemented; add/rename/delete, blocked-delete and error states, mobile and unmocked flow covered by Cypress (`pages/admin-settings.md`); no Figma frame |
 | Admin Settings — Doctor Time Off | — | `/staff/settings/time-off` | Admin | F-11 | implemented; list/filter, add, remove, conflict, mobile and unmocked flow covered by Cypress (`pages/admin-time-off.md`); no Figma frame |

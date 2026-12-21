@@ -5,7 +5,7 @@ import { SuspensionOutcome } from "@prisma/client";
 // the same compliance state machine; this is the single-written projection.
 // A `pending` flag keeps the account `flagged` until reviewed, a review that
 // suspends the account writes `suspended`, and reinstatement returns it to
-// `active`.
+// `active`. A warning (`F-19`) also returns it to `active`.
 
 type AccountStatus = "active" | "flagged" | "suspended";
 // Defines the finite patient account states used by the API and moderation projection.
@@ -18,6 +18,8 @@ export const OUTCOME_TO_STATUS: Record<SuspensionOutcome, AccountStatus> = {
   // A completed suspension changes the account to suspended.
   [SuspensionOutcome.reinstated]: "active",
   // A reinstatement changes the account back to active.
+  [SuspensionOutcome.warned]: "active",
+  // F-19: a warning restores access, so the account is active again.
 };
 // Completes the outcome-to-status lookup table.
 

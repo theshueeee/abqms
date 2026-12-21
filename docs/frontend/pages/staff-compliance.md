@@ -1,7 +1,7 @@
 ---
 id: FRONTEND-STAFF-COMPLIANCE
 title: Staff Compliance — Suspension Mediation Portal
-status: specified
+status: implemented
 parent: docs/frontend/_overview.md
 related: [features/F-19-suspension-mediation-portal.md, features/F-12-flagging-and-suspension.md, api/accounts.md]
 last_verified: 2026-12-21

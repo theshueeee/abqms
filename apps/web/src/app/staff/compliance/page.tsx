@@ -1,281 +1,218 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, apiRequest } from "@/lib/api";
+import {
+  fetchReview,
+  fetchTimeline,
+  submitAction,
+  type MediationAction,
+  type ReviewItem,
+  type ReviewPage,
+  type ReviewTab,
+  type Timeline,
+} from "@/lib/mediation";
 import { StaffNavigation } from "../staff-navigation";
+import { ReviewPanel } from "./review-panel";
+import { ReviewTable } from "./review-table";
 
-type Flag = {
-  suspension_id: string;
-  flagging_reason: string;
-  triggered_by: "system" | "staff";
-  flagged_at: string;
-  reviewed_at: string | null;
-  admin_notes: string | null;
+// F-19 Suspension Mediation Portal (docs/frontend/pages/staff-compliance.md).
+
+const TABS: { id: ReviewTab; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "flagged", label: "Flagged" },
+  { id: "suspended", label: "Suspended" },
+  { id: "warned", label: "Warned" },
+];
+
+const SUCCESS: Record<MediationAction | "clear", (name: string) => string> = {
+  suspend: (name) => `Account suspended: ${name}`,
+  warn: (name) => `Warning issued to ${name}`,
+  "keep-suspended": (name) => `Suspension kept for ${name}`,
+  reinstate: (name) => `Account reinstated: ${name}`,
+  clear: (name) => `Flag cleared for ${name}`,
 };
 
-type PatientSummary = {
-  patient_id: string;
-  full_name: string;
-  email: string;
-  account_status: "active" | "flagged" | "suspended";
-  suspension_reason: string | null;
-};
+type UrlState = { tab: ReviewTab; q: string; page: number; patient: string | null };
 
-type FlaggedRow = { patient: PatientSummary; flag: Flag | null };
-type SuspendedRow = { patient: PatientSummary; record: Flag | null };
-
-function formatClinicDate(value: string): string {
-  return new Intl.DateTimeFormat("en-MY", {
-    timeZone: "Asia/Kuala_Lumpur",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  }).format(new Date(value));
+function readUrl(): UrlState {
+  const params = new URLSearchParams(window.location.search);
+  const tab = params.get("tab");
+  const page = Number(params.get("page"));
+  return {
+    tab: TABS.some((entry) => entry.id === tab) ? (tab as ReviewTab) : "all",
+    q: params.get("q") ?? "",
+    page: Number.isInteger(page) && page > 0 ? page : 1,
+    patient: params.get("patient"),
+  };
 }
 
-function ShieldIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M12 3 4 6v6c0 4.4 3.4 7.6 8 9 4.6-1.4 8-4.6 8-9V6l-8-3Z" />
-      <path d="M9 12l2 2 4-4" />
-    </svg>
-  );
+function writeUrl(state: UrlState): void {
+  const params = new URLSearchParams();
+  if (state.tab !== "all") params.set("tab", state.tab);
+  if (state.q) params.set("q", state.q);
+  if (state.page > 1) params.set("page", String(state.page));
+  if (state.patient) params.set("patient", state.patient);
+  const query = params.toString();
+  window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
 }
 
-function FlagIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M5 21V4m0 0c2-1.5 4-1.5 6 0s4 1.5 6 0v9c-2 1.5-4 1.5-6 0s-4-1.5-6 0" />
-    </svg>
-  );
-}
-
-type ActionState = { busy: boolean; error: string; message: string };
-
-function useAction(formId: string) {
-  const [state, setState] = useState<ActionState>({ busy: false, error: "", message: "" });
-  const start = useCallback(() => setState({ busy: true, error: "", message: "" }), []);
-  const fail = useCallback((error: string) => setState({ busy: false, error, message: "" }), []);
-  const succeed = useCallback((message: string) => setState({ busy: false, error: "", message }), []);
-  const reset = useCallback(() => setState({ busy: false, error: "", message: "" }), []);
-  void formId;
-  return { state, start, fail, succeed, reset };
-}
-
-function ActionMessage({ state }: { state: ActionState }) {
-  if (state.error) {
-    return (
-      <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-        {state.error}
-      </p>
-    );
+function messageOf(error: unknown, fallback: string): string {
+  if (error instanceof ApiError && error.status === 401) {
+    window.location.assign("/login");
+    return "Your session has expired.";
   }
-  if (state.message) {
-    return (
-      <p role="status" className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
-        {state.message}
-      </p>
-    );
-  }
-  return null;
-}
-
-function FlaggedCard({
-  row,
-  onChanged,
-}: {
-  row: FlaggedRow;
-  onChanged: () => void;
-}) {
-  const { state, start, fail } = useAction("suspend");
-  const [reason, setReason] = useState("");
-  const [notes, setNotes] = useState("");
-
-  async function submit() {
-    if (!reason.trim()) {
-      fail("Enter a reason to suspend this account.");
-      return;
-    }
-    start();
-    try {
-      await apiRequest(`/accounts/${row.patient.patient_id}/suspend`, {
-        method: "PATCH",
-        body: JSON.stringify({ reason: reason.trim(), admin_notes: notes.trim() || undefined }),
-      });
-      setReason("");
-      setNotes("");
-      onChanged();
-    } catch (error) {
-      fail(error instanceof ApiError ? error.message : "Unable to suspend the account.");
-    }
-  }
-
-  return (
-    <li className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_10px_30px_rgba(24,33,31,0.05)]">
-      <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
-          <FlagIcon />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h3 className="font-black text-slate-900">{row.patient.full_name}</h3>
-          <p className="text-sm text-slate-600">{row.patient.email}</p>
-          <p className="mt-2 text-sm text-slate-700">
-            {row.flag?.flagging_reason ?? row.patient.suspension_reason ?? "Flagged for review"}
-          </p>
-          {row.flag?.flagged_at ? (
-            <time dateTime={row.flag.flagged_at} className="mt-1 block text-xs text-slate-500">
-              Flagged {formatClinicDate(row.flag.flagged_at)}
-            </time>
-          ) : null}
-          <div className="mt-4">
-            <label htmlFor={`reason-${row.patient.patient_id}`} className="mb-1 block text-sm font-semibold text-slate-800">
-              Suspension reason
-            </label>
-            <input
-              id={`reason-${row.patient.patient_id}`}
-              name="reason"
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              placeholder="e.g. Repeat booking abuse"
-              disabled={state.busy}
-              className="h-10 w-full rounded-xl border border-[#cbd8d4] bg-white px-3 text-base outline-none transition focus:border-[#087b78] focus:ring-2 focus:ring-[#087b78]/20"
-            />
-            <label htmlFor={`notes-${row.patient.patient_id}`} className="mb-1 mt-3 block text-sm font-semibold text-slate-800">
-              Admin notes <span className="font-normal text-slate-400">(optional)</span>
-            </label>
-            <textarea
-              id={`notes-${row.patient.patient_id}`}
-              name="admin_notes"
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-              rows={2}
-              disabled={state.busy}
-              className="w-full rounded-xl border border-[#cbd8d4] bg-white px-3 py-2 text-base outline-none transition focus:border-[#087b78] focus:ring-2 focus:ring-[#087b78]/20"
-            />
-            <button
-              type="button"
-              onClick={submit}
-              disabled={state.busy}
-              className="mt-3 inline-flex h-10 items-center justify-center rounded-full bg-[#087b78] px-5 text-sm font-bold text-white transition hover:bg-[#066764] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {state.busy ? "Suspending..." : "Suspend account"}
-            </button>
-            <ActionMessage state={state} />
-          </div>
-        </div>
-      </div>
-    </li>
-  );
-}
-
-function SuspendedCard({
-  row,
-  onChanged,
-}: {
-  row: SuspendedRow;
-  onChanged: () => void;
-}) {
-  const { state, start, fail } = useAction("reinstate");
-
-  async function submit() {
-    start();
-    try {
-      await apiRequest(`/accounts/${row.patient.patient_id}/reinstate`, {
-        method: "PATCH",
-        body: JSON.stringify({}),
-      });
-      onChanged();
-    } catch (error) {
-      fail(error instanceof ApiError ? error.message : "Unable to reinstate the account.");
-    }
-  }
-
-  return (
-    <li className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_10px_30px_rgba(24,33,31,0.05)]">
-      <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-700">
-          <ShieldIcon />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h3 className="font-black text-slate-900">{row.patient.full_name}</h3>
-          <p className="text-sm text-slate-600">{row.patient.email}</p>
-          <p className="mt-2 text-sm text-slate-700">
-            {row.patient.suspension_reason ?? row.record?.flagging_reason ?? "Suspended"}
-          </p>
-          {row.record?.reviewed_at ? (
-            <time dateTime={row.record.reviewed_at} className="mt-1 block text-xs text-slate-500">
-              Suspended {formatClinicDate(row.record.reviewed_at)}
-            </time>
-          ) : null}
-          <button
-            type="button"
-            onClick={submit}
-            disabled={state.busy}
-            className="mt-3 inline-flex h-10 items-center justify-center rounded-full border border-[#087b78] px-5 text-sm font-bold text-[#087b78] transition hover:bg-[#eaf4e5] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {state.busy ? "Reinstating..." : "Reinstate account"}
-          </button>
-          <ActionMessage state={state} />
-        </div>
-      </div>
-    </li>
-  );
+  return error instanceof ApiError ? error.message : fallback;
 }
 
 export default function CompliancePage() {
   const [role, setRole] = useState<"admin" | "guest" | "pending">("pending");
-  const [flagged, setFlagged] = useState<FlaggedRow[]>([]);
-  const [suspended, setSuspended] = useState<SuspendedRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [sessionError, setSessionError] = useState("");
+  const [tab, setTab] = useState<ReviewTab>("all");
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<ReviewPage | null>(null);
+  const [tableLoading, setTableLoading] = useState(true);
+  const [tableError, setTableError] = useState("");
 
-  const refresh = useCallback(async () => {
-    setError("");
-    try {
-      const [flagBody, suspendBody] = await Promise.all([
-        apiRequest<{ flagged: FlaggedRow[] }>("/accounts/flagged", { method: "GET" }),
-        apiRequest<{ suspended: SuspendedRow[] }>("/accounts/suspended", { method: "GET" }),
-      ]);
-      setFlagged(flagBody.flagged);
-      setSuspended(suspendBody.suspended);
-    } catch (requestError) {
-      setError(requestError instanceof ApiError ? requestError.message : "Unable to load the compliance queue.");
-    }
-  }, []);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [timeline, setTimeline] = useState<Timeline | null>(null);
+  const [panelLoading, setPanelLoading] = useState(false);
+  const [panelError, setPanelError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [actionError, setActionError] = useState("");
+  const originRef = useRef<HTMLElement | null>(null);
+  const tableRequest = useRef(0);
+  const panelRequest = useRef(0);
 
+  // Session gate: nothing loads until the role is confirmed as admin (BR-07).
   useEffect(() => {
     let cancelled = false;
     apiRequest<{ user: { role?: string } }>("/auth/me", { method: "GET" })
       .then((body) => {
         if (cancelled) return;
-        const currentRole = body.user?.role;
-        if (currentRole === "admin") {
-          setRole(currentRole);
-          setLoading(false);
+        if (body.user?.role === "admin") {
+          const initial = readUrl();
+          setTab(initial.tab);
+          setSearch(initial.q);
+          setQuery(initial.q.trim().length >= 2 ? initial.q.trim() : "");
+          setPage(initial.page);
+          setSelectedId(initial.patient);
+          setRole("admin");
         } else {
           window.location.assign("/patient/dashboard");
         }
       })
-      .catch((requestError) => {
+      .catch((error) => {
         if (cancelled) return;
-        if (requestError instanceof ApiError && requestError.status === 401) {
+        if (error instanceof ApiError && error.status === 401) {
           window.location.assign("/login");
         } else {
           setRole("guest");
-          setLoading(false);
-          setError("Unable to verify your session.");
+          setSessionError("Unable to verify your session.");
         }
       });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // FR-MED-04: search starts at 2 trimmed characters, debounced.
+  useEffect(() => {
+    const handle = window.setTimeout(() => {
+      const trimmed = search.trim();
+      const next = trimmed.length >= 2 ? trimmed.slice(0, 100) : "";
+      if (next !== query) {
+        setQuery(next);
+        setPage(1);
+      }
+    }, 300);
+    return () => window.clearTimeout(handle);
+  }, [search, query]);
+
+  const loadTable = useCallback(async () => {
+    const id = ++tableRequest.current;
+    setTableLoading(true);
+    setTableError("");
+    try {
+      const body = await fetchReview(tab, query, page);
+      if (id === tableRequest.current) setData(body);
+    } catch (error) {
+      if (id === tableRequest.current) setTableError(messageOf(error, "Unable to load accounts for review."));
+    } finally {
+      if (id === tableRequest.current) setTableLoading(false);
+    }
+  }, [tab, query, page]);
+
+  const loadTimeline = useCallback(async (patientId: string) => {
+    const id = ++panelRequest.current;
+    setPanelLoading(true);
+    setPanelError("");
+    try {
+      const body = await fetchTimeline(patientId);
+      if (id === panelRequest.current) setTimeline(body);
+    } catch (error) {
+      if (id === panelRequest.current) setPanelError(messageOf(error, "Unable to load this patient's timeline."));
+    } finally {
+      if (id === panelRequest.current) setPanelLoading(false);
+    }
   }, []);
 
   useEffect(() => {
+    if (role === "admin") void loadTable();
+  }, [role, loadTable]);
+
+  useEffect(() => {
     if (role !== "admin") return;
-    refresh();
-  }, [role, refresh]);
+    writeUrl({ tab, q: query, page, patient: selectedId });
+  }, [role, tab, query, page, selectedId]);
+
+  useEffect(() => {
+    if (role !== "admin" || !selectedId) return;
+    setTimeline(null);
+    setMessage("");
+    setActionError("");
+    void loadTimeline(selectedId);
+  }, [role, selectedId, loadTimeline]);
+
+  const select = useCallback((item: ReviewItem, origin: HTMLElement) => {
+    originRef.current = origin;
+    setSelectedId(item.patient.patient_id);
+  }, []);
+
+  const close = useCallback(() => {
+    setSelectedId(null);
+    setTimeline(null);
+    const origin = originRef.current;
+    window.setTimeout(() => origin?.isConnected && origin.focus(), 0);
+  }, []);
+
+  const act = useCallback(
+    async (action: MediationAction, notes: string): Promise<boolean> => {
+      if (!timeline) return false;
+      const { patient, review_status } = timeline;
+      setSaving(true);
+      setMessage("");
+      setActionError("");
+      try {
+        await submitAction(patient.patient_id, action, notes, patient.account_status);
+        const kind = action === "reinstate" && review_status === "flagged" ? "clear" : action;
+        setMessage(SUCCESS[kind](patient.full_name));
+        return true;
+      } catch (error) {
+        setActionError(messageOf(error, "The action could not be completed."));
+        return false;
+      } finally {
+        setSaving(false);
+        // Success and 409 both refetch, so the panel and table show the current state.
+        void loadTable();
+        void loadTimeline(patient.patient_id);
+      }
+    },
+    [timeline, loadTable, loadTimeline],
+  );
 
   if (role === "pending") {
     return (
@@ -285,60 +222,125 @@ export default function CompliancePage() {
     );
   }
 
-  return (
-    <div className="min-h-screen bg-[#f7f8f6] lg:pl-60">
-      <StaffNavigation active="compliance" />
-      <main className="mx-auto max-w-5xl px-5 py-8">
-        <h1 className="text-2xl font-black tracking-tight text-slate-900">Compliance Review</h1>
-        <p className="mt-1 text-sm text-slate-600">Review flagged accounts and manage suspensions.</p>
+  const counts = data?.counts;
+  const total = data?.total ?? 0;
+  const pageSize = data?.page_size ?? 10;
+  const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const to = Math.min(page * pageSize, total);
 
-        {error ? (
+  return (
+    <div className="min-h-screen overflow-x-hidden bg-[#f7f8f6] lg:pl-60">
+      <StaffNavigation active="compliance" />
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-5">
+        <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Suspension Mediation Portal</h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Manage flagged patient accounts, review cancellation patterns, and decide on reinstatement.
+        </p>
+
+        {sessionError ? (
           <div role="alert" className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
-            <p>{error}</p>
-            <button
-              type="button"
-              onClick={role === "admin" ? refresh : () => window.location.reload()}
-              className="mt-3 inline-flex h-10 items-center justify-center rounded-full border border-red-300 px-4 font-bold"
-            >
+            <p>{sessionError}</p>
+            <button type="button" onClick={() => window.location.reload()} className="mt-3 inline-flex h-10 items-center rounded-full border border-red-300 px-4 font-bold">
               Try again
             </button>
           </div>
-        ) : null}
+        ) : (
+          <>
+            <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:flex-row md:items-center md:justify-between">
+              <label className="relative block md:w-80">
+                <span className="sr-only">Search patient name or IC</span>
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Search patient name or IC..."
+                  className="h-10 w-full rounded-xl border border-[#cbd8d4] bg-white px-3 text-base outline-none focus:border-[#087b78] focus:ring-2 focus:ring-[#087b78]/20"
+                />
+              </label>
+              <div role="tablist" aria-label="Review status" className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1">
+                {TABS.map((entry) => {
+                  const count = counts?.[entry.id];
+                  const selected = entry.id === tab;
+                  return (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      aria-label={count === undefined ? entry.label : `${entry.label}, ${count}`}
+                      onClick={() => {
+                        setTab(entry.id);
+                        setPage(1);
+                      }}
+                      className={`shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold ${selected ? "bg-white text-slate-900 shadow" : "text-slate-600"}`}
+                    >
+                      {entry.label}
+                      {count === undefined ? null : <span className="ml-1.5 text-xs text-slate-500">{count}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-        <section aria-labelledby="flagged-heading" className="mt-8">
-          <h2 id="flagged-heading" className="text-lg font-black text-slate-900">Flagged for review</h2>
-          {loading ? (
-            <p role="status" className="mt-4 text-sm text-slate-500">Loading flagged accounts...</p>
-          ) : flagged.length === 0 ? (
-            <p className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">
-              No flagged accounts awaiting review.
-            </p>
-          ) : (
-            <ul className="mt-4 grid gap-4">
-              {flagged.map((row) => (
-                <FlaggedCard key={row.patient.patient_id} row={row} onChanged={refresh} />
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section aria-labelledby="suspended-heading" className="mt-10">
-          <h2 id="suspended-heading" className="text-lg font-black text-slate-900">Suspended accounts</h2>
-          {loading ? (
-            <p role="status" className="mt-4 text-sm text-slate-500">Loading suspended accounts...</p>
-          ) : suspended.length === 0 ? (
-            <p className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">
-              No accounts are currently suspended.
-            </p>
-          ) : (
-            <ul className="mt-4 grid gap-4">
-              {suspended.map((row) => (
-                <SuspendedCard key={row.patient.patient_id} row={row} onChanged={refresh} />
-              ))}
-            </ul>
-          )}
-        </section>
+            <section aria-label="Accounts for review" className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+              {tableError ? (
+                <div role="alert" className="m-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                  <p>{tableError}</p>
+                  <button type="button" onClick={() => void loadTable()} className="mt-3 inline-flex h-9 items-center rounded-full border border-red-300 px-4 font-bold">
+                    Try again
+                  </button>
+                </div>
+              ) : (
+                <ReviewTable
+                  items={data?.items ?? []}
+                  loading={tableLoading && !data}
+                  tab={tab}
+                  query={query}
+                  selectedId={selectedId}
+                  onSelect={select}
+                />
+              )}
+              <div className="flex flex-col gap-2 border-t border-slate-100 px-5 py-3 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between">
+                <p>
+                  Showing {from} to {to} of {total} entries
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={page <= 1 || tableLoading}
+                    onClick={() => setPage((current) => Math.max(1, current - 1))}
+                    className="h-9 rounded-full border border-slate-300 px-4 font-semibold disabled:opacity-40"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    disabled={to >= total || tableLoading}
+                    onClick={() => setPage((current) => current + 1)}
+                    className="h-9 rounded-full border border-slate-300 px-4 font-semibold disabled:opacity-40"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            </section>
+          </>
+        )}
       </main>
+
+      {selectedId ? (
+        <ReviewPanel
+          timeline={timeline}
+          loading={panelLoading && !timeline}
+          error={panelError}
+          saving={saving}
+          message={message}
+          actionError={actionError}
+          onRetry={() => void loadTimeline(selectedId)}
+          onClose={close}
+          onAction={act}
+        />
+      ) : null}
     </div>
   );
 }

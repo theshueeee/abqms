@@ -1245,6 +1245,8 @@ export function createAppointmentsRouter(): Router {
             old_scheduled_datetime: oldScheduled,
             new_scheduled_datetime: input.scheduled_datetime,
             reason: input.reason ?? "Patient requested reschedule",
+            // The clinic clock, the same one the BR-02 window is measured on.
+            rescheduled_at: now,
           },
         });
         return {
@@ -1375,6 +1377,8 @@ export function createAppointmentsRouter(): Router {
         data: {
           status: AppointmentStatus.cancelled,
           cancellation_reason_id: input.cancellation_reason_id,
+          // FR-MED-18: the clinic clock at commit, so F-19 can tell a late cancellation.
+          cancelled_at: clinicNow(),
           ...(request.auth!.actorType === "patient"
             ? { cancelled_by_patient_id: request.auth!.patientId }
             : { cancelled_by_staff_id: request.auth!.staffId! }),

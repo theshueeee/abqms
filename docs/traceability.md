@@ -38,7 +38,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-16` | Follow-up Booking | complete | shipped | FR-FUP-06 email waits on `F-14` | 8 | `feat(F-16)` |
 | `F-17` | Doctor & Room Management (Admin Settings) | complete | shipped | — | 12 | `feat(F-17)` |
 | `F-18` | Staff Schedule Calendar | complete | shipped | FR-SBOOK-07 email waits on `F-14` | 22 | `feat(F-18)` |
-| `F-19` | Suspension Mediation Portal | complete | specified | FR-MED-12 waits on `F-14` | 18 | `feat(F-19)` |
+| `F-19` | Suspension Mediation Portal | complete | tested | FR-MED-12 waits on `F-14` | 18 | `feat(F-19)` |
 
 **Suggested build order** (respecting dependencies):
 `F-01` → `F-02`, `F-03` → `F-11` → `F-04` → `F-05`, `F-06` → `F-12` → `F-07` → `F-08`, `F-09` →
@@ -419,24 +419,24 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 
 | ID | API / artifact | Test | Status |
 |---|---|---|---|
-| `FR-MED-01` | role guard on every route | patient `403` integration; Cypress redirect | specified |
-| `FR-MED-02` | tabs and counts | review integration | specified |
-| `FR-MED-03` | row fields incl. IC | review integration; Cypress | specified |
-| `FR-MED-04` | search name/IC | review integration | specified |
-| `FR-MED-05` | pagination | review integration; Cypress | specified |
-| `FR-MED-06` | 90-day signals | review integration; late-cancel unit | specified |
-| `FR-MED-07` | panel header | timeline integration; Cypress | specified |
-| `FR-MED-08` | incident timeline | timeline integration | specified |
-| `FR-MED-09` | notes rules | action integration (`400`); Cypress validation | specified |
-| `FR-MED-10` | status-dependent actions | Cypress | specified |
-| `FR-MED-11` | `PATCH /accounts/:id/warn` | action integration | specified |
+| `FR-MED-01` | role guard on every route | patient `403` integration; Cypress redirect | tested |
+| `FR-MED-02` | tabs and counts | review integration | tested |
+| `FR-MED-03` | row fields incl. IC | review integration; Cypress | tested |
+| `FR-MED-04` | search name/IC | review integration | tested |
+| `FR-MED-05` | pagination | review integration; Cypress | tested |
+| `FR-MED-06` | 90-day signals | review integration; late-cancel unit | tested |
+| `FR-MED-07` | panel header | timeline integration; Cypress | tested |
+| `FR-MED-08` | incident timeline | timeline integration | tested |
+| `FR-MED-09` | notes rules | action integration (`400`); Cypress validation | tested |
+| `FR-MED-10` | status-dependent actions | Cypress | tested |
+| `FR-MED-11` | `PATCH /accounts/:id/warn` | action integration | tested |
 | `FR-MED-12` | warning email → `F-14` | `email-stub` integration (with `F-14`) | specified |
-| `FR-MED-13` | `PATCH /accounts/:id/keep-suspended` | action integration | specified |
-| `FR-MED-14` | clear flag via reinstate | action integration | specified |
-| `FR-MED-15` | reinstate notes; suspend unchanged | action integration | specified |
-| `FR-MED-16` | `ModerationAction` + audit | action integration | specified |
-| `FR-MED-17` | concurrent `409` | concurrency integration | specified |
-| `FR-MED-18` | `cancelled_at` on cancel | cancel integration | specified |
+| `FR-MED-13` | `PATCH /accounts/:id/keep-suspended` | action integration | tested |
+| `FR-MED-14` | clear flag via reinstate | action integration | tested |
+| `FR-MED-15` | reinstate notes; suspend unchanged | action integration | tested |
+| `FR-MED-16` | `ModerationAction` + audit | action integration | tested |
+| `FR-MED-17` | concurrent `409` | concurrency integration | tested |
+| `FR-MED-18` | `cancelled_at` on cancel | cancel integration | tested |
 ---
 
 ## 7. How to update this file

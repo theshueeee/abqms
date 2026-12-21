@@ -55,7 +55,11 @@ status is projected after check-in and queue actions. F-09 owns the runtime proj
 - Call-next (`F-09`) runs in one transaction under the doctor-day advisory lock
   (`apps/api/src/queue/locks.ts`), which booking, check-in and walk-in registration also take. It names
   the ticket the caller expects in consultation and is refused with `409` if that has changed (`OQ-13`).
-  Overrides (`F-10`) must take the same lock.
+  Overrides (`F-10`) take the same lock.
+- An emergency override (`F-10`) places the ticket behind emergencies already waiting and ahead of every
+  other waiting ticket, then renumbers the waiting (`waiting`/`called`) tickets' `current_position`
+  consecutively from the in-progress ticket's position + 1, or from 1 if nobody is in consultation.
+  New arrivals still get `count + 1`, so they join the back.
 
 ## Doctor and room links (`F-17`)
 

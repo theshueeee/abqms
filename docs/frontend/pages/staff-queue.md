@@ -36,6 +36,22 @@ Built 2026-12-21 (`F-09`). There is no Figma frame; it follows the staff Setting
 - Results: "Now serving A-003.", "Consultation finished. No one else is waiting.", "No one is waiting."
   (no-op), or, on `409`, "The queue had already moved on. It has been refreshed; check it and try again."
 
+## Emergency override (`F-10`)
+
+- Each waiting ticket that is not already an emergency has an **Emergency** button. It opens a dialog
+  titled "Emergency override for <number>, <patient>".
+- Reason: radio options Medical Emergency, Doctor Referral, Admin Priority and Other. Other shows a text
+  box (at most 500 characters). **Confirm override** stays disabled until a reason is given.
+- Impact preview, loaded from `GET /api/queue/emergency-override/preview` when the dialog opens: the
+  ticket's new place, then each displaced ticket as "B-004 Jane Tan: place 2 → 3, +15 min", or "Nobody
+  is displaced." when it is already first.
+- Confirm sends the preview's `waiting_ticket_ids`. It is disabled while the request runs. On success the
+  dialog closes, the response's doctor entry replaces the card, and the message reads
+  "B-007 moved to the front of the queue."
+- On a stale `409` the dialog shows the new preview with "The queue changed. Check the new impact and
+  confirm again." Other `409`s close the dialog with the server's message and refresh the queue.
+- Emergency tickets keep the rose "Emergency" badge. Polling continues while the dialog is open.
+
 ## Follow-ups (`F-16`)
 
 Each completed ticket has a **Book follow-up** link that opens the `F-18` booking panel with that patient
@@ -44,6 +60,8 @@ follow-up for <patient> with <doctor> on <date, time>". Follow-up tickets carry 
 
 ## Integration
 
-- `GET /api/queue/master-view`, `POST /api/queue/call-next`; client in `apps/web/src/lib/master-view.ts`;
+- `GET /api/queue/master-view`, `POST /api/queue/call-next`, `GET /api/queue/emergency-override/preview`,
+  `POST /api/queue/emergency-override`; client in `apps/web/src/lib/master-view.ts`;
   contract in `api/walkin-queue.md`.
-- Tests: `cypress/e2e/f09-master-view-ui.cy.ts` (mocked states, mobile), `cypress/e2e/f09-master-view-e2e.cy.ts`.
+- Tests: `cypress/e2e/f09-master-view-ui.cy.ts` (mocked states, mobile), `cypress/e2e/f09-master-view-e2e.cy.ts`,
+  `cypress/e2e/f10-override-ui.cy.ts`, `cypress/e2e/f10-override-e2e.cy.ts`.

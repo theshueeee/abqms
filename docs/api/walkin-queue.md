@@ -4,7 +4,7 @@ title: API — Walk-in & Queue
 status: active
 parent: docs/SPEC.md
 related: [api/_conventions.md, index/business-rules.md, data-model/queue.md, features/F-07-walkin-registration-ocr.md, api/clinic-resources.md]
-last_verified: 2026-12-20
+last_verified: 2026-12-21
 ---
 
 # API — Walk-in & Queue
@@ -18,7 +18,8 @@ Owns AM walk-in registration (OCR + manual) and the live queue surface.
 | `GET` | `/queue/live/:doctor_id` | authenticated patient | Own live queue position, distance-to-turn, and estimated wait | `F-08` |
 | `GET` | `/queue/master-view` | **admin only** | Waiting / in-progress / completed dashboard | `F-09` |
 | `POST` | `/queue/call-next` | **admin only** | Single-button next-patient trigger | `F-09` |
-| `POST` | `/queue/emergency-override` | **staff only** | Body: `patient_id`, `reason` | `F-10` |
+| `GET` | `/queue/emergency-override/preview` | **admin only** | Impact preview for one waiting ticket; changes nothing | `F-10` |
+| `POST` | `/queue/emergency-override` | **admin only** | Move a waiting ticket to the front with a reason | `F-10` |
 
 ## Requirements
 
@@ -88,8 +89,52 @@ doctor-day lock:
 
 `doctor` is the same entry Master View returns, after the change. `400` for a malformed body, `404` for
 an unknown doctor.
-- `FR-OVR-01` `/queue/emergency-override` requires a non-empty `reason` (`BR-05`) and moves the
-  patient to the front.
+- `FR-OVR-01` `/queue/emergency-override` requires a reason (`BR-05`) and moves the ticket to the front
+  of its doctor's waiting tickets, behind emergencies already waiting.
+
+## Emergency override (`F-10`)
+
+Both routes are admin only and send `Cache-Control: no-store`. Only today's `waiting` or `called` tickets
+that are not already emergencies can be overridden.
+
+`GET /queue/emergency-override/preview?ticket_id=` returns:
+
+```json
+{
+  "ticket": { "ticket_id", "queue_number", "patient_name", "service", "duration_minutes",
+              "current_place", "new_place" },
+  "displaced": [{ "ticket_id", "queue_number", "patient_name", "current_place", "new_place",
+                  "delay_minutes" }],
+  "waiting_ticket_ids": ["…"]
+}
+```
+
+Places count from 1 among the doctor's waiting tickets. Each displaced ticket moves back one place and
+waits `duration_minutes` longer (the target's service duration, as in the F-08 wait estimate).
+`waiting_ticket_ids` is the order the preview was computed from.
+
+`POST /queue/emergency-override` body:
+
+```json
+{ "ticket_id": "uuid", "reason_code": "medical_emergency | doctor_referral | admin_priority | other",
+  "reason_text": "required when reason_code is other, at most 500 characters",
+  "expected_waiting_ticket_ids": ["uuid", "…"] }
+```
+
+`override_reason` stores the quick-select label (`Medical Emergency`, `Doctor Referral`, `Admin Priority`)
+or, for `other`, the free text as typed. Responses:
+
+- `200 { ticket_id, new_place, doctor }`, where `doctor` is the Master View entry after the change.
+- `400` malformed body or missing reason; nothing changes.
+- `404` ticket not found or not today's.
+- `409 { error, code: "not_waiting" | "already_emergency" }`.
+- `409 { error, code: "stale", preview }` when today's waiting tickets no longer match
+  `expected_waiting_ticket_ids`; `preview` is a fresh preview.
+
+The write runs in one transaction under the doctor-day lock and renumbers the waiting tickets'
+`current_position` (`data-model/queue.md`). Audited as `POST /queue/emergency-override` with `ticket_id`,
+`patient_id`, `doctor_id`, `reason`, `original_position`, `previous_position`, `new_position` and
+`displaced_count`.
 
 ## Walk-in registration request
 
@@ -146,5 +191,6 @@ includes the existing `appointment` and `queue_ticket` plus a `patient` object w
 | Estimated-wait formula for the live view | Resolved for F-08: sum active-ticket durations ahead (`OQ-17`) |
 | Realtime delivery for the live view | Resolved for F-08: 5-second polling, 10-second maximum delay (`OQ-18`) |
 | Queue reordering tie-break and concurrency safety of call-next | Resolved for call-next: queue order, doctor-day lock, `expected_current_ticket_id` (`OQ-13`) |
-| Emergency-override impact **preview** is promised by the spec but has no route | `OQ-19` |
+| Emergency-override impact **preview** is promised by the spec but has no route | Resolved: `GET /queue/emergency-override/preview` (`OQ-19`) |
+| Override ordering and concurrency | Resolved: behind earlier emergencies, doctor-day lock, stale-preview `409` (`OQ-13`) |
 | Room capacity pause check | Resolved: no capacity rule (`OQ-05`) |

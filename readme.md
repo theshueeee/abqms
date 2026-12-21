@@ -34,7 +34,7 @@ The API test runner uses `DATABASE_URL_UNPOOLED` to avoid routing test connectio
 
 ### Walk-in end-to-end tests
 
-`cypress/e2e/f07-walkin-e2e.cy.ts`, `cypress/e2e/f08-live-queue-e2e.cy.ts`, `cypress/e2e/f11-time-off-e2e.cy.ts` and
+`cypress/e2e/f07-walkin-e2e.cy.ts`, `cypress/e2e/f08-live-queue-e2e.cy.ts`, `cypress/e2e/f09-master-view-e2e.cy.ts`, `cypress/e2e/f11-time-off-e2e.cy.ts` and
 `cypress/e2e/f17-settings-e2e.cy.ts` use the real API and database, and are
 skipped unless an admin is configured.
 Use a disposable **local** database with all migrations applied and an admin from `bootstrap:admin`, then:

@@ -66,6 +66,8 @@ const routes: Record<Access, string[]> = {
     "POST /rooms",
     "PATCH /rooms/:id",
     "DELETE /rooms/:id",
+    "GET /queue/master-view",
+    "POST /queue/call-next",
   ],
 };
 

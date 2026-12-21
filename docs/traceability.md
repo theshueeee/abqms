@@ -24,12 +24,12 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-02` | Patient Auth & Account Recovery | complete | tested | — | 9 | `feat(F-02)` |
 | `F-03` | Staff Provisioning & RBAC | complete | tested | — | 8 | `feat(F-03)` |
 | `F-04` | Appointment Types & PM Booking | complete | tested | — | 21 | `feat(F-04)` |
-| `F-05` | Check-in & Late Handling | complete | built | FR-CHKIN-05 (queue model) | 6 | `feat(F-05)` |
+| `F-05` | Check-in & Late Handling | complete | built | FR-CHKIN-05 (test: check-in ticket in Master View) | 6 | `feat(F-05)` |
 | `F-06` | Reschedule & Cancellation | complete | tested | — | 9 | `feat(F-06)` |
-| `F-07` | Walk-in Registration (OCR + Manual) | complete | built | FR-WALKIN-10 (`F-09`) | 19 | `feat(F-07)` |
-| `F-08` | Live Queue View (patient-facing) | complete | built | FR-QUEUE-07 real override (`F-10`); real call-next (`F-09`) | 9 | `feat(F-08)` |
-| `F-09` | Master View & Call-Next | blocked | specified | OQ-05, OQ-11, OQ-13, OQ-18 | 10 | `feat(F-09)` |
-| `F-10` | Emergency Override | blocked | specified | OQ-13, OQ-19 | 7 | `feat(F-10)` |
+| `F-07` | Walk-in Registration (OCR + Manual) | complete | tested | — | 19 | `feat(F-07)` |
+| `F-08` | Live Queue View (patient-facing) | complete | built | FR-QUEUE-07 real override (`F-10`) | 9 | `feat(F-08)` |
+| `F-09` | Master View & Call-Next | complete | tested | — | 9 | `feat(F-09)` |
+| `F-10` | Emergency Override | blocked | specified | OQ-19 (override ordering, `OQ-13`) | 7 | `feat(F-10)` |
 | `F-11` | Time-Block Management | complete | tested | — | 10 | `feat(F-11)` |
 | `F-12` | Flagging & Suspension Review | complete | tested | — | 11 | `feat(F-12)` |
 | `F-13` | Analytics Dashboard | blocked | specified | OQ-17, OQ-22 | 8 | `feat(F-13)` |
@@ -60,11 +60,11 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 
 | ID | Requirement | Verified by | Status |
 |---|---|---|---|
-| `NFR-RT-01` | Live queue / Master View feel live | `F-08`, `F-09` | F-08: 5-second polling, 10-second budget (`NFR-RT-02`), endpoint and patient page built. ⚠ F-09 transport open (`OQ-18`) |
+| `NFR-RT-01` | Live queue / Master View feel live | `F-08`, `F-09` | F-08: 5-second polling, 10-second budget (`NFR-RT-02`), endpoint and patient page built. F-09: same polling, `/staff/queue` built and tested |
 | `NFR-AUTO-01` | Notifications fire automatically | `F-14` | specified |
 | `NFR-AUD-01` | Audit logging silent, non-blocking | `F-15` (resilience test) | implemented — write path; resilience test with `F-15` |
 | `NFR-RBAC-01` | RBAC enforced server-side everywhere | `F-03` (guard sweep) | verified — `requireAuth` guard + 401/403 sweep tested |
-| `NFR-UX-01` | Call-next is a single click | `F-09` | specified |
+| `NFR-UX-01` | Call-next is a single click | `F-09` | tested — `f09-master-view-ui.cy.ts` (one request per press) |
 | `NFR-UX-02` | Browser-based, mobile-friendly, no install | all UI features | specified |
 | `NFR-PERF-01…03`, `NFR-SEC-01…05`, `NFR-TEST-01`, `NFR-UX-03`, `NFR-OPS-01` | Not yet written | — | ⚠ undefined (`OQ-22`) |
 
@@ -87,7 +87,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `OQ-02` | `F-03`, `F-04`, `F-07`, `F-09`, `F-11`, `F-16`, `F-17` | decided 2026-12-15 (built in `F-17`) |
 | `OQ-03` | `F-06`, `F-12`, `F-13` | decided |
 | `OQ-04` | `F-07` | decided |
-| `OQ-05` | `F-09`, `F-17` | open — narrowed 2026-12-15 to the capacity rule; `Room` entity built in `F-17` |
+| `OQ-05` | `F-09`, `F-17` | decided 2026-12-21: no capacity rule |
 | `OQ-06` | `F-04`, `F-05`, `F-07` | decided |
 | `OQ-07` | `F-11`, `F-15` | decided |
 | `OQ-08` | `F-15`, `F-12`, `F-14` | open |
@@ -95,12 +95,12 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `OQ-10` | `F-12`, `F-13` | decided |
 | `OQ-11` | `F-04`, `F-05`, `F-09` | decided |
 | `OQ-12` | `F-02`, `F-14` | decided for F-02; open for F-14 |
-| `OQ-13` | `F-08`, `F-09`, `F-10` | open |
+| `OQ-13` | `F-08`, `F-09`, `F-10` | decided for F-08 and F-09 (2026-12-21); override ordering open for `F-10` |
 | `OQ-14` | `F-05`, `F-07`, `F-13`, `F-14` | decided |
 | `OQ-15` | `F-04`, `F-07`, `F-13`, `F-16` | decided |
 | `OQ-16` | `F-07`, `F-08` | decided |
 | `OQ-17` | `F-08`, `F-13` | decided for F-08; open for F-13 |
-| `OQ-18` | `F-08`, `F-09` | decided for F-08; open for F-09 |
+| `OQ-18` | `F-08`, `F-09` | decided (F-09: 2026-12-21) |
 | `OQ-19` | `F-02`, `F-04`, `F-06`, `F-10`, all | decided for F-04, F-06, F-12; open elsewhere |
 | `OQ-20` | `F-07`, `F-14` | decided |
 | `OQ-21` | `F-05`, `F-12`, `F-13`, `F-15` | decided; closed by `OQ-26` (2026-12-17) |
@@ -197,7 +197,7 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-CHKIN-02` | same | late → `no_show` integration, `f05-checkin-ui.cy.ts` | tested |
 | `FR-CHKIN-03` | `PATCH …/cancel`, `/patient/cancel?appointment=` | decline → cancelled, `f05-checkin-ui.cy.ts` | tested |
 | `FR-CHKIN-04` | same | terminal-state negative | tested |
-| `FR-CHKIN-05` | → `F-09` | Master View reflects check-in | built |
+| `FR-CHKIN-05` | → `F-09` | Master View lists every ticket of the day; no check-in-specific test | built |
 | `FR-CHKIN-06` | same | non-owner negative | tested |
 
 ### `F-06` Reschedule & Cancellation — `features/F-06-reschedule-and-cancel.md`
@@ -227,7 +227,7 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-WALKIN-07` | `checkin_method` | `walkin.integration.test.ts` (OCR and manual) | tested |
 | `FR-WALKIN-08` | mode gate | `walkin.integration.test.ts` (PM boundary refused) | tested |
 | `FR-WALKIN-09` | cap interaction | no cap applies (`OQ-15`) | decided |
-| `FR-WALKIN-10` | → `F-09` | Master View visibility | specified |
+| `FR-WALKIN-10` | → `F-09` | `f09-master-view-e2e.cy.ts` (walk-ins listed and called) | tested |
 | `FR-WALKIN-11` | expanded patient/next-of-kin profile | `walkin.integration.test.ts` | tested |
 | `FR-WALKIN-12` | Auto RN/manual Registration No | `walkin.integration.test.ts` | tested |
 | `FR-WALKIN-13` | parent-ID flag and matching | `walkin.integration.test.ts` | tested |
@@ -257,16 +257,16 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 
 | ID | API / artifact | Test | Status |
 |---|---|---|---|
-| `FR-MASTER-01` | `GET /queue/master-view` | grouping integration | specified |
-| `FR-MASTER-02` | `POST /queue/call-next` | happy path | specified |
-| `FR-MASTER-03` | status sync | transition-matrix unit (blocked: `OQ-11`) | open ⚠ |
-| `FR-MASTER-04` | realtime | propagation integration | open ⚠ |
-| `FR-MASTER-05` | capacity pause | integration (blocked: `OQ-05`) | open ⚠ |
-| `FR-MASTER-06` | concurrency | parallel call-next test | open  |
-| `FR-MASTER-07` | empty queue | no-op integration | specified |
-| `FR-MASTER-08` | both routes | patient-refused negative | specified |
-| `FR-MASTER-09` | audit hook | integration | specified |
-| `FR-MASTER-10` | `GET /queue/master-view` doctor and room per ticket (`F-17`) | tickets carry names incl. soft-deleted | specified |
+| `FR-MASTER-01` | `GET /queue/master-view`, `/staff/queue` | `queue-master.integration.test.ts`, `f09-master-view-ui.cy.ts` | tested |
+| `FR-MASTER-02` | `POST /queue/call-next` | `queue-master.integration.test.ts`, `f09-master-view-e2e.cy.ts` | tested |
+| `FR-MASTER-03` | status sync (`OQ-11`) | `queue-master.integration.test.ts` (ticket and appointment statuses) | tested |
+| `FR-MASTER-04` | 5-second polling (`OQ-18`) | `queue-master.integration.test.ts` (live queue follows), `f09-master-view-ui.cy.ts` (refresh) | tested |
+| `FR-MASTER-05` | removed (`OQ-05`: no capacity rule) | — | removed |
+| `FR-MASTER-06` | doctor-day lock + `expected_current_ticket_id` | `queue-master.integration.test.ts` (stale press, three parallel presses) | tested |
+| `FR-MASTER-07` | empty queue | `queue-master.integration.test.ts` (no-op) | tested |
+| `FR-MASTER-08` | both routes, admin only | `queue-master.integration.test.ts`, `access-control.integration.test.ts` | tested |
+| `FR-MASTER-09` | audit `POST /queue/call-next` | `queue-master.integration.test.ts` | tested |
+| `FR-MASTER-10` | names per ticket (`F-17`) | `queue-master.integration.test.ts` (deleted doctor and room) | tested |
 
 ### `F-10` Emergency Override — `features/F-10-emergency-override.md`
 

@@ -2,7 +2,7 @@
 id: F-07
 title: Walk-in Registration (OCR + Manual)
 spec_status: complete
-delivery_status: built
+delivery_status: tested
 blocked_by: []
 parent: docs/SPEC.md
 related: [api/walkin-queue.md, data-model/queue.md, features/F-08-queue-live-view.md, features/F-17-doctor-room-management.md]
@@ -109,7 +109,8 @@ Every requirement owned by this feature is built and tested. `walkin-ocr.test.ts
 Tesseract on a generated sample; `walkin.integration.test.ts` covers access, uploads, patient matching,
 atomicity and queue numbering; `f07-walkin-e2e.cy.ts` runs the whole flow without mocks.
 
-Delivery stays `built` only because `FR-WALKIN-10` (the ticket appearing in Master View) needs `F-09`.
+`FR-WALKIN-10` was completed with `F-09` on 2026-12-21: `f09-master-view-e2e.cy.ts` registers walk-ins and
+sees them in Master View, so delivery is `tested`.
 
 ### Doctor and room selection (`F-17`, 2026-12-15)
 

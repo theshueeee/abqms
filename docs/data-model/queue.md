@@ -4,7 +4,7 @@ title: Data Model — Queue
 status: active
 parent: docs/SPEC.md
 related: [data-model/_overview.md, index/business-rules.md, features/F-09-master-view-call-next.md]
-last_verified: 2026-09-15
+last_verified: 2026-12-21
 ---
 
 # Data Model — Queue
@@ -24,7 +24,7 @@ last_verified: 2026-09-15
 | `is_emergency_override` | Boolean | |
 | `override_reason` | String? | Mandatory when `is_emergency_override` (`BR-05`) |
 | `override_by_staff_id` | FK → `Staff` (nullable) | |
-| `original_position` / `current_position` | Int | Ordering tie-break rule missing — `OQ-13` |
+| `original_position` / `current_position` | Int | Ties broken by `created_at`, then `ticket_id` (`OQ-13`) |
 | `checkin_method` | Enum(`ocr`, `manual`) | `qr` removed by `OQ-23` |
 | `ocr_id_type` / `ocr_id_number` | String? | Overlaps `Appointment.walkin_*` |
 | `is_checkin_verified` | Boolean | |
@@ -48,10 +48,14 @@ status is projected after check-in and queue actions. F-09 owns the runtime proj
 ## Ordering rules
 
 - `original_position` is frozen at ticket issue.
-- `current_position` changes on emergency override (`F-10`) and on every call-next (`F-09`).
-- The F-08 live read orders active tickets by `current_position`, then `created_at`, then
-  `ticket_id`. Mutation ordering and concurrency safety when call-next and overrides race remain
-  open under `OQ-13`.
+- `current_position` changes on emergency override (`F-10`). Call-next does not rewrite positions: it
+  changes statuses, and order comes from status plus position.
+- Active tickets are ordered by `current_position`, then `created_at`, then `ticket_id` (F-08 live read,
+  F-09 Master View and the choice of the next ticket).
+- Call-next (`F-09`) runs in one transaction under the doctor-day advisory lock
+  (`apps/api/src/queue/locks.ts`), which booking, check-in and walk-in registration also take. It names
+  the ticket the caller expects in consultation and is refused with `409` if that has changed (`OQ-13`).
+  Overrides (`F-10`) must take the same lock.
 
 ## Doctor and room links (`F-17`)
 

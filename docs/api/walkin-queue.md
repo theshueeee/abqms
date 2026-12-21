@@ -16,8 +16,8 @@ Owns AM walk-in registration (OCR + manual) and the live queue surface.
 | `POST` | `/walkin/ocr` | **admin only** | Submit an ID image, get parsed fields back | `F-07` |
 | `POST` | `/walkin/register` | **admin only** | Manual or OCR-confirmed registration → creates `QueueTicket` | `F-07` |
 | `GET` | `/queue/live/:doctor_id` | authenticated patient | Own live queue position, distance-to-turn, and estimated wait | `F-08` |
-| `GET` | `/queue/master-view` | **staff only** | Waiting / in-progress / completed dashboard | `F-09` |
-| `POST` | `/queue/call-next` | **staff only** | Single-button next-patient trigger | `F-09` |
+| `GET` | `/queue/master-view` | **admin only** | Waiting / in-progress / completed dashboard | `F-09` |
+| `POST` | `/queue/call-next` | **admin only** | Single-button next-patient trigger | `F-09` |
 | `POST` | `/queue/emergency-override` | **staff only** | Body: `patient_id`, `reason` | `F-10` |
 
 ## Requirements
@@ -60,6 +60,33 @@ Owns AM walk-in registration (OCR + manual) and the live queue surface.
 - `FR-MASTER-01` `/queue/master-view` groups tickets as waiting / in-progress / completed.
 - `FR-MASTER-02` `/queue/call-next` is a single action: previous ticket → `Completed`, new → `Ongoing`,
   with UI + DB synced.
+
+## Master View and call-next (`F-09`)
+
+`GET /queue/master-view[?doctor_id=]` (admin; `Cache-Control: no-store`) returns
+`{ queue_date, doctors: [...] }` for the current clinic-local day. Without `doctor_id` it lists every
+active doctor plus any deleted doctor with tickets today; with it, only that doctor (`400` malformed,
+`404` unknown). Each doctor entry is `{ doctor_id, doctor_name, current_ticket_id, waiting, in_progress,
+completed }`. `waiting` holds `waiting` and `called` tickets in queue order; `completed` is newest first;
+`no_show` tickets are left out. Each ticket is `{ ticket_id, queue_number, status, patient_name, service,
+doctor_name, room_name, is_emergency_override, arrived_at, called_at, completed_at }`. Names of deleted
+doctors and rooms still show (`FR-MASTER-10`); `room_name` is `null` for a ticket without a room.
+
+`POST /queue/call-next` (admin) takes `{ doctor_id, expected_current_ticket_id: uuid | null }`, where the
+second field is the ticket the caller sees in consultation (`null` if none). In one transaction under the
+doctor-day lock:
+
+- If the in-progress ticket is not `expected_current_ticket_id`: `409 { error: "Queue already advanced",
+  doctor }`, no change (`FR-MASTER-06`).
+- If nobody is in consultation or waiting: `200 { advanced: false, doctor }`, no change (`FR-MASTER-07`).
+- Otherwise the in-progress ticket becomes `completed` (with `completed_at`) and its appointment
+  `completed`; the first waiting ticket becomes `in_progress` (with `called_at`), its appointment staying
+  `checked_in`. Returns `200 { advanced: true, completed_ticket_id, called_ticket_id, doctor }`; either id
+  is `null` when there was nobody to finish or to call. Audited as `POST /queue/call-next`
+  (`FR-MASTER-09`).
+
+`doctor` is the same entry Master View returns, after the change. `400` for a malformed body, `404` for
+an unknown doctor.
 - `FR-OVR-01` `/queue/emergency-override` requires a non-empty `reason` (`BR-05`) and moves the
   patient to the front.
 
@@ -103,9 +130,9 @@ includes the existing `appointment` and `queue_ticket` plus a `patient` object w
 - The doctor and room are locked and validated inside the registration transaction,
   so a concurrent delete cannot slip through (`FR-CLIN-10`).
 - The doctor and room lists come from `GET /doctors` and `GET /rooms` (`api/clinic-resources.md`).
-- **Planned with `F-09`:** `FR-MASTER-10` `GET /queue/master-view` returns, for every ticket, `doctor` (`{ doctor_id, full_name }`)
-  and `room` (`{ room_id, name }`) so staff see where each patient is going. Deleted doctors and rooms
-  still resolve for existing tickets; a ticket issued before `F-17` has `room: null`.
+- `FR-MASTER-10` `GET /queue/master-view` returns `doctor_name` and `room_name` for every ticket so staff
+  see where each patient is going. Deleted doctors and rooms still resolve for existing tickets; a ticket
+  issued before `F-17` has `room_name: null`.
 - The patient's live ticket shows the room (`FR-QUEUE-08`).
 
 ## Gaps affecting this domain
@@ -117,6 +144,6 @@ includes the existing `appointment` and `queue_ticket` plus a `patient` object w
 | `queue_number` prefix/reset cadence (`B-014`) | Resolved: `B-###` per doctor and local day (`OQ-16`) |
 | Estimated-wait formula for the live view | Resolved for F-08: sum active-ticket durations ahead (`OQ-17`) |
 | Realtime delivery for the live view | Resolved for F-08: 5-second polling, 10-second maximum delay (`OQ-18`) |
-| Queue reordering tie-break and concurrency safety of call-next | `OQ-13` |
+| Queue reordering tie-break and concurrency safety of call-next | Resolved for call-next: queue order, doctor-day lock, `expected_current_ticket_id` (`OQ-13`) |
 | Emergency-override impact **preview** is promised by the spec but has no route | `OQ-19` |
-| Room capacity pause check has no capacity rule or route (rooms themselves exist since `F-17`) | `OQ-05` |
+| Room capacity pause check | Resolved: no capacity rule (`OQ-05`) |

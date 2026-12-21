@@ -58,7 +58,7 @@ Resolved on 2026-11-21, alongside `OQ-14` and `OQ-21`:
 | ID | Requirement | API |
 |---|---|---|
 | `FR-CHKIN-01` | Check-in is accepted only within 15 minutes of `scheduled_datetime` (`BR-03`) | `POST /appointments/:id/checkin` |
-| `FR-CHKIN-05` | Check-in sets `Appointment.status = checked_in` and is reflected in Master View | `POST …/checkin` → `F-09` — **blocked**: no queue model yet |
+| `FR-CHKIN-05` | Check-in sets `Appointment.status = checked_in` and is reflected in Master View | `POST …/checkin` → `F-09` — the check-in ticket is listed in Master View |
 | `FR-CHKIN-02` | Missing the window sets `no_show` and returns a reschedule prompt | `POST /appointments/:id/checkin` |
 | `FR-CHKIN-03` | Declining the prompt cancels the appointment | `PATCH /appointments/:id/cancel` → `F-06` — implemented; the `no_show → cancelled` decline transition is permitted (`OQ-25`) |
 | `FR-CHKIN-04` | Check-in is rejected for `cancelled` / `no_show` / `completed` appointments | `POST …/checkin` |
@@ -102,7 +102,8 @@ stay `confirmed`) is recorded as `OQ-24`.
 The check-in endpoint `POST /appointments/:id/checkin` is implemented with the window, actor,
 terminal-state and repeat-check-in rules above, and successful check-in creates or reuses the queue
 ticket projection. The decline path (`FR-CHKIN-03`) is implemented by `F-06` — cancelling a `no_show`
-appointment is the one permitted terminal transition (`OQ-25`). Master View delivery remains with F-09.
+appointment is the one permitted terminal transition (`OQ-25`). Master View exists since F-09 (2026-12-21) and lists every ticket of the day, check-ins included; no
+test yet checks a check-in ticket there specifically.
 
 Since 2026-12-21 the status change and the queue ticket are saved in one transaction, and patients check
 in from the dashboard (`frontend/pages/patient-dashboard.md`). A missed visit offers a new booking or

@@ -10,7 +10,7 @@ function localDatabase(): PrismaClient {
   return new PrismaClient({ datasourceUrl: url });
 }
 
-/** Stands in for "Call next" (F-09), which does not exist yet. */
+/** Finishes one ticket directly; call-next (F-09) would also start the next patient, which the F-08 spec does not want. */
 async function completeQueueTicket(ticketId: string) {
   const prisma = localDatabase();
   try {

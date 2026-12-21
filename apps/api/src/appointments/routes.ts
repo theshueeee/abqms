@@ -5,6 +5,7 @@ import { AppointmentStatus, Prisma, StaffRole } from "@prisma/client";
 import { z } from "zod";
 // Imports Zod for validating route parameters and request bodies.
 import { recordAudit } from "../audit";
+import { lockDoctorDay } from "../queue/locks";
 // Imports the audit helper that records successful appointment actions.
 import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
 // Imports authentication types and middleware for ownership and permission checks.
@@ -363,20 +364,6 @@ function overlaps(startA: Date, endA: Date, startB: Date, endB: Date): boolean {
 }
 // Ends the interval-overlap helper.
 
-async function lockDoctorDay(
-  transaction: Prisma.TransactionClient,
-  doctorId: string,
-  date: Date,
-): Promise<void> {
-  // Serializes conflict checks for one doctor on one clinic-local day.
-  const local = localDateParts(date);
-  // Converts the target date into clinic-local components.
-  const key = `${doctorId}:${local.year}-${String(local.month).padStart(2, "0")}-${String(local.day).padStart(2, "0")}`;
-  // Creates a stable doctor-and-day lock key.
-  await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))`;
-  // Acquires a PostgreSQL transaction-scoped advisory lock for that doctor/day.
-}
-// Ends the doctor-day lock helper.
 
 type DbClient = Prisma.TransactionClient | typeof prisma;
 // Allows resolution helpers to use either a transaction client or the shared Prisma client.

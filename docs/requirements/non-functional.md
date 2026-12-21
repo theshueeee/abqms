@@ -15,8 +15,8 @@ Binding constraints. Features **reference** these by ID rather than restating th
 
 | ID | Requirement | Notes |
 |---|---|---|
-| `NFR-RT-01` | The live queue and Master View reflect state changes in real time. Poll or push is the implementer's choice, but it must **feel live**. | F-08 uses 5-second polling; F-09 transport remains open (`OQ-18`) |
-| `NFR-RT-02` | For F-08, queue state changes appear in the patient view within 10 seconds of the database change. | Patient client polls every 5 seconds; measure from committed queue change to rendered view |
+| `NFR-RT-01` | The live queue and Master View reflect state changes in real time. Poll or push is the implementer's choice, but it must **feel live**. | F-08 and F-09 both poll every 5 seconds (`OQ-18`) |
+| `NFR-RT-02` | Queue state changes appear in the patient view (F-08) and Master View (F-09) within 10 seconds of the database change. | Patient client polls every 5 seconds; measure from committed queue change to rendered view |
 | `NFR-AUTO-01` | Notifications (confirmation, reminders) fire **automatically** — no manual staff trigger exists. | Implemented by `F-14` |
 | `NFR-AUD-01` | Audit logging is silent and background: it must not block a request or surface in the UI. | Implemented by `F-15`; see `BR-06` |
 | `NFR-RBAC-01` | RBAC is enforced **server-side on every route**, not just hidden client-side. | Implemented by `F-03`; see `BR-07` |
@@ -31,7 +31,6 @@ verified against them. Each needs a target and a measurement method.
 | Area | Missing | Suggested ID |
 |---|---|---|
 | Latency | p95 target for read and write endpoints | `NFR-PERF-01` |
-| Realtime budget | maximum acceptable delay for F-09 state changes to appear in the Master View | `OQ-18` |
 | Capacity | expected concurrent users at the AM peak, and the doctor/queue volume | `NFR-PERF-02` |
 | Availability | acceptable downtime during clinic hours | `NFR-PERF-03` |
 | Security | password policy, hashing algorithm, session vs JWT, TLS, secret management, rate limits | `NFR-SEC-01`, `NFR-SEC-02`, `NFR-SEC-03`, `NFR-SEC-04` |

@@ -2,7 +2,7 @@
 id: F-04
 title: Appointment Types & PM Booking
 spec_status: complete
-delivery_status: tested
+delivery_status: shipped
 blocked_by: []
 parent: docs/SPEC.md
 related: [api/appointments.md, data-model/scheduling.md, features/F-11-timeblock-management.md]

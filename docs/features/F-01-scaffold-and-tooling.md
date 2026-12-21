@@ -2,7 +2,7 @@
 id: F-01
 title: Scaffold & Tooling
 spec_status: complete
-delivery_status: tested
+delivery_status: shipped
 blocked_by: []
 parent: docs/SPEC.md
 related: [api/_conventions.md, requirements/open-questions.md]

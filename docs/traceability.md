@@ -20,23 +20,23 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 
 | ID | Feature | spec | delivery | blocked by | FRs | Commit |
 |---|---|---|---|---|---|---|
-| `F-01` | Scaffold & Tooling | complete | tested | — | 6 | `chore(F-01)` |
-| `F-02` | Patient Auth & Account Recovery | complete | tested | — | 9 | `feat(F-02)` |
-| `F-03` | Staff Provisioning & RBAC | complete | tested | — | 8 | `feat(F-03)` |
-| `F-04` | Appointment Types & PM Booking | complete | tested | — | 21 | `feat(F-04)` |
+| `F-01` | Scaffold & Tooling | complete | shipped | — | 6 | `chore(F-01)` |
+| `F-02` | Patient Auth & Account Recovery | complete | shipped | — | 9 | `feat(F-02)` |
+| `F-03` | Staff Provisioning & RBAC | complete | shipped | — | 8 | `feat(F-03)` |
+| `F-04` | Appointment Types & PM Booking | complete | shipped | — | 21 | `feat(F-04)` |
 | `F-05` | Check-in & Late Handling | complete | built | FR-CHKIN-05 (test: check-in ticket in Master View) | 6 | `feat(F-05)` |
-| `F-06` | Reschedule & Cancellation | complete | tested | — | 9 | `feat(F-06)` |
-| `F-07` | Walk-in Registration (OCR + Manual) | complete | tested | — | 19 | `feat(F-07)` |
+| `F-06` | Reschedule & Cancellation | complete | shipped | — | 9 | `feat(F-06)` |
+| `F-07` | Walk-in Registration (OCR + Manual) | complete | shipped | — | 19 | `feat(F-07)` |
 | `F-08` | Live Queue View (patient-facing) | complete | built | FR-QUEUE-07 real override (`F-10`) | 9 | `feat(F-08)` |
-| `F-09` | Master View & Call-Next | complete | tested | — | 9 | `feat(F-09)` |
+| `F-09` | Master View & Call-Next | complete | shipped | — | 9 | `feat(F-09)` |
 | `F-10` | Emergency Override | blocked | specified | OQ-19 (override ordering, `OQ-13`) | 7 | `feat(F-10)` |
-| `F-11` | Time-Block Management | complete | tested | — | 10 | `feat(F-11)` |
-| `F-12` | Flagging & Suspension Review | complete | tested | — | 11 | `feat(F-12)` |
+| `F-11` | Time-Block Management | complete | shipped | — | 10 | `feat(F-11)` |
+| `F-12` | Flagging & Suspension Review | complete | shipped | — | 11 | `feat(F-12)` |
 | `F-13` | Analytics Dashboard | blocked | specified | OQ-17, OQ-22 | 8 | `feat(F-13)` |
 | `F-14` | Notifications | blocked | specified | OQ-12, OQ-14, D-06 | 8 | `feat(F-14)` |
 | `F-15` | Audit Logging | blocked | specified | OQ-08, OQ-22 | 8 | `feat(F-15)` |
 | `F-16` | Follow-up Booking | complete | shipped | FR-FUP-06 email waits on `F-14` | 8 | `feat(F-16)` |
-| `F-17` | Doctor & Room Management (Admin Settings) | complete | tested | — | 12 | `feat(F-17)` |
+| `F-17` | Doctor & Room Management (Admin Settings) | complete | shipped | — | 12 | `feat(F-17)` |
 | `F-18` | Staff Schedule Calendar | complete | shipped | FR-SBOOK-07 email waits on `F-14` | 22 | `feat(F-18)` |
 | `F-19` | Suspension Mediation Portal | complete | specified | FR-MED-12 waits on `F-14` | 18 | `feat(F-19)` |
 
@@ -79,6 +79,8 @@ booking panel. Their confirmation emails (`FR-SBOOK-07`, `FR-FUP-06`) arrive wit
 - F-02 and F-03 are now `tested`. F-02 is not `shipped` because the patient records route remains
   unspecified under `OQ-19`.
 - 2026-12-21: the records route is built and `FR-AUTH-08` is tested.
+- 2026-12-21: F-01–F-04, F-06, F-07, F-09, F-11, F-12 and F-17 are `shipped` (all merged to `main`).
+  F-05 and F-08 stay `built` until their remaining tests pass.
 - `npm audit --omit=dev --audit-level=high` reports existing high/critical advisories in Next.js,
   PostCSS, Zod, and Prisma tooling. Automatic remediation requires breaking dependency upgrades,
   so those upgrades are deferred to a separate dependency-maintenance change.

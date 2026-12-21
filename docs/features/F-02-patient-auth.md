@@ -2,7 +2,7 @@
 id: F-02
 title: Patient Auth & Account Recovery
 spec_status: specified
-delivery_status: tested
+delivery_status: shipped
 blocked_by: []
 parent: docs/SPEC.md
 related: [api/auth.md, data-model/patient-staff.md, features/F-03-staff-provisioning-rbac.md]

@@ -82,7 +82,7 @@ adds warnings, keep-suspended, flag clearing and the incident timeline.
 | Integration | reinstate returns account to active and records audited outcome | suspended patient + admin |
 | Integration | suspended patient cannot log in; pre-existing session blocked on booking (`FR-MOD-06`) | suspended patient |
 | Negative | suspend without a pending flag; double suspend; reinstate without a suspension | clean / suspended patient |
-| UI (Cypress) | staff compliance queue renders, suspends, empty states, patient redirected, session re-check on retry | `cypress/e2e/f12-compliance-ui.cy.ts` |
+| UI (Cypress) | staff compliance queue renders, suspends, empty states, patient redirected, session re-check on retry | `cypress/e2e/f12-compliance-ui.cy.ts` (retired 2026-12-21; the page is now covered by `f19-mediation-ui.cy.ts`) |
 
 ## Open questions
 

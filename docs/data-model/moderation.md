@@ -9,7 +9,7 @@ last_verified: 2026-12-21
 
 # Data Model — Moderation
 
-Entities: `SuspensionRecord`, `CancellationReason`.
+Entities: `SuspensionRecord`, `ModerationAction`, `CancellationReason`.
 
 ## `SuspensionRecord`
 
@@ -37,7 +37,7 @@ middleware (`FR-MOD-06`).
 `Patient.account_status = flagged`. The review actions (suspend, reinstate) and the other two
 moderation signals stay with `F-12`.
 
-## `ModerationAction` (`F-19`, new)
+## `ModerationAction` (`F-19`, migration `20261221000000_f19_mediation`)
 
 One row per review action, so the incident timeline does not depend on overwriting
 `SuspensionRecord` fields.
@@ -49,7 +49,7 @@ One row per review action, so the incident timeline does not depend on overwriti
 | `suspension_id` | FK → `SuspensionRecord` (nullable) | The record the action reviewed |
 | `action` | Enum(`suspended`, `reinstated`, `flag_cleared`, `warned`, `kept_suspended`) | |
 | `staff_id` | FK → `Staff` | The admin who acted |
-| `notes` | String? | Required for `suspended`, `warned` and `kept_suspended` (API-enforced) |
+| `notes` | String? | Required for `warned` and `kept_suspended` (API-enforced). For `suspended`, the `admin_notes` or else the suspension reason |
 | `created_at` | DateTime | Defaults to `now()` |
 
 The action and its `SuspensionRecord`/`Patient` change commit in one transaction (`FR-MED-16`). No

@@ -104,3 +104,19 @@ admin's notes are returned only to admins.
 - Each action writes one `ModerationAction` and one audit row (`BR-06`: an audit failure does not
   fail the action). The suspend action also writes `ModerationAction(suspended)` from `F-19` on.
 - `GET /accounts/flagged` and `GET /accounts/suspended` stay unchanged for compatibility.
+
+### As built (2026-12-21)
+
+- Every action body also accepts an optional `expected_status` (`active`, `flagged` or `suspended`): the
+  status the panel loaded. A mismatch inside the lock is the `FR-MED-17` `409`. Without it, the
+  wrong-status `409` from the table above applies.
+- Success returns `{ suspension, patient_id, action }`. `action` is `suspended`, `warned`,
+  `kept_suspended`, `reinstated` or `flag_cleared`.
+- An action resolves every open record of the current state, not only the newest.
+- `signals` also carries `strongest` (`late_cancellations`, `no_shows`, `reschedules` or `null`), using the
+  `FR-MED-06` ranking.
+- The decline-path exclusion is applied by time, not by reading the audit log: a cancellation made after
+  the check-in window closed (slot + 15 minutes) is counted and shown as a `no_show`.
+- A staff-raised flag has no staff id, so its `source` is `Staff` and its label "Flagged by staff".
+- `last_action.label` is one of: "System flagged", "Flagged by staff", "Suspended by <admin>", "Warned by
+  <admin>", "Kept suspended by <admin>", "Reinstated by <admin>" or "Flag cleared by <admin>".

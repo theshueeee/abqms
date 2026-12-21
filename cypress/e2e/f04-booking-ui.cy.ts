@@ -83,8 +83,10 @@ describe("F-04 patient booking", () => {
       body: { user: { id: "staff-id", role: "admin" } },
     }).as("staffSession");
     cy.intercept("GET", "/api/appointments", {}).as("patientAppointments");
-    cy.intercept("GET", "/api/accounts/flagged", { statusCode: 200, body: { flagged: [] } });
-    cy.intercept("GET", "/api/accounts/suspended", { statusCode: 200, body: { suspended: [] } });
+    cy.intercept("GET", "/api/accounts/review*", {
+      statusCode: 200,
+      body: { items: [], counts: { all: 0, flagged: 0, suspended: 0, warned: 0 }, page: 1, page_size: 10, total: 0 },
+    });
 
     cy.visit("http://localhost:3000/patient/dashboard");
     cy.location("pathname").should("eq", "/staff/compliance");

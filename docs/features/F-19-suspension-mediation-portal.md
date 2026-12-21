@@ -2,7 +2,7 @@
 id: F-19
 title: Suspension Mediation Portal
 spec_status: complete
-delivery_status: specified
+delivery_status: tested
 blocked_by: []
 parent: docs/SPEC.md
 related: [api/accounts.md, api/appointments.md, data-model/moderation.md, data-model/scheduling.md, frontend/pages/staff-compliance.md, features/F-12-flagging-and-suspension.md, features/F-14-notifications.md]
@@ -134,6 +134,32 @@ decides: reinstate, issue a warning, keep suspended, or suspend.
 | Integration | `cancelled_at` set on patient, staff and decline cancels | `patient-booker` |
 | Cypress | portal: tabs, search, pagination, empty, loading, error with **Try again**, review panel, status-dependent actions, notes validation, mobile 390px | `f19-mediation-ui.cy.ts` |
 | End to end | unmocked: breach `BR-02` → flagged → suspend → keep suspended → warn → patient can book | `f19-mediation-e2e.cy.ts` |
+
+## Implementation notes (2026-12-21)
+
+- Code: `apps/api/src/accounts/review.ts` (table and timeline), `apps/api/src/accounts/actions.ts`
+  (the four review actions), `apps/api/src/moderation/signals.ts` (late-cancellation rule) and
+  `apps/web/src/app/staff/compliance/`. Migration `20261221000000_f19_mediation`.
+- **Late cancellation in code:** `cancelled_at` is less than 24 hours before the slot and no later than the
+  end of the check-in window (slot + 15 minutes, `BR-03`). A cancellation made after the window closed
+  counts as a no-show. This is how the decline path is excluded (decision 3): it only applies once the
+  visit is already a no-show, so no audit lookup is needed.
+- **FR-MED-17:** the panel sends `expected_status` (the status it loaded). A different status inside the
+  lock returns `409 "Account changed. Reload and try again."`.
+- An action resolves every open record of the current state (all pending records when flagged, all
+  suspended records when suspended), so a patient flagged several times is not left with stray pending
+  records.
+- Each action's timestamp is kept strictly after the patient's previous action, so the latest action is
+  well defined even when two land in the same millisecond (or under a frozen test clock).
+- `cancelled_at`, `reviewed_at` and the action time use the clinic clock (`CLINIC_MOCK_NOW` in tests).
+  `RescheduleLog.rescheduled_at` now does too: it used the database clock, so under a mocked clock the
+  `BR-02` window and the 90-day signals never counted real reschedules.
+- The Issue Warning confirmation does not promise an email yet. It says the warning is recorded and
+  access is restored. The email line is added with `F-14` (`FR-MED-12`).
+- Search also matches the IC number with dashes removed ("88021410" finds "880214-10-5345").
+- Tests: `test/moderation-signals.test.ts`, `test/mediation.integration.test.ts` (runs on its own because
+  the tab counts cover the whole database), `cypress/e2e/f19-mediation-ui.cy.ts` and
+  `cypress/e2e/f19-mediation-e2e.cy.ts`. `f12-compliance-ui.cy.ts` is retired.
 
 ## Open questions
 

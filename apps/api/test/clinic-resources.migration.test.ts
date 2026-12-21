@@ -72,8 +72,9 @@ after(async () => {
 });
 
 test("migration keeps every appointment, ticket and time block on the same doctor", async () => {
+  // Selects only columns that exist at this migration; later migrations add more.
   const appointments = await scratch.appointment.findMany({
-    include: { doctor: true },
+    select: { doctor_id: true, doctor: { select: { full_name: true } } },
     orderBy: { appointment_id: "asc" },
   });
   assert.deepEqual(

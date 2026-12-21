@@ -10,27 +10,48 @@ import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
 // Imports authenticated request types and role-based authentication middleware.
 import { prisma } from "../db";
 // Imports the shared Prisma client for patient and suspension database operations.
-import { mapStatusFromOutcome } from "../moderation/mapping";
-// Imports the shared mapping that converts a review outcome into the patient account status.
+import { CHANGED_ERROR, ReviewAction, runReviewAction } from "./actions";
+// Imports the F-19 review-action transaction shared by suspend, warn, keep-suspended and reinstate.
+import { listReview, patientTimeline } from "./review";
+// Imports the F-19 mediation portal table and incident timeline queries.
+import { clinicNow } from "../queue/routes";
+// Imports the clinic clock so the 90-day signal window follows CLINIC_MOCK_NOW in tests.
 
 // BR-07: the review queues and the suspend/reinstate actions are admin-only.
 const ADMIN_ROLES = [StaffRole.admin];
 
+// The status the reviewer saw when the panel loaded (FR-MED-17).
+const expectedStatus = z.enum(["active", "flagged", "suspended"]).optional();
+
 const suspendSchema = z.object({
-  // Defines validation rules for a request that suspends a patient account.
+  // F-12 contract: a required reason and optional notes.
   reason: z.string().trim().min(1).max(2000),
-  // Trims the reason, requires text, and limits it to 2,000 characters.
   admin_notes: z.string().trim().max(2000).optional(),
-  // Adds an optional trimmed administrator note limited to 2,000 characters.
+  expected_status: expectedStatus,
 });
-// Closes the suspension-request validation schema.
 
 const reinstateSchema = z.object({
-  // Defines validation rules for a request that reinstates a patient account.
+  // Notes are optional for Reinstate and Clear flag (FR-MED-09, FR-MED-15).
   admin_notes: z.string().trim().max(2000).optional(),
-  // Allows optional administrative context while limiting it to 2,000 characters.
+  expected_status: expectedStatus,
 });
-// Closes the reinstatement-request validation schema.
+
+// FR-MED-09: Issue Warning and Keep Suspended require 1-1000 characters of notes.
+const requiredNotesSchema = z.object({
+  admin_notes: z.string().trim().min(1).max(1000),
+  expected_status: expectedStatus,
+});
+
+const reviewQuerySchema = z.object({
+  status: z.enum(["all", "flagged", "suspended", "warned"]).default("all"),
+  q: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => (value ? value : undefined))
+    .refine((value) => value === undefined || (value.length >= 2 && value.length <= 100)),
+  page: z.coerce.number().int().min(1).max(10000).default(1),
+});
 
 function parse<T>(schema: z.ZodType<T>, value: unknown, response: Response): T | undefined {
   // Validates request data and sends HTTP 400 when the supplied value does not match the schema.
@@ -64,43 +85,72 @@ function parsePatientId(request: AuthenticatedRequest, response: Response): stri
 }
 // Closes the patient-ID parsing helper.
 
-type PendingRecord = {
-  // Describes only the suspension-record fields needed to review and display a pending flag.
-  suspension_id: string;
-  // Stores the pending suspension record's unique identifier.
-  flagging_reason: string;
-  // Stores the reason that caused the account to be flagged.
-  triggered_by: "system" | "staff";
-  // Records whether the flag was generated automatically or by staff.
-  flagged_at: Date;
-  // Records when the flag was created.
-};
-// Closes the pending-record TypeScript shape.
-
-async function latestPendingRecord(patientId: string): Promise<PendingRecord | null> {
-  // Finds the most recent pending suspension record for a specific patient.
-  return prisma.suspensionRecord.findFirst({
-    // Queries the first matching suspension record in the requested ordering.
-    where: { patient_id: patientId, outcome: SuspensionOutcome.pending },
-    // Matches the patient and limits results to records still awaiting review.
-    orderBy: { flagged_at: "desc" },
-    // Chooses the newest pending record based on the flag timestamp.
-    select: {
-      // Restricts the returned fields to the moderation fields needed by callers.
-      suspension_id: true,
-      // Includes the suspension record ID.
-      flagging_reason: true,
-      // Includes the original flagging reason.
-      triggered_by: true,
-      // Includes whether the flag came from the system or staff.
-      flagged_at: true,
-      // Includes the record creation timestamp.
-    },
-    // Closes the selected-field projection.
-  });
-  // Returns the newest pending record or null when no pending flag exists.
+// Required-notes bodies return the documented message when the notes are missing or empty.
+function parseNotes(body: unknown, response: Response) {
+  const result = requiredNotesSchema.safeParse(body ?? {});
+  if (!result.success) {
+    const notesIssue = result.error.issues.some((issue) => issue.path[0] === "admin_notes");
+    response.status(400).json(notesIssue ? { error: "Notes are required" } : { error: "Invalid request", details: result.error.flatten() });
+    return undefined;
+  }
+  return result.data;
 }
-// Closes the latest-pending-record helper.
+
+const ACTION_PATHS: Record<ReviewAction, string> = {
+  suspend: "suspend",
+  warn: "warn",
+  keep_suspended: "keep-suspended",
+  reinstate: "reinstate",
+};
+
+const ACTION_FAILURES: Record<ReviewAction, string> = {
+  suspend: "Unable to suspend account",
+  warn: "Unable to issue warning",
+  keep_suspended: "Unable to record the review",
+  reinstate: "Unable to reinstate account",
+};
+
+// Runs one review action and maps its result to the HTTP contract in api/accounts.md.
+async function handleAction(
+  request: AuthenticatedRequest,
+  response: Response,
+  action: ReviewAction,
+  input: { notes?: string; reason?: string; expected_status?: "active" | "flagged" | "suspended" },
+  patientId: string,
+): Promise<void> {
+  try {
+    const result = await runReviewAction(patientId, action, {
+      staffId: request.auth!.staffId!,
+      notes: input.notes,
+      reason: input.reason,
+      expectedStatus: input.expected_status,
+    });
+    if (result.kind === "not_found") {
+      response.status(404).json({ error: "Patient not found" });
+      return;
+    }
+    if (result.kind === "changed") {
+      response.status(409).json({ error: CHANGED_ERROR });
+      return;
+    }
+    if (result.kind === "conflict") {
+      response.status(409).json({ error: result.error });
+      return;
+    }
+    // BR-06: silent and non-blocking. The outcome names the action taken.
+    await recordAudit(request.auth!.staffId!, "PATCH", `/accounts/${patientId}/${ACTION_PATHS[action]}`, {
+      patient_id: patientId,
+      suspension_id: result.suspension?.suspension_id ?? null,
+      outcome: result.action,
+    });
+    // FR-MED-12: the warning email is queued by F-14, which is not built yet.
+    response.json({ suspension: result.suspension, patient_id: patientId, action: result.action });
+  } catch (error) {
+    console.error(`Account review action ${action} failed`, error);
+    response.status(500).json({ error: ACTION_FAILURES[action] });
+  }
+}
+
 export function createAccountsRouter(): Router {
   // Creates and configures the account-moderation Express router.
   const router = Router();
@@ -257,211 +307,74 @@ export function createAccountsRouter(): Router {
   });
   // Completes registration of the suspended-account queue route.
 
+  // F-19 FR-MED-02..06: the mediation portal table.
+  router.get("/review", requireAuth(ADMIN_ROLES), async (request, response) => {
+    const query = reviewQuerySchema.safeParse(request.query);
+    if (!query.success) {
+      response.status(400).json({ error: "Invalid request", details: query.error.flatten() });
+      return;
+    }
+    try {
+      response.json(await listReview(query.data, clinicNow()));
+    } catch (error) {
+      console.error("Account review listing failed", error);
+      response.status(500).json({ error: "Unable to list accounts for review" });
+    }
+  });
+
+  // F-19 FR-MED-07/08: one patient's incident timeline.
+  router.get("/:id/timeline", requireAuth(ADMIN_ROLES), async (request: AuthenticatedRequest, response) => {
+    const patientId = parsePatientId(request, response);
+    if (!patientId) return;
+    try {
+      const timeline = await patientTimeline(patientId, clinicNow());
+      if (!timeline) {
+        response.status(404).json({ error: "Patient not found" });
+        return;
+      }
+      response.json(timeline);
+    } catch (error) {
+      console.error("Account timeline failed", error);
+      response.status(500).json({ error: "Unable to load the timeline" });
+    }
+  });
+
   // FR-MOD-03 + FR-MOD-05: suspending consumes the pending flag and records
   // the reviewer, timestamp, reason and optional notes, audited (BR-06).
   router.patch("/:id/suspend", requireAuth(ADMIN_ROLES), async (request: AuthenticatedRequest, response) => {
-    // Suspends a patient only after administrator authorization and request validation.
     const patientId = parsePatientId(request, response);
-    // Reads and validates the patient UUID from the route.
     if (!patientId) return;
-    // Stops when the route parameter is invalid.
     const input = parse(suspendSchema, request.body, response);
-    // Validates the suspension reason and optional administrator notes.
     if (!input) return;
-    // Stops when the suspension body is invalid.
-
-    try {
-      // Contains lookup, transaction, audit, and response failures.
-      const patient = await prisma.patient.findUnique({ where: { patient_id: patientId } });
-      // Loads the patient before confirming whether suspension is possible.
-      if (!patient) {
-        // Branches when no patient exists for the supplied identifier.
-        response.status(404).json({ error: "Patient not found" });
-        // Returns HTTP 404 for an unknown patient.
-        return;
-        // Stops the suspension operation.
-      }
-
-      const record = await latestPendingRecord(patientId);
-      // Finds the newest pending moderation flag that this suspension would consume.
-      if (!record) {
-        // Rejects suspension when no reviewable pending flag exists.
-        response.status(409).json({
-          // Uses HTTP 409 to indicate that the moderation state prevents this action.
-          error:
-            patient.account_status === "suspended"
-              ? "Account is already suspended"
-              : "No pending flag to review",
-          // Distinguishes an already-suspended account from an account with no pending flag.
-        });
-        // Sends the state-specific conflict response.
-        return;
-        // Stops suspension processing.
-      }
-
-      const reviewedAt = new Date();
-      // Captures one exact review timestamp for the suspension record and transaction.
-      const [suspension] = await prisma.$transaction([
-        // Runs the suspension record and patient status update atomically.
-        prisma.suspensionRecord.update({
-          // Updates the specific pending record selected from the moderation queue.
-          where: { suspension_id: record.suspension_id },
-          // Identifies the record to consume.
-          data: {
-            // Sets the review outcome and audit fields.
-            outcome: SuspensionOutcome.suspended,
-            // Marks the record as suspended.
-            reviewed_by_staff_id: request.auth!.staffId!,
-            // Records the administrator who made the decision.
-            reviewed_at: reviewedAt,
-            // Records the exact review time.
-            admin_notes: input.admin_notes,
-            // Stores optional administrator notes.
-          },
-          // Closes the suspension-record update data.
-        }),
-        // Separates the record update from the patient-status update in the transaction array.
-        prisma.patient.update({
-          // Updates the corresponding patient account.
-          where: { patient_id: patientId },
-          // Identifies the patient to suspend.
-          data: {
-            // Sets the account state and public suspension reason.
-            account_status: mapStatusFromOutcome(SuspensionOutcome.suspended),
-            // Converts the suspension outcome to the patient account status.
-            suspension_reason: input.reason,
-            // Records the administrator-provided suspension reason.
-          },
-          // Closes the patient update data.
-        }),
-        // Completes both atomic transaction operations.
-      ]);
-      // Waits for both operations and extracts the first result, the suspension record.
-
-      await recordAudit(
-        // Records the privileged suspension action after the database transaction succeeds.
-        request.auth!.staffId!,
-        // Identifies the administrator actor.
-        "PATCH",
-        // Records the HTTP method used for the operation.
-        `/accounts/${patientId}/suspend`,
-        // Records the affected moderation resource path.
-        { patient_id: patientId, suspension_id: suspension.suspension_id, outcome: "suspended" },
-        // Adds entity IDs and the resulting outcome to the audit payload.
-      );
-      // Finishes the audit write.
-      response.json({ suspension, patient_id: patientId });
-      // Returns the updated suspension record and affected patient ID.
-    } catch (error) {
-      // Handles database transaction or audit-related route failures.
-      console.error("Account suspension failed", error);
-      // Logs the underlying suspension failure.
-      response.status(500).json({ error: "Unable to suspend account" });
-      // Returns a generic HTTP 500 response.
-    }
-    // Closes the suspension route handler.
+    await handleAction(request, response, "suspend", { ...input, notes: input.admin_notes }, patientId);
   });
-  // Completes registration of the suspension route.
-// FR-MOD-04 + FR-MOD-05: reinstatement returns the account to active and
-  // records the same review fields (audited by BR-06).
+
+  // FR-MOD-04 + FR-MED-14/15: reinstates a suspended account or clears a flag.
   router.patch("/:id/reinstate", requireAuth(ADMIN_ROLES), async (request: AuthenticatedRequest, response) => {
-    // Reinstates a suspended patient account only for authorized administrators.
     const patientId = parsePatientId(request, response);
-    // Validates the patient UUID route parameter.
     if (!patientId) return;
-    // Stops if the patient ID is invalid.
     const input = parse(reinstateSchema, request.body, response);
-    // Validates optional administrator notes for reinstatement.
     if (!input) return;
-    // Stops if the request body is invalid.
-
-    try {
-      // Contains patient lookup, state update, audit, and response handling.
-      const patient = await prisma.patient.findUnique({ where: { patient_id: patientId } });
-      // Loads the patient before checking whether a reinstatement is applicable.
-      if (!patient) {
-        // Branches when the supplied patient ID has no record.
-        response.status(404).json({ error: "Patient not found" });
-        // Returns HTTP 404 for an unknown patient.
-        return;
-        // Stops the reinstatement operation.
-      }
-
-      const record = await prisma.suspensionRecord.findFirst({
-        // Finds the latest active suspension record for this patient.
-        where: { patient_id: patientId, outcome: SuspensionOutcome.suspended },
-        // Matches only suspension outcomes belonging to the patient.
-        orderBy: { reviewed_at: "desc" },
-        // Selects the newest reviewed suspension record.
-        select: { suspension_id: true, reviewed_by_staff_id: true, reviewed_at: true },
-        // Requests only the identifiers and review fields needed to update the record.
-      });
-      // Completes the active-suspension lookup.
-      if (!record) {
-        // Rejects reinstatement when no active suspension record exists.
-        response.status(409).json({ error: "Account has no active suspension to review" });
-        // Sends HTTP 409 to indicate that the patient is not in a reinstatable state.
-        return;
-        // Stops reinstatement processing.
-      }
-
-      const reviewedAt = new Date();
-      // Captures the exact reinstatement timestamp.
-      const [suspension] = await prisma.$transaction([
-        // Atomically updates the suspension outcome and patient account status.
-        prisma.suspensionRecord.update({
-          // Updates the latest suspension record selected above.
-          where: { suspension_id: record.suspension_id },
-          // Identifies the active suspension record.
-          data: {
-            // Sets the reinstatement outcome and review metadata.
-            outcome: SuspensionOutcome.reinstated,
-            // Marks the suspension record as reinstated.
-            reviewed_by_staff_id: record.reviewed_by_staff_id ?? request.auth!.staffId!,
-            // Preserves the original reviewing administrator or falls back to the current administrator.
-            reviewed_at: reviewedAt,
-            // Records the reinstatement review timestamp.
-            admin_notes: input.admin_notes,
-            // Stores optional reinstatement notes.
-          },
-          // Closes suspension-record update fields.
-        }),
-        // Separates the suspension update from the patient update in the transaction.
-        prisma.patient.update({
-          // Reactivates the patient's account.
-          where: { patient_id: patientId },
-          // Identifies the patient to reinstate.
-          data: { account_status: mapStatusFromOutcome(SuspensionOutcome.reinstated) },
-          // Converts the reinstated outcome into the active account status.
-        }),
-        // Completes the patient status update.
-      ]);
-      // Waits for both transaction operations and extracts the suspension record.
-
-      await recordAudit(
-        // Writes an audit trail entry after reinstatement succeeds.
-        request.auth!.staffId!,
-        // Records the administrator responsible for reinstatement.
-        "PATCH",
-        // Records the HTTP method.
-        `/accounts/${patientId}/reinstate`,
-        // Records the affected reinstate route.
-        { patient_id: patientId, suspension_id: suspension.suspension_id, outcome: "reinstated" },
-        // Adds patient, suspension, and outcome values to audit metadata.
-      );
-      // Finishes the audit write.
-      response.json({ suspension, patient_id: patientId });
-      // Returns the updated suspension record and patient ID.
-    } catch (error) {
-      // Handles database transaction or audit failures.
-      console.error("Account reinstatement failed", error);
-      // Logs the underlying reinstatement failure.
-      response.status(500).json({ error: "Unable to reinstate account" });
-      // Returns a generic HTTP 500 response.
-    }
-    // Closes the reinstatement handler.
+    await handleAction(request, response, "reinstate", { ...input, notes: input.admin_notes || undefined }, patientId);
   });
-  // Completes registration of the reinstatement route.
+
+  // FR-MED-11: Issue Warning restores access and records the warning.
+  router.patch("/:id/warn", requireAuth(ADMIN_ROLES), async (request: AuthenticatedRequest, response) => {
+    const patientId = parsePatientId(request, response);
+    if (!patientId) return;
+    const input = parseNotes(request.body, response);
+    if (!input) return;
+    await handleAction(request, response, "warn", { ...input, notes: input.admin_notes }, patientId);
+  });
+
+  // FR-MED-13: Keep Suspended records the review and changes nothing else.
+  router.patch("/:id/keep-suspended", requireAuth(ADMIN_ROLES), async (request: AuthenticatedRequest, response) => {
+    const patientId = parsePatientId(request, response);
+    if (!patientId) return;
+    const input = parseNotes(request.body, response);
+    if (!input) return;
+    await handleAction(request, response, "keep_suspended", { ...input, notes: input.admin_notes }, patientId);
+  });
 
   return router;
   // Returns the configured account-moderation router to createAccountsRouter's caller.

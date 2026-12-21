@@ -54,6 +54,15 @@ enum SuspensionOutcome {
   pending
   suspended
   reinstated
+  warned
+}
+
+enum ModerationActionType {
+  suspended
+  reinstated
+  flag_cleared
+  warned
+  kept_suspended
 }
 
 enum SessionActorType {
@@ -110,6 +119,7 @@ model Patient {
   cancelled_appointments Appointment[] @relation("AppointmentCancelledByPatient")
   reschedule_logs            RescheduleLog[]
   suspension_records         SuspensionRecord[]
+  moderation_actions         ModerationAction[]
   queue_tickets              QueueTicket[]
   next_of_kin                PatientNextOfKin?
 }
@@ -143,6 +153,7 @@ model Staff {
   created_blocks TimeBlock[] @relation("TimeBlockCreator")
   cancelled_appointments Appointment[] @relation("AppointmentCancelledByStaff")
   reviewed_suspensions   SuspensionRecord[] @relation("SuspensionReviewer")
+  moderation_actions     ModerationAction[]
   overridden_queue_tickets QueueTicket[] @relation("QueueTicketOverride")
 }
 
@@ -189,6 +200,7 @@ model Appointment {
   cancellation_reason_id String?         @db.Uuid
   cancelled_by_patient_id String?        @db.Uuid
   cancelled_by_staff_id String?          @db.Uuid
+  cancelled_at         DateTime?
   created_at           DateTime          @default(now())
   updated_at           DateTime          @updatedAt
   patient              Patient           @relation(fields: [patient_id], references: [patient_id])
@@ -346,6 +358,23 @@ model SuspensionRecord {
   admin_notes          String?
   patient              Patient           @relation(fields: [patient_id], references: [patient_id], onDelete: Cascade)
   reviewed_by          Staff?            @relation("SuspensionReviewer", fields: [reviewed_by_staff_id], references: [staff_id])
+  moderation_actions   ModerationAction[]
 
   @@index([patient_id, outcome])
+}
+
+// F-19: one row per review action, the incident timeline's source.
+model ModerationAction {
+  action_id     String               @id @default(uuid()) @db.Uuid
+  patient_id    String               @db.Uuid
+  suspension_id String?              @db.Uuid
+  action        ModerationActionType
+  staff_id      String               @db.Uuid
+  notes         String?
+  created_at    DateTime             @default(now())
+  patient       Patient              @relation(fields: [patient_id], references: [patient_id], onDelete: Cascade)
+  suspension    SuspensionRecord?    @relation(fields: [suspension_id], references: [suspension_id], onDelete: SetNull)
+  staff         Staff                @relation(fields: [staff_id], references: [staff_id])
+
+  @@index([patient_id, created_at])
 }

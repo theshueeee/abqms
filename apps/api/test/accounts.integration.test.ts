@@ -179,6 +179,7 @@ test("OQ-10 maps each review outcome to the account status it produces", () => {
     [SuspensionOutcome.pending]: "flagged",
     [SuspensionOutcome.suspended]: "suspended",
     [SuspensionOutcome.reinstated]: "active",
+    [SuspensionOutcome.warned]: "active",
   });
   assert.equal(mapStatusFromOutcome(SuspensionOutcome.pending), "flagged");
   assert.equal(mapStatusFromOutcome(SuspensionOutcome.suspended), "suspended");

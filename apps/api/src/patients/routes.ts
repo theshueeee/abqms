@@ -1,3 +1,4 @@
+import { StaffRole } from "@prisma/client";
 import { Router } from "express";
 import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
 import { prisma } from "../db";
@@ -45,6 +46,52 @@ export function createPatientsRouter(): Router {
     } catch (error) {
       console.error("Patient records lookup failed", error);
       response.status(500).json({ error: "Unable to load your records" });
+    }
+  });
+
+  // F-18: find a patient to book for. An allow-list again, so the full ID number never leaves.
+  router.get("/search", requireAuth([StaffRole.admin]), async (request, response) => {
+    response.setHeader("Cache-Control", "no-store");
+    const q = typeof request.query.q === "string" ? request.query.q.trim() : "";
+    if (q.length < 2 || q.length > 100) {
+      response.status(400).json({ error: "Search must be 2 to 100 characters" });
+      return;
+    }
+
+    try {
+      const contains = { contains: q, mode: "insensitive" as const };
+      const patients = await prisma.patient.findMany({
+        where: {
+          OR: [
+            { full_name: contains },
+            { email: contains },
+            { phone_number: contains },
+            { last_known_id_number: contains },
+          ],
+        },
+        orderBy: [{ full_name: "asc" }, { patient_id: "asc" }],
+        take: 10,
+        select: {
+          patient_id: true,
+          full_name: true,
+          email: true,
+          phone_number: true,
+          date_of_birth: true,
+          account_status: true,
+          last_known_id_type: true,
+          last_known_id_number: true,
+        },
+      });
+      response.json({
+        patients: patients.map(({ last_known_id_type, last_known_id_number, ...patient }) => ({
+          ...patient,
+          id_type: last_known_id_type,
+          id_last4: last_known_id_number ? last_known_id_number.slice(-4) : null,
+        })),
+      });
+    } catch (error) {
+      console.error("Patient search failed", error);
+      response.status(500).json({ error: "Unable to search patients" });
     }
   });
 

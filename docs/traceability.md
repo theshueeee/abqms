@@ -37,7 +37,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-15` | Audit Logging | blocked | specified | OQ-08, OQ-22 | 8 | `feat(F-15)` |
 | `F-16` | Follow-up Booking | blocked | specified | OQ-15 | 7 | `feat(F-16)` |
 | `F-17` | Doctor & Room Management (Admin Settings) | complete | tested | — | 12 | `feat(F-17)` |
-| `F-18` | Staff Schedule Calendar | complete | specified | — | 22 | `feat(F-18)` |
+| `F-18` | Staff Schedule Calendar | complete | tested | — | 22 | `feat(F-18)` |
 | `F-19` | Suspension Mediation Portal | complete | specified | FR-MED-12 waits on `F-14` | 18 | `feat(F-19)` |
 
 **Suggested build order** (respecting dependencies):
@@ -171,7 +171,7 @@ whether it is done. `Status` follows the same vocabulary.
 | `FR-BOOK-03` | `POST /appointments` | removed cap | decided |
 | `FR-BOOK-04` | `POST /appointments` | PM window/future-slot validation | tested |
 | `FR-BOOK-05` | `POST /appointments` | time-block exclusion | tested |
-| `FR-BOOK-06` | → `F-14` | email job ≤1 | specified |
+| `FR-BOOK-06` | → `F-14` | email job ≤1 (also covers staff bookings, `FR-SBOOK-07`) | specified |
 | `FR-BOOK-07` | `GET /appointments` | ownership integration + dashboard upcoming and patient-role-guard Cypress | tested |
 | `FR-BOOK-08` | `POST /appointments` | suspended negative | tested |
 | `FR-BOOK-09` | `GET /appointments/availability` | slot generation + defaults integration + F-04 Cypress | tested |
@@ -385,28 +385,28 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 
 | ID | API / artifact | Test | Status |
 |---|---|---|---|
-| `FR-SCHED-01` | `/staff/schedule`, `GET /appointments/schedule` role guard | patient `403` integration; Cypress redirect | specified |
-| `FR-SCHED-02` | date navigation, `?date=` | Cypress | specified |
-| `FR-SCHED-03` | doctor rows, PM columns | schedule integration (sorting, deleted doctors) | specified |
-| `FR-SCHED-04` | appointment cards | schedule integration (cancelled out); Cypress placement | specified |
-| `FR-SCHED-05` | block bars | schedule integration (PM overlap); Cypress | specified |
-| `FR-SCHED-06` | derived Away/Available | schedule integration (mock clock boundaries) | specified |
-| `FR-SCHED-07` | Morning Queue View link | Cypress | specified |
-| `FR-SCHED-08` | past/elapsed read-only | Cypress | specified |
-| `FR-SCHED-09` | refresh and 30-second polling | Cypress | specified |
-| `FR-SBOOK-01` | booking panel entry points | Cypress | specified |
-| `FR-SBOOK-02` | `GET /patients/search` | search integration | specified |
-| `FR-SBOOK-03` | suspended not selectable | search integration; Cypress | specified |
-| `FR-SBOOK-04` | service/doctor/slot selection | Cypress | specified |
-| `FR-SBOOK-05` | service clash disables confirm | Cypress | specified |
-| `FR-SBOOK-06` | staff `POST /appointments` with `patient_id` | staff booking integration | specified |
-| `FR-SBOOK-07` | confirmation email | `email-stub` integration | specified |
-| `FR-SBOOK-08` | audit `on_behalf` | staff booking integration | specified |
-| `FR-SBOOK-09` | `409` keeps the form | Cypress | specified |
-| `FR-SBLK-01` | Block Time / cell → `F-11` dialog | Cypress | specified |
-| `FR-SBLK-02` | `F-11` conflict rules | Cypress (`409` shown) | specified |
-| `FR-SBLK-03` | block details and Remove | Cypress; `f18-schedule-e2e.cy.ts` | specified |
-| `FR-SBLK-04` | appointment details | Cypress | specified |
+| `FR-SCHED-01` | `/staff/schedule`, `GET /appointments/schedule` role guard | `schedule.integration.test.ts` (patient `403`), `access-control.integration.test.ts`; `f18-schedule-ui.cy.ts` redirect | tested |
+| `FR-SCHED-02` | date navigation, `?date=` | `f18-schedule-ui.cy.ts` | tested |
+| `FR-SCHED-03` | doctor rows, PM columns | `schedule.integration.test.ts` (sorting, deleted doctors); `f18-schedule-ui.cy.ts` | tested |
+| `FR-SCHED-04` | appointment cards | `schedule.integration.test.ts` (cancelled out, end time); `f18-schedule-ui.cy.ts` placement | tested |
+| `FR-SCHED-05` | block bars | `schedule.integration.test.ts` (PM overlap); `f18-schedule-ui.cy.ts` | tested |
+| `FR-SCHED-06` | derived Away/Available | `schedule.integration.test.ts` (mock clock boundaries); `f18-schedule-ui.cy.ts` | tested |
+| `FR-SCHED-07` | Morning Queue View link | `f18-schedule-ui.cy.ts` | tested |
+| `FR-SCHED-08` | past/elapsed read-only | `f18-schedule-ui.cy.ts` | tested |
+| `FR-SCHED-09` | refresh and 30-second polling | `f18-schedule-ui.cy.ts` (refresh after actions, reload on focus); 30-second timer not under test | built |
+| `FR-SBOOK-01` | booking panel entry points | `f18-schedule-ui.cy.ts` | tested |
+| `FR-SBOOK-02` | `GET /patients/search` | `schedule.integration.test.ts` (fields, length, limit, masked ID) | tested |
+| `FR-SBOOK-03` | suspended not selectable | `schedule.integration.test.ts`; `f18-schedule-ui.cy.ts` | tested |
+| `FR-SBOOK-04` | service/doctor/slot selection | `f18-schedule-ui.cy.ts` | tested |
+| `FR-SBOOK-05` | service clash disables confirm | `f18-schedule-ui.cy.ts` | tested |
+| `FR-SBOOK-06` | staff `POST /appointments` with `patient_id` | `schedule.integration.test.ts` (success, missing `patient_id`, suspended) | tested |
+| `FR-SBOOK-07` | confirmation email | shares the patient booking path; `email-stub` test moves to `F-14` | deferred to `F-14` |
+| `FR-SBOOK-08` | audit `on_behalf` | `schedule.integration.test.ts` | tested |
+| `FR-SBOOK-09` | `409` keeps the form | `f18-schedule-ui.cy.ts` | tested |
+| `FR-SBLK-01` | Block Time / cell → `F-11` dialog | `f18-schedule-ui.cy.ts`; `f18-schedule-e2e.cy.ts` | tested |
+| `FR-SBLK-02` | `F-11` conflict rules | shared `TimeOffDialog`; `f11-time-off-ui.cy.ts` (`409` shown) | tested |
+| `FR-SBLK-03` | block details and Remove | `f18-schedule-ui.cy.ts` | tested |
+| `FR-SBLK-04` | appointment details | `f18-schedule-ui.cy.ts` | tested |
 
 
 ### `F-19` Suspension Mediation Portal — `features/F-19-suspension-mediation-portal.md`

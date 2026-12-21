@@ -47,7 +47,7 @@ Figma. The individual page files preserve the visual observations and the implem
 | Admin Settings — Admin Accounts | — | `/staff/settings/admins` | Admin | F-03 | implemented; list, add, deactivate, reactivate, refusals and unmocked flow covered by Cypress (`pages/admin-accounts.md`); no Figma frame |
 | Patient Records | — | `/patient/records` | Patient | F-02 | implemented; upcoming, past, history, states and entry links covered by Cypress (`pages/patient-records.md`); no Figma frame |
 | Staff Queue (Master View) | — | `/staff/queue` | Admin | F-09 | implemented; grouping, call next, stale and empty presses, polling, errors, mobile and unmocked flow covered by Cypress (`pages/staff-queue.md`); no Figma frame |
-| Staff Schedule (Afternoon Calendar) | screenshot reference | `/staff/schedule` | Admin | F-18 | specified; not built (`pages/staff-schedule.md`) |
+| Staff Schedule (Afternoon Calendar) | screenshot reference | `/staff/schedule` | Admin | F-18 | implemented; grid, booking panel, blocking, details, past dates, errors, mobile and unmocked flow covered by Cypress (`pages/staff-schedule.md`) |
 | Remaining prototype frames | — | — | — | — | pending inspection |
 
 ## Delivery rule

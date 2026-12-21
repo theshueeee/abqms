@@ -1,33 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
 import { ApiError } from "@/lib/api";
 import { doctorsApi } from "@/lib/clinic-resources";
 import type { ClinicResourceItem } from "@/lib/clinic-resources";
-import { addTimeOff, clinicDateTime, describeTimeOff, listTimeOff, nextDay, removeTimeOff } from "@/lib/time-off";
+import { describeTimeOff, listTimeOff } from "@/lib/time-off";
 import type { TimeOff } from "@/lib/time-off";
-import {
-  dangerButtonClass,
-  primaryButtonClass,
-  secondaryButtonClass,
-  SettingsDialog,
-} from "../settings-dialog";
-
-type OpenDialog = { kind: "add" } | { kind: "remove"; block: TimeOff };
-
-const emptyForm = {
-  doctorId: "",
-  startDate: "",
-  endDate: "",
-  allDay: true,
-  startTime: "",
-  endTime: "",
-  reason: "",
-  notes: "",
-};
-
-type Form = typeof emptyForm;
+import { primaryButtonClass, secondaryButtonClass } from "../settings-dialog";
+import { TimeOffDialog } from "../../time-off-dialog";
+import type { TimeOffDialogMode } from "../../time-off-dialog";
 
 const inputClass =
   "h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/15";
@@ -37,35 +18,14 @@ function isStatus(error: unknown, status: number): boolean {
   return error instanceof ApiError && error.status === status;
 }
 
-/** The time range the form describes, or the reason it can't be sent. */
-function range(form: Form): { start: string; end: string } | string {
-  if (!form.doctorId) return "Choose a doctor.";
-  if (!form.startDate || !form.endDate) return "Enter a start date and an end date.";
-  if (!form.allDay && (!form.startTime || !form.endTime)) return "Enter a start time and an end time.";
-  // For all day the end date is included, so the time off ends at the following midnight.
-  const start = clinicDateTime(form.startDate, form.allDay ? "00:00" : form.startTime);
-  const end = form.allDay
-    ? clinicDateTime(nextDay(form.endDate), "00:00")
-    : clinicDateTime(form.endDate, form.endTime);
-  if (Date.parse(end) <= Date.parse(start)) return "The end must be after the start.";
-  if (Date.parse(end) <= Date.now()) return "This time off has already ended.";
-  if (!form.reason.trim()) return "Enter a reason.";
-  return { start, end };
-}
-
 export default function TimeOffPage() {
   const [data, setData] = useState<{ blocks: TimeOff[]; doctors: ClinicResourceItem[] } | null>(null);
   const [loadError, setLoadError] = useState("");
   const [filter, setFilter] = useState("");
   const [announcement, setAnnouncement] = useState("");
-  const [dialog, setDialog] = useState<OpenDialog | null>(null);
-  const [form, setForm] = useState<Form>(emptyForm);
-  const [dialogError, setDialogError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [dialog, setDialog] = useState<TimeOffDialogMode | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const focusTarget = useRef<HTMLElement | null>(null);
-  // A ref, because a second click can arrive before the buttons are re-rendered as disabled.
-  const saving = useRef(false);
 
   const load = useCallback(async () => {
     setLoadError("");
@@ -88,16 +48,10 @@ export default function TimeOffPage() {
 
   const doctorName = (id: string) => data?.doctors.find((doctor) => doctor.id === id)?.name ?? "Deleted doctor";
 
-  function open(next: OpenDialog, opener: HTMLElement) {
+  function open(next: TimeOffDialogMode, opener: HTMLElement) {
     focusTarget.current = opener;
-    setForm({ ...emptyForm, doctorId: next.kind === "add" ? filter : "" });
-    setDialogError("");
     setAnnouncement("");
-    setDialog(next);
-  }
-
-  function update<K extends keyof Form>(field: K, value: Form[K]) {
-    setForm((current) => ({ ...current, [field]: value }));
+    setDialog(next.kind === "add" ? { kind: "add", initial: { doctorId: filter } } : next);
   }
 
   /** Reloads the list before closing, so focus is never returned to a button that is about to move. */
@@ -106,57 +60,6 @@ export default function TimeOffPage() {
     if (itemRemoved) focusTarget.current = heading.current;
     setDialog(null);
     setAnnouncement(message);
-  }
-
-  async function handleFailure(error: unknown, current: OpenDialog) {
-    if (isStatus(error, 401)) {
-      window.location.assign("/login");
-      return;
-    }
-    if (current.kind === "remove" && isStatus(error, 404)) {
-      await finish("That time off was already removed.", true);
-      return;
-    }
-    const message = error instanceof ApiError ? error.message : "Unable to save the time off.";
-    // Nothing is cancelled automatically, so say what the admin has to do first.
-    setDialogError(isStatus(error, 409) && message.includes("appointment")
-      ? `${message}. Reschedule or cancel that appointment first.`
-      : message);
-    // The chosen doctor was deleted after the page loaded.
-    if (isStatus(error, 404)) await load();
-  }
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!dialog || saving.current) return;
-    const chosen = dialog.kind === "add" ? range(form) : null;
-    if (typeof chosen === "string") {
-      setDialogError(chosen);
-      return;
-    }
-    saving.current = true;
-    setBusy(true);
-    setDialogError("");
-    try {
-      if (dialog.kind === "remove") {
-        await removeTimeOff(dialog.block.block_id);
-        await finish(`Time off removed for ${doctorName(dialog.block.doctor_id)}`, true);
-      } else {
-        await addTimeOff({
-          doctor_id: form.doctorId,
-          start_datetime: chosen!.start,
-          end_datetime: chosen!.end,
-          block_reason: form.reason.trim(),
-          notes: form.notes.trim() || undefined,
-        });
-        await finish(`Time off added for ${doctorName(form.doctorId)}`, false);
-      }
-    } catch (error) {
-      await handleFailure(error, dialog);
-    } finally {
-      saving.current = false;
-      setBusy(false);
-    }
   }
 
   // The API lists soonest first; time off that has ended is history.
@@ -238,80 +141,15 @@ export default function TimeOffPage() {
         )}
       </section>
 
-      {dialog ? (
-        <SettingsDialog
-          title={dialog.kind === "add" ? "Add time off" : "Remove time off"}
-          busy={busy}
+      {dialog && data ? (
+        <TimeOffDialog
+          mode={dialog}
+          doctors={data.doctors}
           onClose={() => setDialog(null)}
+          onDone={finish}
+          onDoctorsStale={load}
           returnFocus={() => focusTarget.current}
-        >
-          <form onSubmit={submit} noValidate>
-            {dialog.kind === "remove" ? (
-              <p className="text-sm text-slate-700 [overflow-wrap:anywhere]">
-                Remove the time off for {doctorName(dialog.block.doctor_id)} ({describeTimeOff(dialog.block)})? These
-                times become bookable again.
-              </p>
-            ) : (
-              <fieldset disabled={busy} className="min-w-0 space-y-3 border-0 p-0">
-                <legend className="sr-only">Time off details</legend>
-                <div>
-                  <label htmlFor="time-off-doctor" className={labelClass}>Doctor</label>
-                  <select id="time-off-doctor" value={form.doctorId} onChange={(event) => update("doctorId", event.target.value)} className={inputClass}>
-                    <option value="">Select doctor</option>
-                    {data?.doctors.map((doctor) => <option key={doctor.id} value={doctor.id}>{doctor.name}</option>)}
-                  </select>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="time-off-start-date" className={labelClass}>Start date</label>
-                    <input id="time-off-start-date" type="date" value={form.startDate} onChange={(event) => update("startDate", event.target.value)} className={inputClass} />
-                  </div>
-                  <div>
-                    <label htmlFor="time-off-end-date" className={labelClass}>End date</label>
-                    <input id="time-off-end-date" type="date" value={form.endDate} onChange={(event) => update("endDate", event.target.value)} className={inputClass} />
-                  </div>
-                </div>
-                <label htmlFor="time-off-all-day" className="flex min-h-10 items-center gap-2 text-sm font-semibold text-slate-700">
-                  <input id="time-off-all-day" type="checkbox" checked={form.allDay} onChange={(event) => update("allDay", event.target.checked)} className="h-4 w-4 accent-teal-700" />
-                  All day
-                </label>
-                {form.allDay ? null : (
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div>
-                      <label htmlFor="time-off-start-time" className={labelClass}>Start time</label>
-                      <input id="time-off-start-time" type="time" value={form.startTime} onChange={(event) => update("startTime", event.target.value)} className={inputClass} />
-                    </div>
-                    <div>
-                      <label htmlFor="time-off-end-time" className={labelClass}>End time</label>
-                      <input id="time-off-end-time" type="time" value={form.endTime} onChange={(event) => update("endTime", event.target.value)} className={inputClass} />
-                    </div>
-                  </div>
-                )}
-                <div>
-                  <label htmlFor="time-off-reason" className={labelClass}>Reason</label>
-                  <input id="time-off-reason" value={form.reason} onChange={(event) => update("reason", event.target.value)} autoComplete="off" className={inputClass} />
-                </div>
-                <div>
-                  <label htmlFor="time-off-notes" className={labelClass}>Notes (optional)</label>
-                  <textarea id="time-off-notes" value={form.notes} onChange={(event) => update("notes", event.target.value)} rows={2} className={`${inputClass} h-auto py-2`} />
-                </div>
-              </fieldset>
-            )}
-            {dialogError ? (
-              <p role="alert" className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800 [overflow-wrap:anywhere]">
-                {dialogError}
-              </p>
-            ) : null}
-            <div className="mt-5 flex flex-wrap justify-end gap-2">
-              <button type="button" onClick={() => setDialog(null)} disabled={busy} className={secondaryButtonClass}>
-                Cancel
-              </button>
-              <button type="submit" disabled={busy} className={dialog.kind === "remove" ? dangerButtonClass : primaryButtonClass}>
-                {busy ? "Saving…" : dialog.kind === "remove" ? "Remove" : "Save"}
-              </button>
-            </div>
-          </form>
-        </SettingsDialog>
+        />
       ) : null}
     </>
   );

@@ -7,6 +7,7 @@ import { ApiError, apiRequest } from "@/lib/api";
 const staffLinks = [
   { section: "walk-ins", label: "Walk-ins", href: "/staff/walk-ins" },
   { section: "queue", label: "Queue", href: "/staff/queue" },
+  { section: "schedule", label: "Schedule", href: "/staff/schedule" },
   { section: "compliance", label: "Account review", href: "/staff/compliance" },
   { section: "settings", label: "Settings", href: "/staff/settings" },
 ] as const;

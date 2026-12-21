@@ -87,7 +87,7 @@ Continue in the dependency-safe order:
     (F-07); the admin Settings page (`/staff/settings`) was built 2026-12-20, ahead of F-09, so admins can
     manage them without calling the API.
 15. F-18 — Staff schedule calendar (`/staff/schedule`): afternoon grid of every doctor, booking on a
-    patient's behalf, and blocking time through the `F-11` dialog. Specified 2026-12-21.
+    patient's behalf, and blocking time through the `F-11` dialog. Specified and built 2026-12-21.
 16. F-19 — Suspension mediation portal (`/staff/compliance` redesign): searchable flagged/suspended/
     warned table with IC numbers, incident timeline, warn and keep-suspended actions. Specified 2026-12-21.
 

@@ -664,6 +664,111 @@ export function createAppointmentsRouter(): Router {
     }
   });
 
+  // F-18: one clinic day's PM grid for every active doctor (admin only).
+  router.get("/schedule", requireAuth([StaffRole.admin]), async (request, response) => {
+    const date = typeof request.query.date === "string" ? request.query.date : "";
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+    const [year, month, day] = match ? match.slice(1).map(Number) : [0, 0, 0];
+    const calendar = new Date(Date.UTC(year, month - 1, day));
+    if (
+      !match ||
+      calendar.getUTCFullYear() !== year ||
+      calendar.getUTCMonth() !== month - 1 ||
+      calendar.getUTCDate() !== day
+    ) {
+      response.status(400).json({ error: "Invalid date" });
+      return;
+    }
+
+    try {
+      const dayStart = utcFromLocalDate(year, month, day, 0, 0);
+      const dayEnd = addMinutes(dayStart, 24 * 60);
+      const windowStart = utcFromLocalDate(year, month, day, 12, 0);
+      const windowEnd = utcFromLocalDate(year, month, day, 17, 0);
+      const [doctors, appointments, blocks] = await Promise.all([
+        prisma.doctor.findMany({ where: { deleted_at: null }, select: doctorSelection }),
+        prisma.appointment.findMany({
+          where: {
+            scheduled_datetime: { gte: dayStart, lt: dayEnd },
+            status: { not: AppointmentStatus.cancelled },
+            doctor: { deleted_at: null },
+          },
+          select: {
+            appointment_id: true,
+            doctor_id: true,
+            scheduled_datetime: true,
+            status: true,
+            appointment_type: {
+              select: { appointment_type_id: true, appointment_type: true, default_duration_minutes: true },
+            },
+            patient: { select: { patient_id: true, full_name: true, email: true, phone_number: true } },
+          },
+          orderBy: { scheduled_datetime: "asc" },
+        }),
+        prisma.timeBlock.findMany({
+          where: {
+            deleted_at: null,
+            start_datetime: { lt: windowEnd },
+            end_datetime: { gt: windowStart },
+          },
+          select: {
+            block_id: true,
+            doctor_id: true,
+            start_datetime: true,
+            end_datetime: true,
+            block_reason: true,
+            notes: true,
+          },
+          orderBy: { start_datetime: "asc" },
+        }),
+      ]);
+
+      const now = clinicNow();
+      const today = localDateParts(now);
+      const isToday = today.year === year && today.month === month && today.day === day;
+      // Away means time off covers this moment, which may be outside the PM window (decision 2).
+      const awayDoctorIds = new Set(isToday
+        ? (await prisma.timeBlock.findMany({
+          where: { deleted_at: null, start_datetime: { lte: now }, end_datetime: { gt: now } },
+          select: { doctor_id: true },
+        })).map((block) => block.doctor_id)
+        : []);
+      const sorted = [...doctors].sort((a, b) =>
+        a.full_name.localeCompare(b.full_name, undefined, { sensitivity: "base" }));
+
+      response.setHeader("Cache-Control", "no-store");
+      response.json({
+        date,
+        window: { start: windowStart.toISOString(), end: windowEnd.toISOString() },
+        doctors: sorted.map((doctor) => {
+          const doctorBlocks = blocks.filter((block) => block.doctor_id === doctor.doctor_id);
+          return {
+            doctor_id: doctor.doctor_id,
+            full_name: doctor.full_name,
+            status: isToday ? (awayDoctorIds.has(doctor.doctor_id) ? "away" : "available") : null,
+            appointments: appointments
+              .filter((appointment) => appointment.doctor_id === doctor.doctor_id)
+              .map(({ doctor_id: _doctorId, appointment_type, ...appointment }) => ({
+                ...appointment,
+                end_datetime: addMinutes(
+                  appointment.scheduled_datetime,
+                  appointment_type.default_duration_minutes,
+                ),
+                appointment_type: {
+                  appointment_type_id: appointment_type.appointment_type_id,
+                  appointment_type: appointment_type.appointment_type,
+                },
+              })),
+            blocks: doctorBlocks.map(({ doctor_id: _doctorId, ...block }) => block),
+          };
+        }),
+      });
+    } catch (error) {
+      console.error("Schedule query failed", error);
+      response.status(500).json({ error: "Unable to load the schedule" });
+    }
+  });
+
   router.get("/", requireAuth(), async (request: AuthenticatedRequest, response) => {
     // Lists appointments owned by a patient or filtered/searchable appointments for clinic staff.
     const date = typeof request.query.date === "string" ? request.query.date : undefined;
@@ -859,7 +964,10 @@ export function createAppointmentsRouter(): Router {
         request.auth!.staffId ?? request.auth!.patientId!,
         "POST",
         "/appointments",
-        { appointment_id: result.appointment!.appointment_id },
+        request.auth!.actorType === "staff"
+          // FR-SBOOK-08: a booking made for a patient records whose it is.
+          ? { appointment_id: result.appointment!.appointment_id, patient_id: patientId, on_behalf: true }
+          : { appointment_id: result.appointment!.appointment_id },
       );
       response.status(201).json({ appointment: result.appointment });
     } catch (error) {

@@ -19,13 +19,13 @@ by domain; this file holds the ERD, the relationship summary and the conventions
 | `data-model/patient-staff.md` | `Patient`, `Staff` |
 | `data-model/scheduling.md` | `AppointmentType`, `Appointment`, `RescheduleLog`, `TimeBlock` |
 | `data-model/queue.md` | `QueueTicket` |
-| `data-model/moderation.md` | `SuspensionRecord`, `CancellationReason` |
+| `data-model/moderation.md` | `SuspensionRecord`, `ModerationAction` (`F-19`), `CancellationReason` |
 | `data-model/audit-notification.md` | `AuditLog` + proposed-but-unspecified tables |
 | `data-model/clinic-resources.md` | `Doctor`, `Room` |
 
 ## Relationship summary
 
-- `Patient` 1—N `Appointment`, `QueueTicket`, `RescheduleLog`, `SuspensionRecord`
+- `Patient` 1—N `Appointment`, `QueueTicket`, `RescheduleLog`, `SuspensionRecord`, `ModerationAction`
 - `Staff` 1—N `Appointment` (as doctor), `QueueTicket` (as override actor), `TimeBlock`
   — since `F-17`, the doctor links go to `Doctor` 1—N `Appointment`, `QueueTicket`, `TimeBlock`, and
   `Room` 1—N `QueueTicket` (`data-model/clinic-resources.md`)

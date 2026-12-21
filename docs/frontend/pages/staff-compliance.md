@@ -1,74 +1,123 @@
 ---
 id: FRONTEND-STAFF-COMPLIANCE
-title: Staff Compliance Review
-status: implemented
+title: Staff Compliance — Suspension Mediation Portal
+status: specified
 parent: docs/frontend/_overview.md
+related: [features/F-19-suspension-mediation-portal.md, features/F-12-flagging-and-suspension.md, api/accounts.md]
+last_verified: 2026-12-21
 ---
 
-# Staff Compliance Review
+# Staff Compliance — Suspension Mediation Portal
+
+`F-19` replaces the `F-12` two-list page (Flagged for review / Suspended accounts) on the same route.
+The two-list layout and its `f12-compliance-ui.cy.ts` assertions are retired when `F-19` ships.
 
 ## Figma reference
 
-- File: [DentaQueue Figma file](https://www.figma.com/design/4vzskzwnRHQKcnW11Tqubg/DentaQueue)
-- Node: pending interactive inspection (moved from remaining prototype frames).
-- Design source for card, badge, button and empty/error/loading tokens: `frontend/_design-system.md`.
+- Screenshot reference: `docs/frontend/staff-mediation-prototype.png` ("Suspension Mediation Portal",
+  supplied 2026-12-21). No Figma node has been inspected yet.
+- Deliberate departures from the screenshot, decided in `F-19`:
+  - There is no **Escalate to Management** link (decision 2).
+  - "System Auto-Action: Account Suspended" reads **Flagged automatically**, because the system never
+    suspends.
+  - The sidebar keeps the existing staff navigation. The page stays under **Account review**, not
+    "Reports", and the screenshot's Dashboard, Appointments and Emergency Entry are not built here.
 
 ## Application mapping
 
-- Route: `/staff/compliance`
-- Role: Admin only
-- Owning feature: `F-12` (flagging, suspension review, reinstatement)
-- Entry conditions: valid admin session (patient sessions redirect to `/patient/dashboard`;
-  missing/expired sessions redirect to `/login`)
-- Exit actions: sign out, admin suspend/reinstate on each row
+- Route: `/staff/compliance?tab=all|flagged|suspended|warned&q=&page=&patient=`
+- Role: Admin only. Patient sessions redirect to `/patient/dashboard`, and missing sessions go to
+  `/login` (`BR-07`).
+- Owning feature: `F-19` (built on `F-12`)
+- Entry: staff navigation item **Account review**
+- Exit actions: the review actions in the panel
 
 ## Layout and components
 
-- Shared staff navigation (`staff/staff-navigation.tsx`): a sidebar on desktop and a header on mobile,
-  with Walk-ins, Account review, Settings and a `Sign out` that calls `POST /auth/logout`; a
-  single-column `Compliance Review` main area.
-- Two sections stacked: `Flagged for review` (pending flags) and `Suspended accounts`.
-- Each flagged row shows name, email, the flag reason, the flagged timestamp, and a
-  reason input, optional notes textarea and a `Suspend account` action.
-- Each suspended row shows name, email, the suspension reason, the reviewed timestamp, and
-  a `Reinstate account` action.
-- Role read from `GET /auth/me`; the queues load only once the session is confirmed as `admin`.
-- Shared components: none promoted yet (header and card live in the page); tokens follow
-  `_design-system.md`.
+### Desktop (≥ 1024px)
+
+- **Header:** the title "Suspension Mediation Portal" and the subtitle "Manage flagged patient
+  accounts, review cancellation patterns, and decide on reinstatement."
+- **Toolbar card:** a search input ("Search patient name or IC...") and a segmented tab control
+  `All · Flagged · Suspended · Warned`, each showing its count.
+- **Table card:**
+  - Columns are Patient (initial avatar and name), IC Number, Flags / Issues and Last Action.
+  - Flags / Issues uses an icon and colour by signal: red warning triangle for late cancellations,
+    amber flag for no-shows, teal info for reschedules.
+  - Last Action shows a short label ("System flagged", "Suspended by <admin>", "Warned by <admin>",
+    "Kept suspended") with the date on a second line.
+  - The selected row gets a teal left border and a light teal background.
+  - The footer reads "Showing 1 to 10 of 45 entries", with Previous and Next.
+- **Review panel** (about 420px, slides over the right of the table, with a close ×):
+  1. **Patient card:** initial avatar, name, `IC • phone`, and a status chip (Suspended red, Flagged
+     amber, Warned amber outline, Active teal).
+  2. **Incident Timeline:** a vertical line with dots, red for moderation events and grey for
+     behaviour events. Each event shows `DATE • SOURCE` (System, admin name, Late Cancellation,
+     No-show, Reschedule), a bold title, and detail lines. Moderation events can carry a tag such as
+     "Suspicious Pattern" (the flagging reason). Cancellations read `Reason: "…" (Cancelled 15 mins
+     prior)`, or "Reason: None provided".
+  3. **Mediation Notes:** a textarea with the placeholder "Add notes regarding patient contact,
+     warnings given, or reinstatement conditions...".
+  4. **Action footer**, depending on status:
+     - Suspended: **Reinstate Account** (full width, filled teal), then **Issue Warning** and **Keep
+       Suspended** side by side (outlined).
+     - Flagged: **Suspend Account** (full width, filled red), then **Issue Warning** and **Clear
+       flag** (outlined).
+     - Warned or active: no buttons. The line "No action needed. Showing history only." is shown.
+
+### Mobile (< 768px)
+
+- The search and tabs stack, and the tabs scroll horizontally inside their own control.
+- The table becomes a list of cards: name and IC, then the signal, then the last action.
+- The review panel opens as a full-screen sheet with a back button.
+- No horizontal page scrolling at 390px.
 
 ## States and behavior
 
-- Loading: `Checking session...` while `/auth/me` resolves; `Loading flagged accounts...` /
-  `Loading suspended accounts...` for each list.
-- Empty: `No flagged accounts awaiting review.` / `No accounts are currently suspended.`
-- Error: a retryable alert with a `Try again` button that refetches both lists. If the session itself could not be
-  verified, it reloads the page to check the session again.
-- Success: a successful suspend/reinstate refetches both lists (the row moves between sections or
-  disappears).
-- Suspension validation: an empty reason shows "Enter a reason to suspend this account."
-- Permission/unauthenticated: redirect to `/patient/dashboard` or `/login` as above.
+- **Loading:** table skeleton rows, and a timeline skeleton in the panel.
+- **Empty:**
+  - The "All" tab with nothing: "No accounts need review."
+  - Other tabs: "No flagged accounts." / "No suspended accounts." / "No warnings in the last 90 days."
+  - A search with no match: "No patients match "<q>"."
+- **Error:** a retryable alert with **Try again** for the table or the panel, each on its own.
+- **Validation:** pressing Issue Warning, Keep Suspended or Suspend with empty notes shows "Enter
+  notes before <action>" under the textarea. Nothing is sent.
+- **Confirm:** Suspend and Issue Warning ask for confirmation in a small dialog. Issue Warning's
+  dialog says the patient will be emailed.
+- **Saving:** all actions and the textarea are disabled.
+- **Success:**
+  - A status message ("Warning issued to Khairul Anwar") is shown.
+  - The notes are cleared, the table and counts refetch, and the panel stays open with the new status
+    and timeline.
+  - If the patient left the current tab, the row disappears but the panel stays until it is closed.
+- **`409`:** the message is shown and the panel and table reload.
+- **Session expired:** `401` goes to `/login`.
 
 ## Integration
 
-- `GET /auth/me` → `{ user: { id, role } }` (role gate)
-- `GET /api/accounts/flagged` → `{ flagged: [{ patient, flag }] }`
-- `GET /api/accounts/suspended` → `{ suspended: [{ patient, record }] }`
-- `PATCH /api/accounts/:id/suspend` body `{ reason, admin_notes? }`
-- `PATCH /api/accounts/:id/reinstate` body `{}`
-- Session: HTTP-only cookie; authorization still enforced server-side (`BR-07`).
+| Purpose | Request |
+|---|---|
+| Table | `GET /api/accounts/review?status=&q=&page=` |
+| Panel | `GET /api/accounts/:id/timeline` |
+| Suspend | `PATCH /api/accounts/:id/suspend { reason, admin_notes }` (the notes are used as the reason) |
+| Issue Warning | `PATCH /api/accounts/:id/warn { admin_notes }` |
+| Keep Suspended | `PATCH /api/accounts/:id/keep-suspended { admin_notes }` |
+| Reinstate / Clear flag | `PATCH /api/accounts/:id/reinstate { admin_notes? }` |
+
+The role is read from `GET /auth/me`, and nothing loads until it is confirmed as `admin`.
 
 ## Accessibility
 
-- Mark each row's action button with a clear accessible name (e.g. `Suspend account`, `Reinstate account`).
-- Bind each textarea/input to a `<label>` keyed by the patient id.
-- Use `role="alert"`/`role="status"` for error and success messages and the empty states as text.
+- The tabs are a `tablist` with counts in their names ("Suspended, 2").
+- The table is a real `table`. Each row is reachable by keyboard, and Enter opens the panel.
+- The panel is a labelled dialog ("Mediation review for <name>"). Focus goes to the patient name on
+  open and back to the row on close.
+- The timeline is an ordered list, and each event's date is in a `time` element.
+- Status and errors use `role="status"` / `role="alert"`. Status chips carry text, not colour alone.
 
 ## Acceptance criteria
 
-1. `/staff/compliance` renders the flagged and suspended queues for an authenticated admin.
-2. An admin can suspend a flagged account with a reason and optional notes, and reinstate a suspended
-   one; each action refetches both lists.
-3. An unverified session is shown no queue rows or suspend/reinstate controls.
-4. Empty, loading, validation and retryable error states are implemented.
-5. Unauthenticated and patient sessions redirect appropriately.
-6. Focused Cypress coverage (`cypress/e2e/f12-compliance-ui.cy.ts`) passes alongside the F-12 API tests.
+1. The desktop layout matches the screenshot reference with the departures listed above.
+2. The mobile layout follows the card and sheet behaviour with no horizontal page scrolling at 390px.
+3. Every state above is implemented, and admin-only access is enforced by the API.
+4. `F-19` API integration tests and `f19-mediation-ui.cy.ts` pass.

@@ -38,6 +38,7 @@ Book a follow-up if needed, otherwise end. → `F-16-followup-booking.md`
 | Time-block management (lock/release the calendar for leave / academic duties) | `F-11-timeblock-management.md` | — |
 | Afternoon schedule: see every doctor's PM day, book a patient into a slot, block a doctor's time from the grid | `F-18-staff-schedule-calendar.md` | — |
 | Compliance review: flag → review (suspicious cancellations / excessive reschedules / override abuse) → suspend or clear | `F-12-flagging-and-suspension.md` | `OQ-10` |
+| Mediation: search flagged/suspended/warned patients by name or IC, read the incident timeline, then reinstate, warn, keep suspended or clear | `F-19-suspension-mediation-portal.md` | — |
 | Analytics dashboard (traffic, no-show rate, peak hours) | `F-13-analytics.md` | `OQ-17` |
 | Reading the audit trail | `F-15-audit-logging.md` | `OQ-08` |
 | Add / edit / delete doctors and visiting rooms in Settings (built last) | `F-17-doctor-room-management.md` | — |

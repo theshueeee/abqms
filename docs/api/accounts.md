@@ -4,7 +4,7 @@ title: API — Accounts / Moderation
 status: active
 parent: docs/SPEC.md
 related: [api/_conventions.md, index/business-rules.md, data-model/moderation.md, features/F-12-flagging-and-suspension.md]
-last_verified: 2026-09-15
+last_verified: 2026-12-21
 ---
 
 # API — Accounts / Moderation
@@ -14,7 +14,11 @@ last_verified: 2026-09-15
 | `GET` | `/accounts/flagged` | **admin only** | Queue of flagged accounts awaiting review | `F-12` |
 | `GET` | `/accounts/suspended` | **admin only** | Accounts under an active suspension, for reinstate review | `F-12` |
 | `PATCH` | `/accounts/:id/suspend` | **admin only** | Suspend a flagged account | `F-12` |
-| `PATCH` | `/accounts/:id/reinstate` | **admin only** | Clear a flag / reinstate | `F-12` |
+| `PATCH` | `/accounts/:id/reinstate` | **admin only** | Clear a flag / reinstate | `F-12`, `F-19` |
+| `GET` | `/accounts/review` | **admin only** | The mediation portal table | `F-19` |
+| `GET` | `/accounts/:id/timeline` | **admin only** | One patient's incident timeline | `F-19` |
+| `PATCH` | `/accounts/:id/warn` | **admin only** | Issue a warning and restore access | `F-19` |
+| `PATCH` | `/accounts/:id/keep-suspended` | **admin only** | Record a review that keeps the suspension | `F-19` |
 
 Access follows `index/roles-and-rbac.md`: the review lists and suspend/reinstate are all
 admin-only (`OQ-26`, decided 2026-12-17).
@@ -38,3 +42,65 @@ admin-only (`OQ-26`, decided 2026-12-17).
   review signals are manual-review-only.
 - `OQ-21` (2026-11-22): suspend/reinstate are **admin only**. Since `OQ-26` (2026-12-17) the review
   lists are too.
+
+## F-19 mediation contracts
+
+### `GET /accounts/review?status=&q=&page=`
+
+- `status` is `all` (default), `flagged`, `suspended` or `warned`. `page` starts at 1, with 10 rows
+  per page. `q` is optional; if given it must be 2–100 trimmed characters, matched case-insensitively
+  against `full_name` and `last_known_id_number`. Any invalid parameter returns `400`.
+- **Flagged** = `account_status = flagged`. **Suspended** = `account_status = suspended`. **Warned** =
+  the latest `SuspensionRecord` has `outcome = warned` and `reviewed_at` in the last 90 days.
+- Rows are sorted by their latest activity (the newest of `flagged_at`, `reviewed_at` and
+  `ModerationAction.created_at`), newest first.
+
+```json
+{
+  "items": [{
+    "patient": { "patient_id": "…", "full_name": "…", "ic_number": "880214-10-5345", "phone_number": "…", "email": "…", "account_status": "suspended" },
+    "review_status": "suspended",
+    "signals": { "late_cancellations": 4, "no_shows": 0, "reschedules": 1, "window_days": 90 },
+    "last_action": { "label": "System flagged", "at": "…", "by": null }
+  }],
+  "counts": { "all": 6, "flagged": 3, "suspended": 2, "warned": 1 },
+  "page": 1, "page_size": 10, "total": 6
+}
+```
+
+`ic_number` is `last_known_id_number`, or `null`. `review_status` is `flagged`, `suspended` or `warned`.
+A late cancellation is a cancelled appointment with `cancelled_at` less than 24 hours before
+`scheduled_datetime`, excluding the decline path (`details.path = "decline_reschedule"`, system
+reason). `counts` ignore `q` and `page`.
+
+### `GET /accounts/:id/timeline`
+
+Returns `{ patient, review_status, events }`, newest first. The `patient` object has the same fields
+as above. Each event is `{ type, at, source, title, details }`:
+
+- `flagged`: `source` is `system` or the admin's name; `details.reason` holds `flagging_reason`.
+- `suspended`, `reinstated`, `flag_cleared`, `warned`, `kept_suspended`: from `ModerationAction`,
+  falling back to `SuspensionRecord` review fields for reviews made before `F-19`; `details.notes`.
+- `late_cancellation` and `cancellation` (last 90 days): `details` holds the service, doctor,
+  `reason_text` and `minutes_before` (null when `cancelled_at` is null).
+- `no_show` and `reschedule` (last 90 days): service, doctor, old and new times.
+
+Unknown patient: `404`. `password_hash`, the ID type and `suspension_reason` stay internal. The
+admin's notes are returned only to admins.
+
+### Review actions
+
+| Request | Allowed from | Effect | Wrong status |
+|---|---|---|---|
+| `PATCH /accounts/:id/warn { admin_notes }` | flagged, suspended | latest open record → `warned`; account `active`; `suspension_reason` cleared; warning email queued (`F-14`) | `409 { error: "Account has nothing to warn about" }` |
+| `PATCH /accounts/:id/keep-suspended { admin_notes }` | suspended | `ModerationAction(kept_suspended)` only | `409 { error: "Account has no active suspension to review" }` |
+| `PATCH /accounts/:id/reinstate { admin_notes? }` | suspended, **flagged** (new) | suspended → `reinstated` (as `F-12`); flagged → pending record `reinstated`, action `flag_cleared`; account `active` | `409` as today |
+
+- `admin_notes` is trimmed, 1–1000 characters where it is required. Missing or empty returns
+  `400 { error: "Notes are required" }`.
+- Each action takes a patient-scoped advisory lock and re-reads `account_status` inside the
+  transaction. A status that changed since the panel loaded returns
+  `409 { error: "Account changed. Reload and try again." }` (`FR-MED-17`).
+- Each action writes one `ModerationAction` and one audit row (`BR-06`: an audit failure does not
+  fail the action). The suspend action also writes `ModerationAction(suspended)` from `F-19` on.
+- `GET /accounts/flagged` and `GET /accounts/suspended` stay unchanged for compatibility.

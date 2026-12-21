@@ -168,6 +168,10 @@ remains the only automatic trigger.
 `Patient.account_status = flagged`. Suspension/reinstatement review and the other two signals stay
 with `F-12`.
 
+**Extended 2026-12-21 (`F-19`).** `SuspensionRecord.outcome` gains `warned`, mapped `warned ⇒ active`.
+Late cancellations (fewer than 24 hours before the slot) and no-shows are shown to reviewers as
+signals but still never flag automatically.
+
 ## OQ-11 — The two status machines are unlinked
 
 **Problem:** Two parallel enums describe overlapping state (`Appointment.status` vs

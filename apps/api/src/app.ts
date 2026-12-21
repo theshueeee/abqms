@@ -24,12 +24,18 @@ import { createClinicResourcesRouter } from "./clinic-resources/routes";
 // Loads the route factory for admin-managed doctors and rooms.
 import { createServicesRouter } from "./services/routes";
 // Loads the route factory for admin-managed services.
+import { createAuditRouter } from "./audit/routes";
+// Loads the admin-only audit trail reader (F-15).
+import { config } from "./config";
+// Loads validated settings, including how many reverse proxies to trust.
 
 export function createApp(options: { recognizeIdText?: IdTextRecognizer } = {}) {
   // Creates and configures one Express application instance for use by the server.
   const app = express();
   // Initializes Express without starting a network listener yet.
 
+  app.set("trust proxy", config.TRUST_PROXY);
+  // Makes request.ip the client's address behind the configured number of proxies (audit IP, login throttle).
   app.use(express.json());
   // Registers JSON body parsing so route handlers receive a JavaScript object in request.body.
   app.use("/api/auth", createAuthRouter());
@@ -52,6 +58,8 @@ export function createApp(options: { recognizeIdText?: IdTextRecognizer } = {}) 
   // Mounts the admin service-management endpoints beneath the /api URL prefix.
   app.use("/api", createReferenceRouter());
   // Mounts shared reference-data endpoints beneath the /api URL prefix.
+  app.use("/api/audit-logs", createAuditRouter());
+  // Mounts the admin-only audit trail reader beneath the /api/audit-logs URL prefix.
 
   app.get("/api/health", async (_request, response) => {
     // Registers a read-only health endpoint and receives the Express response object.

@@ -322,6 +322,18 @@ test("a sixth reschedule inside the window is refused and flags the account", as
   const patient = await prisma.patient.findUniqueOrThrow({ where: { patient_id: patientId } });
   assert.equal(patient.account_status, "flagged");
 
+  // F-15: the flag is audited as the system's decision; the patient who triggered it is in details.
+  const flagAudit = await prisma.auditLog.findFirst({
+    where: { event: "account.system_flag", resource: `/appointments/${appointmentId}/reschedule` },
+  });
+  assert.ok(flagAudit, "expected a system flag audit row");
+  assert.equal(flagAudit.actor_type, "system");
+  assert.equal(flagAudit.user_id, null);
+  assert.deepEqual(
+    [(flagAudit.details as Record<string, unknown>).patient_id, (flagAudit.details as Record<string, unknown>).triggered_by],
+    [patientId, patientId],
+  );
+
   // The booking itself is unchanged.
   const stored = await prisma.appointment.findUniqueOrThrow({
     where: { appointment_id: appointmentId },

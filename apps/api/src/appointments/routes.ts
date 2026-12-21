@@ -4,7 +4,7 @@ import { AppointmentStatus, Prisma, StaffRole } from "@prisma/client";
 // Imports appointment statuses, Prisma types, and staff roles used throughout booking workflows.
 import { z } from "zod";
 // Imports Zod for validating route parameters and request bodies.
-import { recordAudit } from "../audit";
+import { actorFrom, recordAudit, SYSTEM_ACTOR } from "../audit";
 import { lockDoctorDay, queueDateFor } from "../queue/locks";
 // Imports the audit helper that records successful appointment actions.
 import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
@@ -949,7 +949,8 @@ export function createAppointmentsRouter(): Router {
         return;
       }
       await recordAudit(
-        request.auth!.staffId ?? request.auth!.patientId!,
+        actorFrom(request),
+        "appointment.book",
         "POST",
         "/appointments",
         request.auth!.actorType === "staff"
@@ -999,7 +1000,7 @@ export function createAppointmentsRouter(): Router {
         sendBookingRefusal(result.kind, response);
         return;
       }
-      await recordAudit(request.auth!.staffId!, "POST", `/appointments/${parentId}/follow-up`, {
+      await recordAudit(actorFrom(request), "appointment.follow_up", "POST", `/appointments/${parentId}/follow-up`, {
         appointment_id: result.appointment.appointment_id,
         parent_appointment_id: parent.appointment_id,
         patient_id: parent.patient_id,
@@ -1065,7 +1066,8 @@ export function createAppointmentsRouter(): Router {
           return;
         }
         await recordAudit(
-          actorId(request),
+          actorFrom(request),
+          "appointment.no_show",
           "POST",
           `/appointments/${appointmentId}/checkin`,
           { appointment_id: appointmentId, outcome: "no_show" },
@@ -1093,7 +1095,8 @@ export function createAppointmentsRouter(): Router {
         return;
       }
       await recordAudit(
-        actorId(request),
+        actorFrom(request),
+        "appointment.checkin",
         "POST",
         `/appointments/${appointmentId}/checkin`,
         { appointment_id: appointmentId, outcome: "checked_in" },
@@ -1257,11 +1260,19 @@ export function createAppointmentsRouter(): Router {
       });
 
       if (result.kind === "exhausted") {
+        // BR-02: the flag is the system's decision; the reschedule's actor is kept in details.
         await recordAudit(
-          actorId(request),
+          SYSTEM_ACTOR,
+          "account.system_flag",
           "PATCH",
           `/appointments/${appointmentId}/reschedule`,
-          { appointment_id: appointmentId, outcome: "flagged", reschedules_used: result.used },
+          {
+            appointment_id: appointmentId,
+            patient_id: appointment.patient_id,
+            triggered_by: actorId(request),
+            outcome: "flagged",
+            reschedules_used: result.used,
+          },
         );
         response.status(409).json({
           error: "Reschedule limit reached",
@@ -1297,7 +1308,8 @@ export function createAppointmentsRouter(): Router {
       }
 
       await recordAudit(
-        actorId(request),
+        actorFrom(request),
+        "appointment.reschedule",
         "PATCH",
         `/appointments/${appointmentId}/reschedule`,
         {
@@ -1398,7 +1410,8 @@ export function createAppointmentsRouter(): Router {
 
       const path = wasNoShow ? "decline_reschedule" : "direct";
       await recordAudit(
-        actorId(request),
+        actorFrom(request),
+        "appointment.cancel",
         "PATCH",
         `/appointments/${appointmentId}/cancel`,
         { appointment_id: appointmentId, cancellation_reason_id: input.cancellation_reason_id, path },

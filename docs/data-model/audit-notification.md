@@ -4,24 +4,28 @@ title: Data Model — Audit & Notification
 status: active
 parent: docs/SPEC.md
 related: [data-model/_overview.md, index/business-rules.md, features/F-14-notifications.md, features/F-15-audit-logging.md]
-last_verified: 2026-09-15
+last_verified: 2026-12-21
 ---
 
 # Data Model — Audit & Notification
 
-## `AuditLog` (specified)
+## `AuditLog` (implemented, `F-15`)
 
 | Field | Type | Notes |
 |---|---|---|
 | `log_id` | UUID (PK) | |
-| `user_id` | String | Patient or staff ID, but no actor type discriminator — `OQ-08` |
-| `action` | Enum(`POST`, `PATCH`, `DELETE`, `GET`) | HTTP-verb-style, so non-HTTP events are unrepresentable — `OQ-08` |
-| `resource` | String | e.g. `/bookings`, `/auth` |
-| `details` | JSON? | |
+| `user_id` | String? | Patient or staff ID. Null for `system` rows |
+| `actor_type` | Enum(`patient`, `staff`, `system`) | Resolves the actor (`OQ-08`, decided 2026-12-21) |
+| `event` | String | Semantic name such as `auth.login` or `account.system_flag`. The full list is in `features/F-15-audit-logging.md` |
+| `action` | String | HTTP verb of the request that caused the event |
+| `resource` | String | API path, e.g. `/appointments/:id/cancel` |
+| `ip_address` | String? | Client IP. Null for `system` rows and for rows written before F-15 |
+| `details` | JSON? | Context, with credential-like keys removed |
 | `created_at` | DateTime | |
 
-**Gap:** `action` cannot express `LOGIN`, `LOGOUT`, `PASSWORD_RESET`, `CRON_REMINDER_SENT`,
-`SYSTEM_FLAG`, or `EMERGENCY_OVERRIDE` unless it is overloaded onto a verb — `OQ-08`.
+Indexes: `(created_at)`, `(event, created_at)`, `(actor_type, created_at)`, `(user_id, created_at)`,
+`(resource, created_at)`. Rows are kept indefinitely and are never updated or deleted by the
+application (`OQ-22`, `FR-AUDIT-08`).
 
 ## Proposed but unspecified tables
 

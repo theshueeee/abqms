@@ -18,7 +18,7 @@ Binding constraints. Features **reference** these by ID rather than restating th
 | `NFR-RT-01` | The live queue and Master View reflect state changes in real time. Poll or push is the implementer's choice, but it must **feel live**. | F-08 and F-09 both poll every 5 seconds (`OQ-18`) |
 | `NFR-RT-02` | Queue state changes appear in the patient view (F-08) and Master View (F-09) within 10 seconds of the database change. | Patient client polls every 5 seconds; measure from committed queue change to rendered view |
 | `NFR-AUTO-01` | Notifications (confirmation, reminders) fire **automatically** — no manual staff trigger exists. | Implemented by `F-14` |
-| `NFR-AUD-01` | Audit logging is silent and background: it must not block a request or surface in the UI. | Implemented by `F-15`; see `BR-06` |
+| `NFR-AUD-01` | Audit logging is silent and background: it must not block a request or surface in the UI. | Implemented and tested by `F-15`; see `BR-06`. Audit entries are kept indefinitely (`OQ-22`, 2026-12-21) |
 | `NFR-RBAC-01` | RBAC is enforced **server-side on every route**, not just hidden client-side. | Implemented by `F-03`; see `BR-07` |
 | `NFR-UX-01` | "Call next patient" is a single action/click end-to-end. | Implemented by `F-09` |
 | `NFR-UX-02` | Browser-based, mobile-friendly, **no app install**. | Patient portal and staff dashboard alike |

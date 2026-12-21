@@ -9,6 +9,7 @@ const staffLinks = [
   { section: "queue", label: "Queue", href: "/staff/queue" },
   { section: "schedule", label: "Schedule", href: "/staff/schedule" },
   { section: "compliance", label: "Account review", href: "/staff/compliance" },
+  { section: "audit", label: "Audit logs", href: "/staff/audit" },
   { section: "settings", label: "Settings", href: "/staff/settings" },
 ] as const;
 

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { Prisma, StaffRole } from "@prisma/client";
 import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
 import { hashPassword } from "../auth/security";
-import { recordAudit } from "../audit";
+import { actorFrom, recordAudit } from "../audit";
 import { lockActiveDoctor, lockActiveRoom } from "../clinic-resources/locks";
 import { lockDoctorDay, queueDateFor } from "../queue/locks";
 import { prisma } from "../db";
@@ -458,7 +458,8 @@ export function createWalkinRouter(
       });
 
       await recordAudit(
-        request.auth!.staffId!,
+        actorFrom(request),
+        "walkin.register",
         "POST",
         "/walkin/register",
         {

@@ -17,6 +17,9 @@ const configSchema = z.object({
   // Defines positive password-reset lifetime minutes and defaults to 30 minutes.
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   // Restricts the runtime mode to supported values and defaults to development.
+  TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+  // Counts the reverse proxies in front of the API (1 on Render), so request.ip is the client's
+  // address. 0 trusts none: with no proxy, a client could otherwise forge X-Forwarded-For.
 });
 // Closes the Zod object schema used to validate all application configuration.
 
@@ -34,5 +37,7 @@ export const config = configSchema.parse({
   // Supplies the optional password-reset duration before Zod coercion.
   NODE_ENV: process.env.NODE_ENV,
   // Supplies the optional runtime environment mode.
+  TRUST_PROXY: process.env.TRUST_PROXY,
+  // Supplies the optional reverse-proxy hop count before Zod coercion.
 });
 // Ends configuration parsing and exports immutable runtime settings inferred by Zod.

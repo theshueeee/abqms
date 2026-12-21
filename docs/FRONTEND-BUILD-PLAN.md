@@ -81,7 +81,8 @@ Continue in the dependency-safe order:
 9. F-12 — Flagging and suspension
 10. F-13 — Analytics
 11. F-14 — Notifications
-12. F-15 — Audit logging
+12. F-15 — Audit logging: **System Audit Logs** at `/staff/audit` (admin), from the supplied design.
+    Specified and built 2026-12-21.
 13. F-16 — Follow-up booking: **Book follow-up** on completed visits in `/staff/schedule` and `/staff/queue`,
     and the link in Patient Records. Specified and built 2026-12-21.
 14. F-17 — Doctor and room management. The walk-in doctor/room selectors ship with the walk-in rework

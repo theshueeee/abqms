@@ -46,6 +46,7 @@ Figma. The individual page files preserve the visual observations and the implem
 | Admin Settings — Services | — | `/staff/settings/services` | Admin | F-04 | implemented; add/edit/activate/deactivate, refusals, mobile and unmocked flow covered by Cypress (`pages/admin-services.md`); no Figma frame |
 | Admin Settings — Admin Accounts | — | `/staff/settings/admins` | Admin | F-03 | implemented; list, add, deactivate, reactivate, refusals and unmocked flow covered by Cypress (`pages/admin-accounts.md`); no Figma frame |
 | Patient Records | — | `/patient/records` | Patient | F-02 | implemented; upcoming, past, history, states and entry links covered by Cypress (`pages/patient-records.md`); no Figma frame |
+| System Audit Logs | screenshot reference | `/staff/audit` | Admin | F-15 | implemented; table, badges, filters, pagination, details, empty/error, patient redirect and mobile covered by Cypress (`pages/staff-audit.md`) |
 | Staff Queue (Master View) | — | `/staff/queue` | Admin | F-09 | implemented; grouping, call next, stale and empty presses, polling, errors, mobile and unmocked flow covered by Cypress (`pages/staff-queue.md`); no Figma frame |
 | Staff Schedule (Afternoon Calendar) | screenshot reference | `/staff/schedule` | Admin | F-18, F-16 | implemented; follow-up tag and **Book follow-up** (`F-16`); grid, booking panel, blocking, details, past dates, errors, mobile and unmocked flow covered by Cypress (`pages/staff-schedule.md`) |
 | Remaining prototype frames | — | — | — | — | pending inspection |

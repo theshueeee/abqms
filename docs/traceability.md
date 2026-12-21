@@ -34,7 +34,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-12` | Flagging & Suspension Review | complete | shipped | — | 11 | `feat(F-12)` |
 | `F-13` | Analytics Dashboard | blocked | specified | OQ-17, OQ-22 | 8 | `feat(F-13)` |
 | `F-14` | Notifications | blocked | specified | OQ-12, OQ-14, D-06 | 8 | `feat(F-14)` |
-| `F-15` | Audit Logging | blocked | specified | OQ-08, OQ-22 | 8 | `feat(F-15)` |
+| `F-15` | Audit Logging | complete | tested | — | 8 | `feat(F-15)` |
 | `F-16` | Follow-up Booking | complete | shipped | FR-FUP-06 email waits on `F-14` | 8 | `feat(F-16)` |
 | `F-17` | Doctor & Room Management (Admin Settings) | complete | shipped | — | 12 | `feat(F-17)` |
 | `F-18` | Staff Schedule Calendar | complete | shipped | FR-SBOOK-07 email waits on `F-14` | 22 | `feat(F-18)` |
@@ -56,7 +56,7 @@ booking panel. Their confirmation emails (`FR-SBOOK-07`, `FR-FUP-06`) arrive wit
 | `BR-03` | 15-minute check-in window | `F-05` | implemented — window semantics fixed in `features/F-05-checkin-and-late-handling.md` |
 | `BR-04` | AM = walk-in, PM = booked | `F-04`, `F-07` | PM `[12:00,17:00)` scheduled-time window (`OQ-06`); request not clock-gated |
 | `BR-05` | Override needs reason + audit | `F-10`, `F-13`, `F-15` | implemented — reason required, audited as `POST /queue/emergency-override` (`F-10`) |
-| `BR-06` | Audit is silent and non-blocking | `F-15` | implemented — write path (`recordAudit` on booking/reschedule/cancel/timeblock/override) on every audited route; read UI is `F-15` |
+| `BR-06` | Audit is silent and non-blocking | `F-15` | implemented — `recordAudit` on every mutating route and auth event; sink-failure resilience tested (`audit.integration.test.ts`); admin reader `/staff/audit` |
 | `BR-07` | Server-side RBAC on every route | `F-03` | implemented — `requireAuth` guard on every route + 401/403 sweep tested |
 | `BR-08` | Doctors are not system users | `F-03`, `F-16`, `F-17`, `F-18` | `OQ-02` decided 2026-12-15: separate `Doctor` table, built in `F-17` |
 
@@ -66,7 +66,7 @@ booking panel. Their confirmation emails (`FR-SBOOK-07`, `FR-FUP-06`) arrive wit
 |---|---|---|---|
 | `NFR-RT-01` | Live queue / Master View feel live | `F-08`, `F-09` | F-08: 5-second polling, 10-second budget (`NFR-RT-02`), endpoint and patient page built. F-09: same polling, `/staff/queue` built and tested |
 | `NFR-AUTO-01` | Notifications fire automatically | `F-14` | specified |
-| `NFR-AUD-01` | Audit logging silent, non-blocking | `F-15` (resilience test) | implemented — write path; resilience test with `F-15` |
+| `NFR-AUD-01` | Audit logging silent, non-blocking | `F-15` (resilience test) | tested — booking returns `201` with the audit sink failing (`audit.integration.test.ts`) |
 | `NFR-RBAC-01` | RBAC enforced server-side everywhere | `F-03` (guard sweep) | verified — `requireAuth` guard + 401/403 sweep tested |
 | `NFR-UX-01` | Call-next is a single click | `F-09` | tested — `f09-master-view-ui.cy.ts` (one request per press) |
 | `NFR-UX-02` | Browser-based, mobile-friendly, no install | all UI features | specified |
@@ -96,7 +96,7 @@ booking panel. Their confirmation emails (`FR-SBOOK-07`, `FR-FUP-06`) arrive wit
 | `OQ-05` | `F-09`, `F-17` | decided 2026-12-21: no capacity rule |
 | `OQ-06` | `F-04`, `F-05`, `F-07` | decided |
 | `OQ-07` | `F-11`, `F-15` | decided |
-| `OQ-08` | `F-15`, `F-12`, `F-14` | open |
+| `OQ-08` | `F-15`, `F-12`, `F-14` | decided 2026-12-21 |
 | `OQ-09` | `F-06` | decided |
 | `OQ-10` | `F-12`, `F-13`, `F-19` | decided; extended 2026-12-21 (`warned`) |
 | `OQ-11` | `F-04`, `F-05`, `F-09` | decided |
@@ -111,7 +111,7 @@ booking panel. Their confirmation emails (`FR-SBOOK-07`, `FR-FUP-06`) arrive wit
 | `OQ-20` | `F-07`, `F-14` | decided |
 | `OQ-21` | `F-05`, `F-12`, `F-13`, `F-15` | decided; closed by `OQ-26` (2026-12-17) |
 | `OQ-26` | `F-03`, `F-11`, `F-12`, `F-13`, `F-15`, `F-17` | decided 2026-12-17: two roles, Patient and Admin; tested |
-| `OQ-22` | every feature | decided for F-02; open for remaining NFRs |
+| `OQ-22` | every feature | decided for F-02 and audit retention (F-15, 2026-12-21); open for remaining NFRs |
 | `OQ-23` | `F-07`, `F-02` | decided |
 | `OQ-24` | `F-05`, `F-09`, `F-13` | open |
 | `OQ-25` | `F-05`, `F-06` | decided |
@@ -347,14 +347,14 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 
 | ID | API / artifact | Test | Status |
 |---|---|---|---|
-| `FR-AUDIT-01` | all mutating routes | route sweep | specified |
-| `FR-AUDIT-02` | silent write | sink-failure resilience test | specified |
-| `FR-AUDIT-03` | action namespace | event-shaping unit (blocked: `OQ-08`) | open ⚠ |
-| `FR-AUDIT-04` | actor type | unit (blocked: `OQ-08`) | open ⚠ |
-| `FR-AUDIT-05` | `details` | no-secret inspection | specified |
-| `FR-AUDIT-06` | `GET /audit-logs` | patient-refused negative | specified ⚠ |
-| `FR-AUDIT-07` | filters | integration | specified ⚠ |
-| `FR-AUDIT-08` | immutability | no-update/delete check | specified |
+| `FR-AUDIT-01` | `recordAudit` on all mutating routes and auth events | per-route audit assertions in each feature's integration test; `audit.integration.test.ts` (auth, one row each) | tested |
+| `FR-AUDIT-02` | silent write | `audit.integration.test.ts` (booking with failing sink), `admin-accounts.integration.test.ts` | tested |
+| `FR-AUDIT-03` | `event` namespace (`AUDIT_EVENTS`) | `audit.integration.test.ts`, `reschedule-cancel.integration.test.ts` (`account.system_flag`), `audit.migration.test.ts` | tested |
+| `FR-AUDIT-04` | `actor_type` | `audit.integration.test.ts` (patient login vs staff login, system) | tested |
+| `FR-AUDIT-05` | `details` redaction | `audit.integration.test.ts` (redactor unit, no password/token after signup and reset) | tested |
+| `FR-AUDIT-06` | `GET /audit-logs` admin only | `audit.integration.test.ts` (`401`, `403`), `access-control.integration.test.ts`, `f15-audit-ui.cy.ts` | tested |
+| `FR-AUDIT-07` | filters, pagination | `audit.integration.test.ts`, `f15-audit-ui.cy.ts` | tested |
+| `FR-AUDIT-08` | no write/update/delete route | `audit.integration.test.ts` (`POST`/`PATCH`/`DELETE` are `404`) | tested |
 
 ### `F-16` Follow-up Booking — `features/F-16-followup-booking.md`
 

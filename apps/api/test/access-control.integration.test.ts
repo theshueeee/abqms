@@ -12,6 +12,7 @@ import { prisma } from "../src/db";
 import { createPatientsRouter } from "../src/patients/routes";
 import { createQueueRouter } from "../src/queue/routes";
 import { createReferenceRouter } from "../src/reference/routes";
+import { createAuditRouter } from "../src/audit/routes";
 import { createServicesRouter } from "../src/services/routes";
 import { createTimeblocksRouter } from "../src/timeblocks/routes";
 import { createWalkinRouter } from "../src/walkin/routes";
@@ -77,6 +78,7 @@ const routes: Record<Access, string[]> = {
     "GET /appointments/schedule",
     "GET /patients/search",
     "POST /appointments/:id/follow-up",
+    "GET /audit-logs",
   ],
 };
 
@@ -92,6 +94,7 @@ const mounted: [string, () => Router][] = [
   ["", createClinicResourcesRouter],
   ["", createServicesRouter],
   ["", createReferenceRouter],
+  ["/audit-logs", createAuditRouter],
 ];
 
 type Layer = { name: string; route?: { path: string; methods: Record<string, boolean> } };

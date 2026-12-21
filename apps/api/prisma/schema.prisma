@@ -70,6 +70,12 @@ enum SessionActorType {
   staff
 }
 
+enum AuditActorType {
+  patient
+  staff
+  system
+}
+
 model Patient {
   patient_id                 String              @id @default(uuid()) @db.Uuid
   full_name                  String
@@ -309,16 +315,24 @@ model TimeBlock {
   @@index([doctor_id, deleted_at])
 }
 
+// Rows are immutable: no route updates or deletes them (FR-AUDIT-08). `event` is the
+// semantic name (F-15 / OQ-08); `action` and `resource` keep the HTTP verb and path.
 model AuditLog {
-  log_id     String   @id @default(uuid()) @db.Uuid
-  user_id    String
+  log_id     String         @id @default(uuid()) @db.Uuid
+  user_id    String?
+  actor_type AuditActorType
+  event      String
   action     String
   resource   String
+  ip_address String?
   details    Json?
-  created_at DateTime @default(now())
+  created_at DateTime       @default(now())
 
   @@index([resource, created_at])
   @@index([user_id, created_at])
+  @@index([created_at])
+  @@index([event, created_at])
+  @@index([actor_type, created_at])
 }
 
 model CancellationReason {

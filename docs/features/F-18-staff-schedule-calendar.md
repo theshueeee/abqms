@@ -2,7 +2,7 @@
 id: F-18
 title: Staff Schedule Calendar
 spec_status: complete
-delivery_status: specified
+delivery_status: tested
 blocked_by: []
 parent: docs/SPEC.md
 related: [api/appointments.md, api/auth.md, api/timeblocks.md, data-model/scheduling.md, frontend/pages/staff-schedule.md, features/F-04-appointment-types-and-booking.md, features/F-11-timeblock-management.md]
@@ -135,6 +135,19 @@ it they can book an appointment for a patient and block a doctor's time. Doctors
 | Cypress | block from a cell and remove a block, reusing the `F-11` dialog | `F-18` UI |
 | Cypress | mobile 390px single-doctor layout | `F-18` UI |
 | End to end | unmocked: book a patient from a cell → card appears; block a cell → patient availability loses that slot | `f18-schedule-e2e.cy.ts` |
+
+## Delivery notes (2026-12-21)
+
+- Built: `GET /appointments/schedule`, `GET /patients/search`, the `on_behalf` audit details on staff
+  bookings, and `/staff/schedule` (`apps/web/src/app/staff/schedule/`). The `F-11` time-off dialog was
+  moved to `apps/web/src/app/staff/time-off-dialog.tsx` so Settings and the schedule share it unchanged.
+- **Email deferred to `F-14`.** No email system exists yet, and patient bookings send nothing either.
+  Staff bookings go through the same `POST /appointments` path, so `FR-SBOOK-07` is met as soon as
+  `F-14` hooks that path. The "email enqueued once" test moves to `F-14`.
+- The Away status considers any active time block covering the current moment, including one outside
+  the PM window (a morning-only block makes a doctor Away during the morning).
+- Tests: `apps/api/test/schedule.integration.test.ts`, `cypress/e2e/f18-schedule-ui.cy.ts` (mocked),
+  `cypress/e2e/f18-schedule-e2e.cy.ts` (unmocked, run like the other end-to-end specs).
 
 ## Open questions
 

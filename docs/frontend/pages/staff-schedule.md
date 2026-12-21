@@ -1,7 +1,7 @@
 ---
 id: FRONTEND-STAFF-SCHEDULE
 title: Staff Schedule (Afternoon Appointment Calendar)
-status: specified
+status: implemented
 parent: docs/frontend/_overview.md
 related: [features/F-18-staff-schedule-calendar.md, api/appointments.md, api/auth.md, api/timeblocks.md, frontend/pages/admin-time-off.md]
 last_verified: 2026-12-21

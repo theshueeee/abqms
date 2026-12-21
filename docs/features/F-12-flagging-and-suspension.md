@@ -37,6 +37,12 @@ The reschedule logic that triggers flagging (`F-06`), analytics aggregation (`F-
 Delivered in `apps/api/src/accounts/routes.ts` mounted at `/api/accounts` and in the staff compliance
 UI at `/staff/compliance`.
 
+## UI superseded by `F-19`
+
+The `/staff/compliance` two-list page is replaced by the Suspension Mediation Portal
+(`features/F-19-suspension-mediation-portal.md`). The `F-12` API and its rules stay as they are; `F-19`
+adds warnings, keep-suspended, flag clearing and the incident timeline.
+
 ## Requirements
 
 | ID | Requirement | API |

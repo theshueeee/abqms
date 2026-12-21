@@ -38,6 +38,7 @@ in use.
 | `is_follow_up` | Boolean | |
 | `parent_appointment_id` | FK → `Appointment` (self-ref, nullable) | Follow-up chains |
 | `cancellation_reason_id` | FK → `CancellationReason` (nullable) | Nullable here but required by the cancel contract — enforced by a `CHECK` constraint (`OQ-09`) |
+| `cancelled_at` | DateTime? | Set on every cancellation (`F-19`, `FR-MED-18`); null for appointments cancelled before it existed |
 | `cancelled_by_patient_id` / `cancelled_by_staff_id` | FK (nullable) | Exactly one is set on cancellation — enforced by a `CHECK` constraint (`OQ-09`) |
 | `walkin_full_name` / `walkin_phone` / `walkin_id_type` / `walkin_id_number` | String? | For unregistered walk-ins; overlaps `QueueTicket.ocr_*` |
 | `created_at` / `updated_at` | DateTime | |

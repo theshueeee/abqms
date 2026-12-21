@@ -229,6 +229,8 @@ for a patient, `cancelled_by_staff_id` for staff.
 | Unknown id | `404` | `{ error: "Appointment not found" }` |
 | Malformed id | `400` | `{ error: "Invalid appointment id" }` |
 
+Every successful cancel sets `cancelled_at` to the commit time (`F-19`, `FR-MED-18`).
+
 Cancelling a `no_show` appointment is the only permitted terminal transition and exists for the
 `FR-CHKIN-03` decline path (`OQ-25`). It audits with `details.path = "decline_reschedule"`; every
 other cancel audits with `details.path = "direct"`.

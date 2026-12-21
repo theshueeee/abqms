@@ -3,8 +3,8 @@ id: DATA-MODERATION
 title: Data Model — Moderation
 status: active
 parent: docs/SPEC.md
-related: [data-model/_overview.md, index/business-rules.md, features/F-12-flagging-and-suspension.md]
-last_verified: 2026-09-15
+related: [data-model/_overview.md, index/business-rules.md, features/F-12-flagging-and-suspension.md, features/F-19-suspension-mediation-portal.md]
+last_verified: 2026-12-21
 ---
 
 # Data Model — Moderation
@@ -22,11 +22,12 @@ Entities: `SuspensionRecord`, `CancellationReason`.
 | `flagged_at` | DateTime | |
 | `reviewed_by_staff_id` | FK → `Staff` (nullable) | |
 | `reviewed_at` | DateTime? | |
-| `outcome` | Enum(`pending`, `suspended`, `reinstated`) | |
+| `outcome` | Enum(`pending`, `suspended`, `reinstated`, `warned`) | `warned` added by `F-19` |
 | `admin_notes` | String? | |
 
 **Mapping (OQ-10, decided 2026-11-22):** `SuspensionRecord.outcome` and `Patient.account_status` describe
-the same compliance state machine. `pending ⇒ flagged`, `suspended ⇒ suspended`, `reinstated ⇒ active`.
+the same compliance state machine. `pending ⇒ flagged`, `suspended ⇒ suspended`, `reinstated ⇒ active`,
+`warned ⇒ active` (`F-19`, 2026-12-21).
 The projection is enforced by `apps/api/src/moderation/mapping.ts` and applied by the F-12 review routes;
 a suspended patient's fresh login is refused and any pre-existing session is rejected by the auth
 middleware (`FR-MOD-06`).
@@ -35,6 +36,24 @@ middleware (`FR-MOD-06`).
 `BR-02` breach writes `triggered_by = system`, `outcome = pending`, and sets
 `Patient.account_status = flagged`. The review actions (suspend, reinstate) and the other two
 moderation signals stay with `F-12`.
+
+## `ModerationAction` (`F-19`, new)
+
+One row per review action, so the incident timeline does not depend on overwriting
+`SuspensionRecord` fields.
+
+| Field | Type | Notes |
+|---|---|---|
+| `action_id` | UUID (PK) | |
+| `patient_id` | FK → `Patient` | Indexed with `created_at` for the timeline |
+| `suspension_id` | FK → `SuspensionRecord` (nullable) | The record the action reviewed |
+| `action` | Enum(`suspended`, `reinstated`, `flag_cleared`, `warned`, `kept_suspended`) | |
+| `staff_id` | FK → `Staff` | The admin who acted |
+| `notes` | String? | Required for `suspended`, `warned` and `kept_suspended` (API-enforced) |
+| `created_at` | DateTime | Defaults to `now()` |
+
+The action and its `SuspensionRecord`/`Patient` change commit in one transaction (`FR-MED-16`). No
+backfill is needed. Earlier reviews still show in the timeline from `SuspensionRecord.reviewed_at`.
 
 ## `CancellationReason`
 

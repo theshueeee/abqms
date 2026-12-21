@@ -10,7 +10,7 @@ import { prisma } from "../src/db";
 const marker = `f04-services-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const password = "correct horse battery staple";
 const AM_NOW = "2030-04-11T03:00:00.000Z"; // 11:00 Asia/Kuala_Lumpur
-const TODAY = new Date("2030-04-10T16:00:00.000Z"); // clinic midnight of 11 April
+const TODAY = new Date("2030-04-11T00:00:00.000Z"); // queue_date of 11 April, the clinic day
 const UPCOMING = "2030-04-20T05:00:00.000Z";
 const EARLIER = "2030-04-01T05:00:00.000Z";
 const UNKNOWN_ID = "99999999-0000-4000-8000-000000000001";

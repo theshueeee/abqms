@@ -239,6 +239,11 @@ The zone is fixed at UTC+8 with no daylight-saving transitions, so the local↔U
 constant offset. Any future change of operating zone must revisit the fixed-offset conversion
 helpers in `apps/api/src/appointments/routes.ts` before it is trusted.
 
+**Correction 2026-12-22.** `QueueTicket.queue_date` (a `DATE`) holds the clinic-local calendar day, written
+as UTC midnight of that day by `queueDateFor()` in `apps/api/src/queue/locks.ts`. Until then the code wrote
+local midnight (16:00 UTC the previous day), which a `DATE` stores as the previous day; migration
+`20261222000000_queue_date_calendar_day` moved existing rows forward one day.
+
 For `F-05` this makes the check-in window testable. The 15-minute check-in rule (`BR-03`) is
 instant arithmetic on a stored `DateTime`, so the zone decision does not change the boundary
 result — it fixes how the boundary is expressed and reported.

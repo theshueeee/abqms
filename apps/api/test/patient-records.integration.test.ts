@@ -86,7 +86,7 @@ before(async () => {
         create: {
           patient_id: owner.patient_id,
           doctor_id: doctor.doctor_id,
-          queue_date: new Date("2026-03-01T16:00:00.000Z"),
+          queue_date: new Date("2026-03-02T00:00:00.000Z"),
           queue_number: "B-007",
           queue_status: "no_show",
           original_position: 1,

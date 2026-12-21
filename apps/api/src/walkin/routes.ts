@@ -7,7 +7,7 @@ import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
 import { hashPassword } from "../auth/security";
 import { recordAudit } from "../audit";
 import { lockActiveDoctor, lockActiveRoom } from "../clinic-resources/locks";
-import { lockDoctorDay } from "../queue/locks";
+import { lockDoctorDay, queueDateFor } from "../queue/locks";
 import { prisma } from "../db";
 import { IdTextRecognizer, parseMyKadNumber, recognizeWithTesseract } from "./ocr";
 
@@ -154,10 +154,6 @@ function localDateParts(date: Date): { year: number; month: number; day: number;
   const value = (type: Intl.DateTimeFormatPartTypes) =>
     Number(parts.find((part) => part.type === type)?.value);
   return { year: value("year"), month: value("month"), day: value("day"), hour: value("hour") };
-}
-
-function utcFromLocalDate(year: number, month: number, day: number): Date {
-  return new Date(Date.UTC(year, month - 1, day, 0 - 8, 0));
 }
 
 function clinicNow(): Date {
@@ -339,7 +335,7 @@ export function createWalkinRouter(
           throw new AdminEmailError();
         }
 
-        const queueDate = utcFromLocalDate(local.year, local.month, local.day);
+        const queueDate = queueDateFor(now);
         const patient = await findOrCreateGuestPatient(transaction, input, now);
         if (!patient) {
           throw new Error("GUEST_PATIENT_FIELDS_REQUIRED");

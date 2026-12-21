@@ -4,10 +4,9 @@ import { z } from "zod";
 import { recordAudit } from "../audit";
 import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
 import { prisma } from "../db";
-import { clinicDateString, lockDoctorDay } from "./locks";
+import { clinicDateString, lockDoctorDay, queueDateFor } from "./locks";
 import { OverridePlan, planOverride, renumber } from "./override";
 
-const TIME_ZONE = "Asia/Kuala_Lumpur";
 export const ACTIVE_QUEUE_STATUSES: QueueStatus[] = ["waiting", "called", "in_progress"];
 const WAITING_STATUSES: QueueStatus[] = ["waiting", "called"];
 const doctorIdSchema = z.string().uuid();
@@ -31,22 +30,7 @@ const overrideSchema = z.object({
   expected_waiting_ticket_ids: z.array(z.string().uuid()),
 });
 
-function localDateParts(date: Date): { year: number; month: number; day: number } {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(date);
-  const value = (type: Intl.DateTimeFormatPartTypes) =>
-    Number(parts.find((part) => part.type === type)?.value);
-  return { year: value("year"), month: value("month"), day: value("day") };
-}
-
-export function queueDateFor(date: Date): Date {
-  const local = localDateParts(date);
-  return new Date(Date.UTC(local.year, local.month - 1, local.day, -8));
-}
+export { queueDateFor };
 
 const localDateString = clinicDateString;
 
@@ -357,10 +341,7 @@ async function loadOverrideContext(
 ): Promise<Exclude<OverrideContext, { kind: "stale" }>> {
   const queueDate = queueDateFor(now);
   const target = await client.queueTicket.findUnique({ where: { ticket_id: ticketId }, select: overrideTicketSelect });
-  // queue_date is a @db.Date: Prisma stores the UTC date of queueDateFor(now) and reads it back as UTC
-  // midnight, so compare the dates the way they were written (the same value every queue filter uses).
-  const storedDay = (date: Date) => date.toISOString().slice(0, 10);
-  if (!target || storedDay(target.queue_date) !== storedDay(queueDate)) return { kind: "not_found" };
+  if (!target || target.queue_date.getTime() !== queueDate.getTime()) return { kind: "not_found" };
   const today = { doctor_id: target.doctor_id, queue_date: queueDate };
   if (!WAITING_STATUSES.includes(target.queue_status)) return { kind: "not_waiting" };
   if (target.is_emergency_override) return { kind: "already_emergency" };

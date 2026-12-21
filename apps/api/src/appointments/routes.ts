@@ -5,7 +5,7 @@ import { AppointmentStatus, Prisma, StaffRole } from "@prisma/client";
 import { z } from "zod";
 // Imports Zod for validating route parameters and request bodies.
 import { recordAudit } from "../audit";
-import { lockDoctorDay } from "../queue/locks";
+import { lockDoctorDay, queueDateFor } from "../queue/locks";
 // Imports the audit helper that records successful appointment actions.
 import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
 // Imports authentication types and middleware for ownership and permission checks.
@@ -329,7 +329,7 @@ async function checkInAndQueue(appointment: AppointmentWithRelations, arrivedAt:
     if (count === 0) return false;
     if (await transaction.queueTicket.findUnique({ where: { appointment_id } })) return true;
 
-    const queueDate = startOfLocalDay(scheduled_datetime);
+    const queueDate = queueDateFor(scheduled_datetime);
     const position = 1 + await transaction.queueTicket.count({ where: { doctor_id, queue_date: queueDate } });
     await transaction.queueTicket.create({
       data: {

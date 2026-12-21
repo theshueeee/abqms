@@ -361,6 +361,10 @@ test("check-in succeeds inside the window and records the transition", async () 
   assert.ok(ticket, "expected a queue ticket projection");
   assert.equal(ticket.queue_status, "waiting");
   assert.equal(ticket.checkin_method, "manual");
+  // The DATE column holds the clinic's calendar day of the slot, not the day before.
+  const [stored] = await prisma.$queryRaw<{ day: string }[]>`
+    SELECT "queue_date"::text AS day FROM "QueueTicket" WHERE "ticket_id" = ${ticket.ticket_id}::uuid`;
+  assert.equal(stored.day, "2030-02-10");
 });
 
 test("check-in window boundary is inclusive at exactly 15 minutes", async () => {

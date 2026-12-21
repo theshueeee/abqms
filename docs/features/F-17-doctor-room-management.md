@@ -2,7 +2,7 @@
 id: F-17
 title: Doctor & Room Management (Admin Settings)
 spec_status: complete
-delivery_status: tested
+delivery_status: shipped
 blocked_by: []
 parent: docs/SPEC.md
 related: [api/clinic-resources.md, data-model/clinic-resources.md, features/F-07-walkin-registration-ocr.md, frontend/pages/admin-settings.md]

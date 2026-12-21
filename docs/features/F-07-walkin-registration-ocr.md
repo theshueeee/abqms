@@ -2,7 +2,7 @@
 id: F-07
 title: Walk-in Registration (OCR + Manual)
 spec_status: complete
-delivery_status: tested
+delivery_status: shipped
 blocked_by: []
 parent: docs/SPEC.md
 related: [api/walkin-queue.md, data-model/queue.md, features/F-08-queue-live-view.md, features/F-17-doctor-room-management.md]

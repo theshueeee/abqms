@@ -2,7 +2,7 @@
 id: F-12
 title: Flagging & Suspension Review
 spec_status: complete
-delivery_status: tested
+delivery_status: shipped
 blocked_by: []
 parent: docs/SPEC.md
 related: [api/accounts.md, data-model/moderation.md, features/F-06-reschedule-and-cancel.md]

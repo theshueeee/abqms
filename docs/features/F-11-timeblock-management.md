@@ -2,7 +2,7 @@
 id: F-11
 title: Time-Block Management
 spec_status: complete
-delivery_status: tested
+delivery_status: shipped
 parent: docs/SPEC.md
 related: [api/timeblocks.md, data-model/scheduling.md, features/F-04-appointment-types-and-booking.md]
 depends_on: [F-03]

@@ -2,7 +2,7 @@
 id: F-06
 title: Reschedule & Cancellation
 spec_status: complete
-delivery_status: tested
+delivery_status: shipped
 blocked_by: []
 parent: docs/SPEC.md
 related: [api/appointments.md, data-model/scheduling.md, data-model/moderation.md, features/F-12-flagging-and-suspension.md, features/F-05-checkin-and-late-handling.md]

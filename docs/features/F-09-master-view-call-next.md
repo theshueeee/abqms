@@ -2,7 +2,7 @@
 id: F-09
 title: Master View & Call-Next
 spec_status: complete
-delivery_status: tested
+delivery_status: shipped
 blocked_by: []
 parent: docs/SPEC.md
 related: [api/walkin-queue.md, data-model/queue.md, requirements/non-functional.md]

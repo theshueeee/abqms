@@ -2,7 +2,7 @@
 id: F-03
 title: Staff Provisioning & RBAC Enforcement
 spec_status: complete
-delivery_status: tested
+delivery_status: shipped
 blocked_by: []
 parent: docs/SPEC.md
 related: [api/auth.md, index/roles-and-rbac.md, api/_conventions.md]

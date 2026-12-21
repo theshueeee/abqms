@@ -1,7 +1,7 @@
 import { Request, Response, Router } from "express";
 import { Prisma, StaffRole } from "@prisma/client";
 import { z } from "zod";
-import { recordAudit } from "../audit";
+import { actorFrom, recordAudit } from "../audit";
 import { prisma } from "../db";
 import { config } from "../config";
 import { deliverPasswordResetToken } from "./delivery";
@@ -173,6 +173,7 @@ export function createAuthRouter(): Router {
       data: { ...patientInput, email, password_hash: await hashPassword(password) },
     });
     await createSession(response, "patient", patient.patient_id);
+    await recordAudit({ type: "patient", id: patient.patient_id, ip: request.ip }, "auth.signup", "POST", "/auth/signup", {});
     response.status(201).json({ user: { id: patient.patient_id, role: "patient" } });
   });
 
@@ -214,6 +215,15 @@ export function createAuthRouter(): Router {
       await prisma.loginAttempt.delete({ where: { attempt_key: key } });
     }
     await createSession(response, patient ? "patient" : "staff", patient?.patient_id ?? staff!.staff_id);
+    await recordAudit(
+      patient
+        ? { type: "patient", id: patient.patient_id, ip: request.ip }
+        : { type: "staff", id: staff!.staff_id, ip: request.ip },
+      "auth.login",
+      "POST",
+      "/auth/login",
+      {},
+    );
     response.json({ user: { id: patient?.patient_id ?? staff!.staff_id, role: patient ? "patient" : staff!.role } });
   });
 
@@ -221,6 +231,7 @@ export function createAuthRouter(): Router {
     const token = request.header("cookie")?.match(/(?:^|;\s*)dq_session=([^;]+)/)?.[1];
     if (token) await prisma.session.updateMany({ where: { token_hash: hashToken(token), revoked_at: null }, data: { revoked_at: new Date() } });
     response.setHeader("Set-Cookie", "dq_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0");
+    await recordAudit(actorFrom(request), "auth.logout", "POST", "/auth/logout", {});
     response.status(204).send();
   });
 
@@ -263,7 +274,7 @@ export function createAuthRouter(): Router {
       response.status(409).json({ error: "Email is already registered" });
       return;
     }
-    await recordAudit(request.auth!.staffId!, "POST", "/auth/staff/create", {
+    await recordAudit(actorFrom(request), "staff.create", "POST", "/auth/staff/create", {
       staff_id: staff.staff_id,
       role: staff.role,
     });
@@ -307,10 +318,13 @@ export function createAuthRouter(): Router {
       return;
     }
     if (result.changed) {
-      await recordAudit(actorId, "PATCH", `/auth/staff/${staffId}`, {
-        staff_id: staffId,
-        is_active: input.is_active,
-      });
+      await recordAudit(
+        actorFrom(request),
+        input.is_active ? "staff.activate" : "staff.deactivate",
+        "PATCH",
+        `/auth/staff/${staffId}`,
+        { staff_id: staffId, is_active: input.is_active },
+      );
     }
     response.json({ staff: result.staff });
   });
@@ -332,6 +346,16 @@ export function createAuthRouter(): Router {
         },
       });
       await deliverPasswordResetToken({ email, token: rawToken });
+      // Only known accounts reach here; the response below is identical either way.
+      await recordAudit(
+        patient
+          ? { type: "patient", id: patient.patient_id, ip: request.ip }
+          : { type: "staff", id: staff!.staff_id, ip: request.ip },
+        "auth.password_reset_requested",
+        "POST",
+        "/auth/forgot-password",
+        {},
+      );
     }
     response.status(202).json({ message: "If the account exists, reset instructions have been sent" });
   });
@@ -351,6 +375,15 @@ export function createAuthRouter(): Router {
         : prisma.staff.update({ where: { staff_id: reset.staff_id! }, data: { password_hash } }),
       prisma.passwordResetToken.update({ where: { token_id: reset.token_id }, data: { consumed_at: new Date() } }),
     ]);
+    await recordAudit(
+      reset.patient_id
+        ? { type: "patient", id: reset.patient_id, ip: request.ip }
+        : { type: "staff", id: reset.staff_id!, ip: request.ip },
+      "auth.password_reset",
+      "POST",
+      "/auth/reset-password",
+      {},
+    );
     response.status(204).send();
   });
 

@@ -1,7 +1,7 @@
 import { Response, Router } from "express";
 import { AppointmentStatus, Prisma, StaffRole } from "@prisma/client";
 import { z } from "zod";
-import { recordAudit } from "../audit";
+import { actorFrom, recordAudit } from "../audit";
 import { lockActiveDoctor } from "../clinic-resources/locks";
 import { prisma } from "../db";
 import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
@@ -173,7 +173,7 @@ export function createTimeblocksRouter(): Router {
         response.status(409).json({ error: "Time block overlaps a confirmed appointment" });
         return;
       }
-      await recordAudit(request.auth!.staffId!, "POST", "/timeblocks", { block_id: block.block_id });
+      await recordAudit(actorFrom(request), "timeblock.create", "POST", "/timeblocks", { block_id: block.block_id });
       response.status(201).json({ timeblock: block });
     } catch (error) {
       console.error("Time-block creation failed", error);
@@ -201,7 +201,7 @@ export function createTimeblocksRouter(): Router {
         response.status(404).json({ error: "Time block not found" });
         return;
       }
-      await recordAudit(request.auth!.staffId!, "DELETE", `/timeblocks/${blockId}`, {
+      await recordAudit(actorFrom(request), "timeblock.release", "DELETE", `/timeblocks/${blockId}`, {
         block_id: blockId,
       });
       response.status(204).send();

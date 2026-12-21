@@ -4,7 +4,7 @@ import { StaffRole, SuspensionOutcome } from "@prisma/client";
 // Imports staff authorization roles and suspension outcome enums used by the moderation workflow.
 import { z } from "zod";
 // Imports Zod for validating suspension review request bodies.
-import { recordAudit } from "../audit";
+import { actorFrom, AuditEvent, recordAudit } from "../audit";
 // Imports the best-effort audit helper used to record privileged account decisions.
 import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
 // Imports authenticated request types and role-based authentication middleware.
@@ -103,6 +103,13 @@ const ACTION_PATHS: Record<ReviewAction, string> = {
   reinstate: "reinstate",
 };
 
+const ACTION_EVENTS: Record<ReviewAction, AuditEvent> = {
+  suspend: "account.suspend",
+  warn: "account.warn",
+  keep_suspended: "account.keep_suspended",
+  reinstate: "account.reinstate",
+};
+
 const ACTION_FAILURES: Record<ReviewAction, string> = {
   suspend: "Unable to suspend account",
   warn: "Unable to issue warning",
@@ -138,7 +145,7 @@ async function handleAction(
       return;
     }
     // BR-06: silent and non-blocking. The outcome names the action taken.
-    await recordAudit(request.auth!.staffId!, "PATCH", `/accounts/${patientId}/${ACTION_PATHS[action]}`, {
+    await recordAudit(actorFrom(request), ACTION_EVENTS[action], "PATCH", `/accounts/${patientId}/${ACTION_PATHS[action]}`, {
       patient_id: patientId,
       suspension_id: result.suspension?.suspension_id ?? null,
       outcome: result.action,

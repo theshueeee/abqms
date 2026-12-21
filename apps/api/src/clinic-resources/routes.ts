@@ -1,7 +1,7 @@
 import { Prisma, StaffRole } from "@prisma/client";
 import { Response, Router } from "express";
 import { z } from "zod";
-import { recordAudit } from "../audit";
+import { actorFrom, recordAudit } from "../audit";
 import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
 import { ClinicResource, doctorResource, roomResource } from "./service";
 
@@ -54,7 +54,7 @@ function registerWriteRoutes(router: Router, resource: ClinicResource): void {
     if (name === undefined) return;
     try {
       const { id, row } = await resource.create(name);
-      await recordAudit(request.auth!.staffId!, "POST", path, { id, name });
+      await recordAudit(actorFrom(request), `${resource.label}.create`, "POST", path, { id, name });
       response.status(201).json({ [resource.label]: row });
     } catch (error) {
       handleFailure(resource, "create", error, response);
@@ -68,7 +68,7 @@ function registerWriteRoutes(router: Router, resource: ClinicResource): void {
     if (name === undefined) return;
     try {
       const row = await resource.rename(id, name);
-      await recordAudit(request.auth!.staffId!, "PATCH", `${path}/${id}`, { id, name });
+      await recordAudit(actorFrom(request), `${resource.label}.update`, "PATCH", `${path}/${id}`, { id, name });
       response.json({ [resource.label]: row });
     } catch (error) {
       handleFailure(resource, "update", error, response);
@@ -91,7 +91,7 @@ function registerWriteRoutes(router: Router, resource: ClinicResource): void {
         });
         return;
       }
-      await recordAudit(request.auth!.staffId!, "DELETE", `${path}/${id}`, { id });
+      await recordAudit(actorFrom(request), `${resource.label}.delete`, "DELETE", `${path}/${id}`, { id });
       response.status(204).end();
     } catch (error) {
       handleFailure(resource, "delete", error, response);

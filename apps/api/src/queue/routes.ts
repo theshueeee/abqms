@@ -1,7 +1,7 @@
 import { Prisma, QueueStatus, StaffRole } from "@prisma/client";
 import { Response, Router } from "express";
 import { z } from "zod";
-import { recordAudit } from "../audit";
+import { actorFrom, recordAudit } from "../audit";
 import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
 import { prisma } from "../db";
 import { clinicDateString, lockDoctorDay, queueDateFor } from "./locks";
@@ -175,7 +175,7 @@ export function createQueueRouter(): Router {
         response.json({ advanced: false, doctor: doctorView });
         return;
       }
-      await recordAudit(request.auth!.staffId!, "POST", "/queue/call-next", {
+      await recordAudit(actorFrom(request), "queue.call_next", "POST", "/queue/call-next", {
         doctor_id: doctorId,
         completed_ticket_id: outcome.completedTicketId,
         called_ticket_id: outcome.calledTicketId,
@@ -236,7 +236,7 @@ export function createQueueRouter(): Router {
           sendOverrideRefusal(response, outcome);
           return;
         }
-        await recordAudit(staffId, "POST", "/queue/emergency-override", {
+        await recordAudit(actorFrom(request), "queue.emergency_override", "POST", "/queue/emergency-override", {
           ticket_id: body.ticket_id,
           patient_id: outcome.patientId,
           doctor_id: outcome.doctorId,

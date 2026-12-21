@@ -1,7 +1,7 @@
 import { AppointmentStatus, AppointmentType, Prisma, StaffRole } from "@prisma/client";
 import { Response, Router } from "express";
 import { z } from "zod";
-import { recordAudit } from "../audit";
+import { actorFrom, recordAudit } from "../audit";
 import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
 import { prisma } from "../db";
 import { ACTIVE_QUEUE_STATUSES, clinicNow, queueDateFor } from "../queue/routes";
@@ -139,7 +139,7 @@ async function create(request: AuthenticatedRequest, response: Response): Promis
   try {
     const result = await createService(input.data);
     if (result.kind !== "saved") return sendRefusal(result, response);
-    await recordAudit(request.auth!.staffId!, "POST", "/appointment-types", {
+    await recordAudit(actorFrom(request), "service.create", "POST", "/appointment-types", {
       id: result.service.appointment_type_id,
       ...input.data,
     });
@@ -164,7 +164,7 @@ async function update(request: AuthenticatedRequest, response: Response): Promis
   try {
     const result = await updateService(id.data, changes.data);
     if (result.kind !== "saved") return sendRefusal(result, response);
-    await recordAudit(request.auth!.staffId!, "PATCH", `/appointment-types/${id.data}`, {
+    await recordAudit(actorFrom(request), "service.update", "PATCH", `/appointment-types/${id.data}`, {
       id: id.data,
       ...changes.data,
     });

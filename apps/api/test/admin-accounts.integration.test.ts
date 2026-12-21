@@ -209,7 +209,8 @@ test("FR-STAFF-08: changes are audited without the email or password, and an aud
   try {
     const unaudited = await addAdmin();
     assert.equal((await setActive(firstCookie, unaudited.id, false)).status, 200);
-    assert.equal(failingSink.mock.callCount(), 2);
+    // Creation, the new admin's login (audited since F-15) and the deactivation.
+    assert.equal(failingSink.mock.callCount(), 3);
   } finally {
     prisma.auditLog.create = originalCreate;
     errorLog.mock.restore();

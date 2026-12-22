@@ -1,7 +1,7 @@
 ---
 id: FRONTEND-STAFF-ANALYTICS
 title: Staff — Admin Analytics (Operations Overview)
-status: specified
+status: implemented
 parent: docs/frontend/_overview.md
 related: [features/F-13-analytics.md, api/analytics.md]
 last_verified: 2026-12-22
@@ -44,7 +44,8 @@ last_verified: 2026-12-22
 
 - **Header:** a small "Admin Analytics" label, the title "Operations Overview" and the subtitle. On the
   right: a date button (calendar icon; "Today" when D is today, otherwise the date, e.g. "Wed 13 Feb
-  2030") that opens a native date input, and **Export Report** (filled teal).
+  2030") that opens a native date input (latest choice: today), a **Back to today** link when another
+  day is shown, and **Export Report** (filled teal; disabled while loading or after an error).
 - **KPI row** (4 tiles):
   - **Today's Walk-ins** (the title says "Walk-ins" plus the date when D isn't today): the count, then
     "+12% from avg" / "−8% from avg" (teal up / slate down arrow), or "No baseline yet" when
@@ -83,6 +84,10 @@ last_verified: 2026-12-22
 - **Empty period:** every panel renders zeroed (KPIs at 0 / 0.0% / "—"), and the volume card shows "No visits
   in this period" over a flat chart.
 - **Error:** an alert showing the API message, with **Try again**; no stale figures are shown beside it.
+- **Implementation:** `apps/web/src/app/staff/reports/` (`page.tsx`, `kpi-tiles.tsx`, `charts.tsx` with
+  Recharts, `tables.tsx`) and `apps/web/src/lib/analytics.ts`. Line colours were checked with the dataviz
+  palette validator: teal `#0a8f7f` and amber `#f2a600`; the donut uses teal, orange, blue, yellow and violet in
+  that fixed order, plus grey for Others. The brand's darker `#0f5b52` is kept for the heatmap's top step.
 - **Accessibility:** each chart has an `aria-label` summary and a visually hidden table holding the same
   numbers; the heatmap's numbers are always printed, so colour is never the only signal.
 - **Print (`Export Report`):** calls `window.print()`. The print stylesheet hides the navigation, the date

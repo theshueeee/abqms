@@ -8,6 +8,7 @@ const staffLinks = [
   { section: "walk-ins", label: "Walk-ins", href: "/staff/walk-ins" },
   { section: "queue", label: "Queue", href: "/staff/queue" },
   { section: "schedule", label: "Schedule", href: "/staff/schedule" },
+  { section: "reports", label: "Reports", href: "/staff/reports" },
   { section: "compliance", label: "Account review", href: "/staff/compliance" },
   { section: "audit", label: "Audit logs", href: "/staff/audit" },
   { section: "settings", label: "Settings", href: "/staff/settings" },
@@ -66,7 +67,7 @@ export function StaffNavigation({ active }: { active: StaffSection }) {
 
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-slate-200 bg-[#f7f9f8] px-4 py-6 lg:flex">
+      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-slate-200 bg-[#f7f9f8] px-4 py-6 lg:flex print:!hidden">
         <Link href="/staff/walk-ins" className="px-2 text-sm font-black leading-tight text-slate-900">
           Faculty Management
           <span className="mt-1 block text-xs font-medium text-slate-500">Clinical Operations</span>
@@ -79,7 +80,7 @@ export function StaffNavigation({ active }: { active: StaffSection }) {
           <p className="mt-3 px-2 text-xs text-slate-500">Staff workspace</p>
         </div>
       </aside>
-      <header className="border-b border-slate-200 bg-white px-4 py-2 lg:hidden">
+      <header className="border-b border-slate-200 bg-white px-4 py-2 lg:hidden print:hidden">
         <div className="flex items-center justify-between gap-3">
           <Link href="/staff/walk-ins" className="text-sm font-black text-teal-800">
             Faculty Management

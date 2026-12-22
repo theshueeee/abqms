@@ -2,7 +2,7 @@
 id: F-13
 title: Analytics Dashboard
 spec_status: ready
-delivery_status: open
+delivery_status: tested
 blocked_by: []
 parent: docs/SPEC.md
 related: [api/analytics.md, frontend/pages/staff-analytics.md, requirements/non-functional.md, features/F-12-flagging-and-suspension.md, features/F-19-suspension-mediation-portal.md]

@@ -32,3 +32,17 @@ button:focus-visible {
   background: #d9ff8c;
   color: #18211f;
 }
+
+/* F-13 Export Report: the Reports page prints to one A4 landscape PDF. */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+
+  body {
+    background: #fff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

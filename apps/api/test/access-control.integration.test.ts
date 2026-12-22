@@ -13,6 +13,7 @@ import { createPatientsRouter } from "../src/patients/routes";
 import { createQueueRouter } from "../src/queue/routes";
 import { createReferenceRouter } from "../src/reference/routes";
 import { createAuditRouter } from "../src/audit/routes";
+import { createAnalyticsRouter } from "../src/analytics/routes";
 import { createServicesRouter } from "../src/services/routes";
 import { createTimeblocksRouter } from "../src/timeblocks/routes";
 import { createWalkinRouter } from "../src/walkin/routes";
@@ -79,6 +80,7 @@ const routes: Record<Access, string[]> = {
     "GET /patients/search",
     "POST /appointments/:id/follow-up",
     "GET /audit-logs",
+    "GET /analytics/dashboard",
   ],
 };
 
@@ -95,6 +97,7 @@ const mounted: [string, () => Router][] = [
   ["", createServicesRouter],
   ["", createReferenceRouter],
   ["/audit-logs", createAuditRouter],
+  ["/analytics", createAnalyticsRouter],
 ];
 
 type Layer = { name: string; route?: { path: string; methods: Record<string, boolean> } };

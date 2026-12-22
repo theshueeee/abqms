@@ -26,6 +26,8 @@ import { createServicesRouter } from "./services/routes";
 // Loads the route factory for admin-managed services.
 import { createAuditRouter } from "./audit/routes";
 // Loads the admin-only audit trail reader (F-15).
+import { createAnalyticsRouter } from "./analytics/routes";
+// Loads the admin-only analytics dashboard reader (F-13).
 import { config } from "./config";
 // Loads validated settings, including how many reverse proxies to trust.
 
@@ -60,6 +62,8 @@ export function createApp(options: { recognizeIdText?: IdTextRecognizer } = {}) 
   // Mounts shared reference-data endpoints beneath the /api URL prefix.
   app.use("/api/audit-logs", createAuditRouter());
   // Mounts the admin-only audit trail reader beneath the /api/audit-logs URL prefix.
+  app.use("/api/analytics", createAnalyticsRouter());
+  // Mounts the admin-only analytics dashboard beneath the /api/analytics URL prefix.
 
   app.get("/api/health", async (_request, response) => {
     // Registers a read-only health endpoint and receives the Express response object.

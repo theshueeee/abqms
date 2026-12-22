@@ -29,10 +29,10 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-07` | Walk-in Registration (OCR + Manual) | complete | shipped | — | 19 | `feat(F-07)` |
 | `F-08` | Live Queue View (patient-facing) | complete | tested | — | 9 | `feat(F-08)` |
 | `F-09` | Master View & Call-Next | complete | shipped | — | 9 | `feat(F-09)` |
-| `F-10` | Emergency Override | complete | shipped | FR-OVR-05 analytics signal reads with `F-13` | 7 | `feat(F-10)` |
+| `F-10` | Emergency Override | complete | shipped | — | 7 | `feat(F-10)` |
 | `F-11` | Time-Block Management | complete | shipped | — | 10 | `feat(F-11)` |
 | `F-12` | Flagging & Suspension Review | complete | shipped | — | 11 | `feat(F-12)` |
-| `F-13` | Analytics Dashboard | ready | specified | OQ-24 limits FR-AN-02 | 11 | `feat(F-13)` |
+| `F-13` | Analytics Dashboard | complete | tested | OQ-24 limits FR-AN-02 | 11 | `feat(F-13)` |
 | `F-14` | Notifications | blocked | specified | OQ-12, OQ-14, D-06 | 8 | `feat(F-14)` |
 | `F-15` | Audit Logging | complete | shipped | — | 8 | `feat(F-15)` |
 | `F-16` | Follow-up Booking | complete | shipped | FR-FUP-06 email waits on `F-14` | 8 | `feat(F-16)` |
@@ -282,7 +282,7 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-OVR-02` | reorder behind earlier emergencies | `queue-override.integration.test.ts`, `f10-override-e2e.cy.ts` | tested |
 | `FR-OVR-03` | `GET /queue/emergency-override/preview` | side-effect-free + stale `409` integration, `f10-override-ui.cy.ts` | tested |
 | `FR-OVR-04` | override fields | `queue-override.integration.test.ts` | tested |
-| `FR-OVR-05` | audit row; `F-15`, `F-13` read it | `queue-override.integration.test.ts` (audit) | built — signal with `F-13` |
+| `FR-OVR-05` | audit row; `F-15`, `F-13` read it | `queue-override.integration.test.ts` (audit), `analytics.integration.test.ts` (overrides) | tested |
 | `FR-OVR-06` | doctor/day scope | `queue-override.integration.test.ts` (other day `404`) | tested |
 | `FR-OVR-07` | role guard | `queue-override.integration.test.ts`, `access-control.integration.test.ts` | tested |
 
@@ -313,7 +313,7 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-MOD-06` | all patient write routes | suspended-blocked sweep | tested |
 | `FR-MOD-07` | suspend | manual-flag integration | tested |
 | `FR-MOD-08` | audit hook | integration | tested |
-| `FR-MOD-09` | → `F-13` | override-signal query test | open (F-13) |
+| `FR-MOD-09` | → `F-13` (`FR-AN-07`) | `analytics.integration.test.ts` (overrides) | tested |
 | `FR-MOD-10` | `GET /accounts/suspended` | suspended listing integration | tested |
 | `FR-MOD-11` | `GET /auth/me` | role-gating integration | tested |
 
@@ -321,17 +321,17 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 
 | ID | API / artifact | Test | Status |
 |---|---|---|---|
-| `FR-AN-01` | `GET /analytics/dashboard` daily volume | formula integration | specified |
-| `FR-AN-02` | no-show rate vs 5% target | formula integration | specified ⚠ OQ-24 |
-| `FR-AN-03` | peak hours (weekday × 08–16) | bucketing unit + boundary integration | specified |
-| `FR-AN-04` | `date` anchor, week and window | boundary integration; `400` | specified |
-| `FR-AN-05` | aggregate-only payload | PII-inspection security test | specified |
-| `FR-AN-06` | visits by doctor | formula integration | specified |
-| `FR-AN-07` | override counts per staff | formula integration | specified |
-| `FR-AN-08` | role guard | 401/403 sweep | specified |
-| `FR-AN-09` | walk-in baseline, avg wait, flagged count | formula unit + integration | specified |
-| `FR-AN-10` | weekly cancellations and reschedules | formula integration | specified |
-| `FR-AN-11` | `/staff/reports` page and print | `f13-analytics-ui.cy.ts`, `f13-analytics-e2e.cy.ts` | specified |
+| `FR-AN-01` | `GET /analytics/dashboard` daily volume | `analytics.integration.test.ts` | tested |
+| `FR-AN-02` | no-show rate vs 5% target | `analytics.integration.test.ts`, `analytics-metrics.test.ts` | tested ⚠ OQ-24 |
+| `FR-AN-03` | peak hours (weekday × 08–16) | `analytics-metrics.test.ts`, `analytics.integration.test.ts` (07:59/08:00/16:59/17:00) | tested |
+| `FR-AN-04` | `date` anchor, week and window | `analytics.integration.test.ts` (boundaries, default date, `400`) | tested |
+| `FR-AN-05` | aggregate-only payload | `analytics.integration.test.ts` (PII scan) | tested |
+| `FR-AN-06` | visits by doctor | `analytics.integration.test.ts` | tested |
+| `FR-AN-07` | override counts per staff | `analytics.integration.test.ts` | tested |
+| `FR-AN-08` | role guard | `analytics.integration.test.ts`, access-control sweep | tested |
+| `FR-AN-09` | walk-in baseline, avg wait, flagged count | `analytics.integration.test.ts`, `analytics-metrics.test.ts` | tested |
+| `FR-AN-10` | weekly cancellations and reschedules | `analytics.integration.test.ts` | tested |
+| `FR-AN-11` | `/staff/reports` page and print | `f13-analytics-ui.cy.ts` (13), `f13-analytics-e2e.cy.ts` | tested |
 
 ### `F-14` Notifications — `features/F-14-notifications.md`
 

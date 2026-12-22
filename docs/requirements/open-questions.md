@@ -298,13 +298,23 @@ definition, a denominator and a rounding rule, otherwise their tests assert noth
 | No-show rate | Staff dashboard | `F-13` (`FR-AN-02`) |
 | Peak hours (bucketing) | Staff dashboard | `F-13` (`FR-AN-03`) |
 
-**Affects:** `F-08`, `F-13` — F-08 ETA resolved; F-13 remains blocked
+**Affects:** `F-08`, `F-13` — both resolved
 **Decision needed:** write each formula (e.g. no-show rate = no-shows ÷ booked appointments in range,
 walk-ins included or not), state the default date range, and the hour-bucketing rule.
 **Status: partially decided 2026-12-13.** For F-08, estimated wait is the sum of
 `AppointmentType.default_duration_minutes` for active tickets ahead (`waiting`, `called`, or
 `in_progress`), including the full expected duration for a called or in-progress ticket. It is zero
 when no tickets are ahead. The F-13 traffic, no-show-rate, and peak-hour definitions remain open.
+
+**Status: decided 2026-12-22 for F-13. OQ-17 is closed.** The dashboard is anchored on one clinic day D
+(default: today), its Monday–Sunday week and the 4 weeks ending with that week. Traffic counts visits
+(appointments not cancelled, split into online and walk-in). The no-show rate is `no_show ÷ (completed +
+checked_in + no_show)` over online appointments, to 1 dp, against a fixed 5% target; walk-ins never count.
+Peak hours count arrivals (`coalesce(arrived_at, created_at)`) by weekday and clinic hour 08–16 over the
+4 weeks. The dashboard also adds an average wait (`called_at` − arrival, whole minutes), a walk-in baseline
+(the mean of the 4 previous same weekdays) and weekly cancellations and reschedules. The full formulas,
+including rounding and empty cases, are in `features/F-13-analytics.md` § Definitions. The rate is limited
+by `OQ-24` (no automatic no-show sweep).
 
 ## OQ-18 — Realtime transport is undecided
 
@@ -407,6 +417,11 @@ open for the features that need them.
 
 **Status: audit retention decided 2026-12-21 (`F-15`).** Audit entries are kept indefinitely and never
 purged; revisit only if table size becomes a problem. The other NFR targets remain open.
+
+**Status: analytics bound decided 2026-12-22 (`F-13`).** `GET /analytics/dashboard` runs aggregate queries
+only, in parallel, never loads per-patient rows, and bounds every query (28-day window, 4 baseline days, a
+28-day look-back for the wait comparison). There is no caching. No latency number is set; `NFR-PERF-01`
+stays open.
 
 **Problem:** The spec states five qualitative constraints (`NFR-RT-01`, `NFR-AUTO-01`, `NFR-AUD-01`,
 `NFR-RBAC-01`, `NFR-UX-01`) but no numbers: no latency, capacity, availability, security policy

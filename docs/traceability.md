@@ -29,12 +29,12 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-07` | Walk-in Registration (OCR + Manual) | complete | shipped | — | 19 | `feat(F-07)` |
 | `F-08` | Live Queue View (patient-facing) | complete | tested | — | 9 | `feat(F-08)` |
 | `F-09` | Master View & Call-Next | complete | shipped | — | 9 | `feat(F-09)` |
-| `F-10` | Emergency Override | complete | tested | FR-OVR-05 analytics signal reads with `F-13` | 7 | `feat(F-10)` |
+| `F-10` | Emergency Override | complete | shipped | FR-OVR-05 analytics signal reads with `F-13` | 7 | `feat(F-10)` |
 | `F-11` | Time-Block Management | complete | shipped | — | 10 | `feat(F-11)` |
 | `F-12` | Flagging & Suspension Review | complete | shipped | — | 11 | `feat(F-12)` |
-| `F-13` | Analytics Dashboard | blocked | specified | OQ-17, OQ-22 | 8 | `feat(F-13)` |
+| `F-13` | Analytics Dashboard | ready | specified | OQ-24 limits FR-AN-02 | 11 | `feat(F-13)` |
 | `F-14` | Notifications | blocked | specified | OQ-12, OQ-14, D-06 | 8 | `feat(F-14)` |
-| `F-15` | Audit Logging | complete | tested | — | 8 | `feat(F-15)` |
+| `F-15` | Audit Logging | complete | shipped | — | 8 | `feat(F-15)` |
 | `F-16` | Follow-up Booking | complete | shipped | FR-FUP-06 email waits on `F-14` | 8 | `feat(F-16)` |
 | `F-17` | Doctor & Room Management (Admin Settings) | complete | shipped | — | 12 | `feat(F-17)` |
 | `F-18` | Staff Schedule Calendar | complete | shipped | FR-SBOOK-07 email waits on `F-14` | 22 | `feat(F-18)` |
@@ -105,13 +105,13 @@ booking panel. Their confirmation emails (`FR-SBOOK-07`, `FR-FUP-06`) arrive wit
 | `OQ-14` | `F-05`, `F-07`, `F-13`, `F-14` | decided |
 | `OQ-15` | `F-04`, `F-07`, `F-13`, `F-16` | decided (chain depth: 2026-12-21, `F-16`) |
 | `OQ-16` | `F-07`, `F-08` | decided |
-| `OQ-17` | `F-08`, `F-13` | decided for F-08; open for F-13 |
+| `OQ-17` | `F-08`, `F-13` | decided (F-08 2026-12-13; F-13 2026-12-22) |
 | `OQ-18` | `F-08`, `F-09` | decided (F-09: 2026-12-21) |
 | `OQ-19` | `F-02`, `F-04`, `F-06`, `F-10`, all | decided for F-02, F-04, F-06, F-10, F-12; API conventions open |
 | `OQ-20` | `F-07`, `F-14` | decided |
 | `OQ-21` | `F-05`, `F-12`, `F-13`, `F-15` | decided; closed by `OQ-26` (2026-12-17) |
 | `OQ-26` | `F-03`, `F-11`, `F-12`, `F-13`, `F-15`, `F-17` | decided 2026-12-17: two roles, Patient and Admin; tested |
-| `OQ-22` | every feature | decided for F-02 and audit retention (F-15, 2026-12-21); open for remaining NFRs |
+| `OQ-22` | every feature | decided for F-02, audit retention (F-15, 2026-12-21) and the analytics query bound (F-13, 2026-12-22); open for remaining NFRs |
 | `OQ-23` | `F-07`, `F-02` | decided |
 | `OQ-24` | `F-05`, `F-09`, `F-13` | open |
 | `OQ-25` | `F-05`, `F-06` | decided |
@@ -321,14 +321,17 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 
 | ID | API / artifact | Test | Status |
 |---|---|---|---|
-| `FR-AN-01` | `GET /analytics/dashboard` | formula unit (blocked: `OQ-17`) | open  |
-| `FR-AN-02` | no-show rate | formula unit | open  |
-| `FR-AN-03` | peak hours | bucketing unit | open  |
-| `FR-AN-04` | date range | inclusive-boundary integration | specified |
+| `FR-AN-01` | `GET /analytics/dashboard` daily volume | formula integration | specified |
+| `FR-AN-02` | no-show rate vs 5% target | formula integration | specified ⚠ OQ-24 |
+| `FR-AN-03` | peak hours (weekday × 08–16) | bucketing unit + boundary integration | specified |
+| `FR-AN-04` | `date` anchor, week and window | boundary integration; `400` | specified |
 | `FR-AN-05` | aggregate-only payload | PII-inspection security test | specified |
-| `FR-AN-06` | cap utilisation | formula unit | specified ⚠ |
-| `FR-AN-07` | override counts | formula unit | specified  |
-| `FR-AN-08` | role guard | patient-refused negative | specified ⚠ |
+| `FR-AN-06` | visits by doctor | formula integration | specified |
+| `FR-AN-07` | override counts per staff | formula integration | specified |
+| `FR-AN-08` | role guard | 401/403 sweep | specified |
+| `FR-AN-09` | walk-in baseline, avg wait, flagged count | formula unit + integration | specified |
+| `FR-AN-10` | weekly cancellations and reschedules | formula integration | specified |
+| `FR-AN-11` | `/staff/reports` page and print | `f13-analytics-ui.cy.ts`, `f13-analytics-e2e.cy.ts` | specified |
 
 ### `F-14` Notifications — `features/F-14-notifications.md`
 

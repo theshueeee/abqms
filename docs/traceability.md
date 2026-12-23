@@ -114,7 +114,7 @@ booking panel. Their confirmation emails (`FR-SBOOK-07`, `FR-FUP-06`) arrive wit
 | `OQ-22` | every feature | decided for F-02 and audit retention (F-15, 2026-12-21); open for remaining NFRs |
 | `OQ-23` | `F-07`, `F-02` | decided |
 | `OQ-24` | `F-05`, `F-09`, `F-13` | decided 2026-12-23: sweep to `no_show` when the window ends (`FR-CHKIN-07`) |
-| `OQ-25` | `F-05`, `F-06` | decided |
+| `OQ-25` | `F-05`, `F-06` | decided 2026-11-22; reversed 2026-12-23 (a missed visit stays a no-show) |
 | `OQ-27` | `F-03`, `F-08`, `F-09` | decided 2026-12-21: patient only |
 | `D-01`…`D-06` | `F-01` (+ `F-07`, `F-14`) | open |
 
@@ -201,11 +201,11 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 |---|---|---|---|
 | `FR-CHKIN-01` | `POST /appointments/:id/checkin`, dashboard `Check in` | window boundary unit, `f05-checkin-ui.cy.ts`, `f05-checkin-e2e.cy.ts` | tested |
 | `FR-CHKIN-02` | same | late → `no_show` integration, `f05-checkin-ui.cy.ts` | tested |
-| `FR-CHKIN-03` | `PATCH …/cancel`, `/patient/cancel?appointment=` | decline → cancelled, `f05-checkin-ui.cy.ts` | tested |
+| `FR-CHKIN-03` | `PATCH …/cancel` refuses `no_show`; dashboard missed prompt | `reschedule-cancel.integration.test.ts`, `no-show-sweep.integration.test.ts`, `f05-checkin-ui.cy.ts` | tested |
 | `FR-CHKIN-04` | same | terminal-state negative | tested |
 | `FR-CHKIN-05` | → `F-09` | Master View lists every ticket of the day; no check-in-specific test | built |
 | `FR-CHKIN-06` | same | non-owner negative | tested |
-| `FR-CHKIN-07` | no-show sweep (`apps/api/src/appointments/no-show-sweep.ts`) | `no-show-sweep.integration.test.ts` | specified |
+| `FR-CHKIN-07` | no-show sweep (`apps/api/src/appointments/no-show-sweep.ts`) | `no-show-sweep.integration.test.ts` | tested |
 
 ### `F-06` Reschedule & Cancellation — `features/F-06-reschedule-and-cancel.md`
 

@@ -19,7 +19,7 @@ Enforce the 15-minute check-in window and route late arrivals into the reschedul
 
 ## In scope
 
-Check-in inside the window, `no_show` handling, the reschedule prompt and its decline path, visible
+Check-in inside the window, `no_show` handling (including unattended bookings), the new-booking prompt, visible
 status effect on the patient view.
 
 ## Out of scope
@@ -61,7 +61,7 @@ Resolved on 2026-11-21, alongside `OQ-14` and `OQ-21`:
 | `FR-CHKIN-01` | Check-in is accepted only within 15 minutes of `scheduled_datetime` (`BR-03`) | `POST /appointments/:id/checkin` |
 | `FR-CHKIN-05` | Check-in sets `Appointment.status = checked_in` and is reflected in Master View | `POST …/checkin` → `F-09` — the check-in ticket is listed in Master View |
 | `FR-CHKIN-02` | Missing the window sets `no_show` and returns a reschedule prompt | `POST /appointments/:id/checkin` |
-| `FR-CHKIN-03` | Declining the prompt cancels the appointment | `PATCH /appointments/:id/cancel` → `F-06` — implemented; the `no_show → cancelled` decline transition is permitted (`OQ-25`) |
+| `FR-CHKIN-03` | A missed visit stays `no_show`: the prompt offers only a new booking, and cancelling a `no_show` is refused (`OQ-25` reversed 2026-12-23: a missed visit stays a no-show) | `PATCH /appointments/:id/cancel` → `409` |
 | `FR-CHKIN-04` | Check-in is rejected for `cancelled` / `no_show` / `completed` appointments | `POST …/checkin` |
 | `FR-CHKIN-06` | Only the owning patient (if `OQ-21` allows) or staff may check in | `POST …/checkin` |
 | `FR-CHKIN-07` | A `pending` or `confirmed` appointment whose check-in window has ended becomes `no_show` without anyone acting, within a minute; each move is audited as `appointment.no_show` by `system` (`OQ-24`) | sweep in the API process |
@@ -72,8 +72,8 @@ Resolved on 2026-11-21, alongside `OQ-14` and `OQ-21`:
    it succeeds and status becomes `checked_in`.
 2. **Given** the same appointment, **when** check-in is attempted 16 minutes after the slot time, **then**
    it is refused and the status becomes `no_show` with a reschedule prompt in the response.
-3. **Given** the prompt, **when** the patient declines, **then** the appointment is `cancelled` with an
-   actor recorded.
+3. **Given** a `no_show` appointment, **when** a cancel is attempted, **then** it is refused with `409` and
+   the appointment stays `no_show`; the prompt offers only **Book a new time**.
 4. **Given** a `cancelled` appointment, **when** check-in is attempted, **then** it is refused.
 5. **Given** a successful check-in, **when** Master View is fetched, **then** the appointment appears as
    arrived without a page reload requirement (`NFR-RT-01`).
@@ -84,7 +84,7 @@ Resolved on 2026-11-21, alongside `OQ-14` and `OQ-21`:
 |---|---|---|
 | Unit | window boundary at exactly 15:00 minutes — inclusive at +15:00.000, refused at +15:00.001 | `appointment-window` |
 | Integration | check-in inside/outside window | `patient-booker` |
-| Integration | decline → cancelled with actor | `patient-booker` — **deferred to `F-06`** |
+| Integration | cancelling a `no_show` is refused; the sweep moves unattended bookings (`no-show-sweep.integration.test.ts`) | `patient-booker` |
 | Integration | Master View reflects `checked_in` | `staff-admin` — **deferred to the queue slice** |
 | Negative | non-owner check-in; already-completed check-in | `patient-other` |
 | Negative | early check-in before the scheduled time | `patient-booker` |
@@ -102,8 +102,8 @@ None outstanding. `OQ-24` (the `no_show` sweep) was decided on 2026-12-23 and bu
 
 The check-in endpoint `POST /appointments/:id/checkin` is implemented with the window, actor,
 terminal-state and repeat-check-in rules above, and successful check-in creates or reuses the queue
-ticket projection. The decline path (`FR-CHKIN-03`) is implemented by `F-06` — cancelling a `no_show`
-appointment is the one permitted terminal transition (`OQ-25`). Master View exists since F-09 (2026-12-21) and lists every ticket of the day, check-ins included; no
+ticket projection. A `no_show` can no longer be cancelled; the decline path (`OQ-25`) was removed on
+2026-12-23. Master View exists since F-09 (2026-12-21) and lists every ticket of the day, check-ins included; no
 test yet checks a check-in ticket there specifically.
 
 Since 2026-12-21 the status change and the queue ticket are saved in one transaction, and patients check

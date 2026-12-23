@@ -465,6 +465,12 @@ transition, used exclusively by the decline-reschedule path. It uses the seeded 
 reason (`reason_id ...0099`, `is_system = true`) and audits with `details.path = "decline_reschedule"`.
 All other cancels remain refused on `no_show`.
 
+**Status: reversed 2026-12-23 (user).** A missed visit stays a `no_show`, so it counts as one everywhere
+(the analytics no-show rate, account review). Cancelling a `no_show` is now refused like any other terminal
+status (`409 Appointment is already no show`), and the missed-check-in prompt offers only **Book a new
+time**. Cancellations made through the old decline path before this date remain in the data, and `F-19`
+still classifies them as no-shows by time.
+
 ## OQ-26 — Which login roles exist
 
 **Problem:** Dental assistant and admin were separate staff roles with overlapping permissions.

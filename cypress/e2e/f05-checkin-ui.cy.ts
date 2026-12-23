@@ -1,4 +1,4 @@
-// Mocked: every state of the dashboard check-in, and declining a missed visit.
+// Mocked: every state of the dashboard check-in, and a missed visit that stays a no-show (OQ-24).
 const web = "http://localhost:3000";
 const id = "40000000-0000-4000-8000-000000000001";
 
@@ -70,7 +70,7 @@ describe("F-05 patient check-in", () => {
     });
   }
 
-  it("lets the server decide after the window, then offers a new time or cancelling", () => {
+  it("lets the server decide after the window, then offers only a new booking", () => {
     mockCheckIn(missed);
     visit(at(13, 40));
     card().contains("button", "Check in").click();
@@ -78,7 +78,24 @@ describe("F-05 patient check-in", () => {
     card().should("contain", "Check-in window has passed").and("contain", "Missed");
     card().contains("button", "Check in").should("not.exist");
     card().contains("a", "Book a new time").should("have.attr", "href", "/patient/book");
-    card().contains("a", "Cancel appointment").should("have.attr", "href", `/patient/cancel?appointment=${id}`);
+    card().contains("a", "Cancel appointment").should("not.exist");
+  });
+
+  it("shows a visit the server already marked missed today, with a new booking only", () => {
+    cy.intercept("GET", "/api/appointments", { body: { appointments: [{ ...appointment, status: "no_show" }] } });
+    visit(at(13, 40));
+    card().should("contain", "Missed").and("contain", "recorded as missed");
+    card().contains("button", "Check in").should("not.exist");
+    card().contains("a", "Book a new time").should("have.attr", "href", "/patient/book");
+    card().contains("a", "Cancel appointment").should("not.exist");
+  });
+
+  it("leaves a missed visit from an earlier day off the dashboard", () => {
+    cy.intercept("GET", "/api/appointments", {
+      body: { appointments: [{ ...appointment, status: "no_show", scheduled_datetime: "2030-02-09T05:00:00.000Z" }] },
+    });
+    visit(at(13));
+    cy.contains("No upcoming appointments.").should("be.visible");
   });
 
   it("shows the server's message when it refuses an early check-in, and keeps the button", () => {
@@ -114,32 +131,20 @@ describe("F-05 patient check-in", () => {
     cy.contains("No upcoming appointments.").should("be.visible");
   });
 
-  describe("cancelling a missed visit", () => {
-    const other = { ...appointment, appointment_id: "other-missed", appointment_type: { appointment_type: "Scaling" } };
-
+  describe("a missed visit can't be cancelled", () => {
     beforeEach(() => {
-      cy.intercept("GET", "/api/appointments", {
-        body: { appointments: [{ ...appointment, status: "no_show" }, { ...other, status: "no_show" }] },
-      });
+      cy.intercept("GET", "/api/appointments", { body: { appointments: [{ ...appointment, status: "no_show" }] } });
       cy.intercept("GET", "/api/cancellation-reasons", {
         body: { cancellation_reasons: [{ reason_id: "reason-1", reason_text: "Feeling unwell" }] },
       });
     });
 
-    it("lists only the visit that was asked for, already selected, and cancels it", () => {
-      cy.intercept("PATCH", `/api/appointments/${id}/cancel`, { body: { appointment } }).as("cancel");
+    it("is not offered even when linked directly", () => {
+      cy.intercept("PATCH", "/api/appointments/*/cancel", cy.spy().as("cancel"));
       visit(at(13, 40), `/patient/cancel?appointment=${id}`);
-      cy.contains("button", "General Checkup").should("have.attr", "aria-pressed", "true");
-      cy.contains("Scaling").should("not.exist");
-      cy.get("#cancellation-reason").select("reason-1");
-      cy.contains("button", "Cancel this appointment").click();
-      cy.wait("@cancel");
-      cy.contains("Appointment cancelled").should("be.visible");
-    });
-
-    it("lists no missed visit when none is asked for", () => {
-      visit(at(13, 40), "/patient/cancel");
       cy.contains("No upcoming appointments to cancel.").should("be.visible");
+      cy.contains("General Checkup").should("not.exist");
+      cy.get("@cancel").should("not.have.been.called");
     });
   });
 });

@@ -14,8 +14,6 @@ export type CheckInResult = {
 
 const primaryClass =
   "inline-flex h-10 items-center justify-center rounded-full bg-[#087b78] px-5 text-sm font-black text-white hover:bg-[#066764] disabled:cursor-not-allowed disabled:opacity-50";
-const secondaryClass =
-  "inline-flex h-10 items-center justify-center rounded-full border border-slate-300 px-5 text-sm font-bold text-slate-700 hover:bg-slate-100";
 
 type ErrorBody = { appointment?: { status?: string }; reschedule_required?: boolean } | null;
 
@@ -24,6 +22,23 @@ function refusal(error: unknown): CheckInResult {
   if (!(error instanceof ApiError)) return { message: "Unable to check in.", missed: false };
   const body = error.body as ErrorBody;
   return { message: error.message, status: body?.appointment?.status, missed: body?.reschedule_required === true };
+}
+
+/**
+ * A missed check-in stays a no-show (OQ-24, 2026-12-23); the only way forward is a new booking. Shown
+ * after a late check-in attempt, and for a visit the server has already marked no_show.
+ */
+export function MissedVisitPrompt({ withMessage = false }: { withMessage?: boolean }) {
+  return (
+    <div data-testid="missed-visit">
+      {withMessage && (
+        <p className="mb-3 text-sm font-semibold text-slate-700">
+          You didn't check in within 15 minutes of your slot, so this visit was recorded as missed.
+        </p>
+      )}
+      <Link href="/patient/book" className={primaryClass}>Book a new time</Link>
+    </div>
+  );
 }
 
 /** Today's check-in for one confirmed visit. The server, not this clock, decides the outcome. */
@@ -68,14 +83,7 @@ export function CheckInPanel({ appointmentId, scheduled, now, result, onResult }
       {result?.status === "checked_in" && (
         <Link href="/patient/queue" className={primaryClass}>View live queue</Link>
       )}
-      {result?.missed && (
-        <div className="flex flex-wrap gap-3">
-          <Link href="/patient/book" className={primaryClass}>Book a new time</Link>
-          <Link href={`/patient/cancel?appointment=${appointmentId}`} className={secondaryClass}>
-            Cancel appointment
-          </Link>
-        </div>
-      )}
+      {result?.missed && <MissedVisitPrompt />}
       {open && (notOpen ? (
         <p className="text-sm text-slate-500">Check-in opens at {formatClinicTime(scheduled)}</p>
       ) : (

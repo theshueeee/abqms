@@ -49,14 +49,17 @@ parent: docs/frontend/_overview.md
 - Success: queue summary links to live queue details.
 - Upcoming appointments: future `pending`, `confirmed`, and `checked_in` bookings are listed in
   ascending start order; `completed`, `cancelled`, `no_show`, and past bookings are excluded, except
-  that today's `confirmed` visits stay listed after their start time.
+  that today's `confirmed` visits stay listed after their start time, and today's `no_show` visits stay
+  listed with the missed prompt below.
 - Check-in (`F-05`), on today's `confirmed` visits only:
   - Before the start time: `Check-in opens at <time>`.
   - From the start time: a `Check in` button. It stays after the 15-minute window, because the server
     decides the result, not the browser's clock.
   - Checked in: a confirmation and `View live queue`.
-  - Window missed (`reschedule_required`): `Book a new time` (`/patient/book`) and `Cancel appointment`
-    (`/patient/cancel?appointment=<id>`). The visit is gone from the dashboard after a reload.
+  - Window missed (`reschedule_required`): `Book a new time` (`/patient/book`) only. A missed visit stays a
+    no-show and can't be cancelled (`OQ-25` reversed 2026-12-23).
+- Missed (`no_show`, today), for example after the no-show sweep (`OQ-24`): "You didn't check in within 15
+  minutes of your slot, so this visit was recorded as missed." and `Book a new time`.
   - Any other refusal: the server's message. Session ended (`401`): `/login`.
 - Upcoming loading: show a status message while the patient's appointments load.
 - Upcoming empty: show `No upcoming appointments.` with a booking action.
@@ -103,7 +106,7 @@ parent: docs/frontend/_overview.md
 5. A patient with a future `confirmed`/`pending`/`checked_in` appointment sees it under
    `Upcoming Appointments` with service, status, date, start time, and doctor.
 6. Past, `completed`, `cancelled`, and `no_show` appointments are not listed as upcoming, apart from
-   today's `confirmed` visits awaiting check-in.
+   today's `confirmed` visits awaiting check-in and today's missed visits with the new-booking prompt.
 7. An appointment created through `/patient/book` appears on the dashboard after returning there.
 8. The empty, loading, and retryable error states of the upcoming list are implemented.
 9. Quick actions render `Book Appt`, `Reschedule`, `Cancel Visit`, and `My Records`, and the reschedule

@@ -24,7 +24,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-02` | Patient Auth & Account Recovery | complete | shipped | — | 9 | `feat(F-02)` |
 | `F-03` | Staff Provisioning & RBAC | complete | shipped | — | 8 | `feat(F-03)` |
 | `F-04` | Appointment Types & PM Booking | complete | shipped | — | 21 | `feat(F-04)` |
-| `F-05` | Check-in & Late Handling | complete | built | FR-CHKIN-05 (test: check-in ticket in Master View) | 6 | `feat(F-05)` |
+| `F-05` | Check-in & Late Handling | complete | built | FR-CHKIN-05 (test: check-in ticket in Master View) | 7 | `feat(F-05)` |
 | `F-06` | Reschedule & Cancellation | complete | shipped | — | 9 | `feat(F-06)` |
 | `F-07` | Walk-in Registration (OCR + Manual) | complete | shipped | — | 19 | `feat(F-07)` |
 | `F-08` | Live Queue View (patient-facing) | complete | tested | — | 9 | `feat(F-08)` |
@@ -113,7 +113,7 @@ booking panel. Their confirmation emails (`FR-SBOOK-07`, `FR-FUP-06`) arrive wit
 | `OQ-26` | `F-03`, `F-11`, `F-12`, `F-13`, `F-15`, `F-17` | decided 2026-12-17: two roles, Patient and Admin; tested |
 | `OQ-22` | every feature | decided for F-02 and audit retention (F-15, 2026-12-21); open for remaining NFRs |
 | `OQ-23` | `F-07`, `F-02` | decided |
-| `OQ-24` | `F-05`, `F-09`, `F-13` | open |
+| `OQ-24` | `F-05`, `F-09`, `F-13` | decided 2026-12-23: sweep to `no_show` when the window ends (`FR-CHKIN-07`) |
 | `OQ-25` | `F-05`, `F-06` | decided |
 | `OQ-27` | `F-03`, `F-08`, `F-09` | decided 2026-12-21: patient only |
 | `D-01`…`D-06` | `F-01` (+ `F-07`, `F-14`) | open |
@@ -205,6 +205,7 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-CHKIN-04` | same | terminal-state negative | tested |
 | `FR-CHKIN-05` | → `F-09` | Master View lists every ticket of the day; no check-in-specific test | built |
 | `FR-CHKIN-06` | same | non-owner negative | tested |
+| `FR-CHKIN-07` | no-show sweep (`apps/api/src/appointments/no-show-sweep.ts`) | `no-show-sweep.integration.test.ts` | specified |
 
 ### `F-06` Reschedule & Cancellation — `features/F-06-reschedule-and-cancel.md`
 

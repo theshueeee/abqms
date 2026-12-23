@@ -44,9 +44,10 @@ Resolved on 2026-11-21, alongside `OQ-14` and `OQ-21`:
 - **No early check-in.** The window opens at the scheduled time. A patient arriving before their
   slot is refused rather than checked in early.
 - **Late arrival.** Missing the window sets `status = no_show` and returns a reschedule prompt.
-- **`no_show` is lazy.** The transition happens only when a check-in is attempted after the window.
-  An appointment nobody attempts is never swept to `no_show` and remains `confirmed`; no scheduler
-  exists in the codebase yet, and this gap is tracked as `OQ-24`.
+- **Unattended bookings become `no_show` (`OQ-24`).** A booked appointment nobody checks in moves to
+  `no_show` when its window ends. The API's sweep runs at startup and every minute after that
+  (`FR-CHKIN-07`). A check-in attempted after the window, before the sweep has run, makes the same
+  transition itself and returns the reschedule prompt.
 - **Repeat check-in.** A second check-in on an already-`checked_in` appointment is refused with
   `409`, so that a single check-in can never create more than one queue entry once the queue model
   lands.
@@ -63,6 +64,7 @@ Resolved on 2026-11-21, alongside `OQ-14` and `OQ-21`:
 | `FR-CHKIN-03` | Declining the prompt cancels the appointment | `PATCH /appointments/:id/cancel` → `F-06` — implemented; the `no_show → cancelled` decline transition is permitted (`OQ-25`) |
 | `FR-CHKIN-04` | Check-in is rejected for `cancelled` / `no_show` / `completed` appointments | `POST …/checkin` |
 | `FR-CHKIN-06` | Only the owning patient (if `OQ-21` allows) or staff may check in | `POST …/checkin` |
+| `FR-CHKIN-07` | A `pending` or `confirmed` appointment whose check-in window has ended becomes `no_show` without anyone acting, within a minute; each move is audited as `appointment.no_show` by `system` (`OQ-24`) | sweep in the API process |
 
 ## Acceptance criteria
 
@@ -94,8 +96,7 @@ Resolved on 2026-11-21, alongside `OQ-14` and `OQ-21`:
 
 ## Open questions
 
-None outstanding for the implemented slice. The `no_show` sweep gap (appointments nobody attempts
-stay `confirmed`) is recorded as `OQ-24`.
+None outstanding. `OQ-24` (the `no_show` sweep) was decided on 2026-12-23 and built as `FR-CHKIN-07`.
 
 ## Implementation status
 

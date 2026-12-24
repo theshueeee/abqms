@@ -91,7 +91,7 @@ decides: reinstate, issue a warning, keep suspended, or suspend.
 
 | ID | Requirement | API |
 |---|---|---|
-| `FR-MED-18` | Every cancellation (patient, staff, or the `FR-CHKIN-03` decline path) sets `Appointment.cancelled_at` to the commit time. Decline-path cancellations are never counted as late, because the visit was already a no-show. | `PATCH /appointments/:id/cancel` |
+| `FR-MED-18` | Every cancellation (patient, staff, or the `FR-CHKIN-03` decline path) sets `Appointment.cancelled_at` to the commit time. Decline-path cancellations are never counted as late, because the visit was already a no-show. The decline path was removed on 2026-12-23 (`OQ-25` reversed); its earlier cancellations are still classified this way. | `PATCH /appointments/:id/cancel` |
 
 ## Acceptance criteria
 
@@ -131,7 +131,7 @@ decides: reinstate, issue a warning, keep suspended, or suspend.
 | Integration | `GET /accounts/:id/timeline`: event order and contents, no `password_hash` | `moderation-mix` |
 | Integration | warn, keep-suspended, clear flag and reinstate with notes: state, `ModerationAction`, audit, `409` on wrong status, concurrent `409` | `staff-admin`, `patient-suspended`, `patient-flagged` |
 | Integration | warning email queued once (runs once `F-14` lands) | `email-stub` |
-| Integration | `cancelled_at` set on patient, staff and decline cancels | `patient-booker` |
+| Integration | `cancelled_at` set on patient and staff cancels; cancelling a `no_show` refused | `patient-booker` |
 | Cypress | portal: tabs, search, pagination, empty, loading, error with **Try again**, review panel, status-dependent actions, notes validation, mobile 390px | `f19-mediation-ui.cy.ts` |
 | End to end | unmocked: breach `BR-02` → flagged → suspend → keep suspended → warn → patient can book | `f19-mediation-e2e.cy.ts` |
 

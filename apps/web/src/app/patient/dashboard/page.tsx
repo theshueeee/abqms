@@ -6,7 +6,7 @@ import { ApiError, apiRequest } from "@/lib/api";
 import { formatClinicTime } from "@/lib/datetime";
 import { patientsAhead, QUEUE_STATUS_LABELS, useLiveQueue } from "@/lib/use-live-queue";
 import { PatientShell } from "../../patient-shell";
-import { CheckInPanel, type CheckInResult } from "./check-in-panel";
+import { CheckInPanel, MissedVisitPrompt, type CheckInResult } from "./check-in-panel";
 
 type AppointmentStatus = "pending" | "confirmed" | "checked_in" | "completed" | "cancelled" | "no_show";
 
@@ -134,6 +134,11 @@ function AppointmentCard({ appointment, now }: { appointment: Appointment; now: 
           result={checkIn}
           onResult={setCheckIn}
         />
+      )}
+      {appointment.status === "no_show" && isToday(scheduled, now) && (
+        <div className="mt-4 border-t border-slate-100 pt-4">
+          <MissedVisitPrompt withMessage />
+        </div>
       )}
     </li>
   );
@@ -334,8 +339,10 @@ export default function PatientDashboardPage() {
   const upcoming = useMemo(() => {
     return appointments
       .filter((appointment) =>
-        // Today's confirmed visits stay after their start time, so the patient can check in (F-05).
-        (appointment.status === "confirmed" && isToday(appointment.scheduled_datetime, now)) ||
+        // Today's confirmed visits stay after their start time, so the patient can check in (F-05);
+        // today's missed ones stay too, so the patient sees why and can book again (OQ-24).
+        ((appointment.status === "confirmed" || appointment.status === "no_show") &&
+          isToday(appointment.scheduled_datetime, now)) ||
         (UPCOMING_STATUSES.includes(appointment.status) &&
           new Date(appointment.scheduled_datetime).getTime() >= now))
       .sort((left, right) =>

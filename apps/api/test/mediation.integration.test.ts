@@ -450,24 +450,26 @@ test("FR-MED-17: two admins warning at once — exactly one succeeds", async () 
   assert.equal(await prisma.moderationAction.count({ where: { patient_id: patient.id } }), 1);
 });
 
-test("FR-MED-18: patient, staff and decline-path cancellations set cancelled_at", async () => {
+test("FR-MED-18: patient and staff cancellations set cancelled_at; a no-show can't be cancelled", async () => {
   const patient = await createPatient("Cancel Owner");
   const cookie = await login(patient.email);
   const own = await createVisit(patient.id, new Date(NOW.getTime() + 3 * DAY + 4 * 60 * MIN), AppointmentStatus.confirmed);
   const byStaff = await createVisit(patient.id, new Date(NOW.getTime() + 4 * DAY + 4 * 60 * MIN), AppointmentStatus.confirmed);
   const noShow = await createVisit(patient.id, new Date(NOW.getTime() - DAY), AppointmentStatus.no_show);
 
-  for (const [id, actor] of [[own.appointment_id, cookie], [byStaff.appointment_id, adminCookie], [noShow.appointment_id, cookie]] as const) {
+  for (const [id, actor] of [[own.appointment_id, cookie], [byStaff.appointment_id, adminCookie]] as const) {
     const response = await call(`/appointments/${id}/cancel`, { method: "PATCH", cookie: actor, body: { cancellation_reason_id: reasonId } });
     assert.equal(response.status, 200, JSON.stringify(response.body));
     const stored = await prisma.appointment.findUniqueOrThrow({ where: { appointment_id: id } });
     assert.equal(stored.cancelled_at?.toISOString(), NOW.toISOString());
   }
 
-  // The decline path counts as a no-show, never as a late cancellation.
+  // A missed visit stays a no-show (OQ-24, 2026-12-23): the old decline path is refused.
+  const refused = await call(`/appointments/${noShow.appointment_id}/cancel`, { method: "PATCH", cookie, body: { cancellation_reason_id: reasonId } });
+  assert.equal(refused.status, 409, JSON.stringify(refused.body));
   const timeline = (await call(`/accounts/${patient.id}/timeline`, { cookie: adminCookie })).body;
-  const declined = timeline.events.find((event: Json) => Date.parse(event.details?.scheduled_datetime) === noShow.scheduled_datetime.getTime());
-  assert.equal(declined.type, "no_show");
+  const missed = timeline.events.find((event: Json) => Date.parse(event.details?.scheduled_datetime) === noShow.scheduled_datetime.getTime());
+  assert.equal(missed.type, "no_show");
   assert.equal(timeline.events.filter((event: Json) => event.type === "late_cancellation").length, 0);
 });
 

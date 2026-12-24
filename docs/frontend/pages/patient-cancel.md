@@ -38,8 +38,8 @@ related: [features/F-06-reschedule-and-cancel.md, api/appointments.md, pages/pat
 
 - Default: the patient's future `pending` and `confirmed` appointments are listed as selectable rows
   showing the service name, the current date and time, and a `Select` action.
-- Missed check-in (`FR-CHKIN-03`): `?appointment=<id>` also lists that one `no_show` visit and selects
-  it. No other missed visit is listed.
+- `?appointment=<id>` preselects that visit when it is cancellable. A missed (`no_show`) visit is never
+  listed, even when named: it stays a no-show (`OQ-25` reversed 2026-12-23).
 - Loading: `Loading your appointments...` while the list and reasons load.
 - Empty: `No upcoming appointments to cancel.`
 - Validation: the confirm button stays disabled until a reason is chosen; the select is labelled
@@ -72,7 +72,7 @@ related: [features/F-06-reschedule-and-cancel.md, api/appointments.md, pages/pat
 ## Acceptance criteria
 
 1. The page lists the patient's future `pending` and `confirmed` appointments and excludes past,
-   `completed`, `cancelled` and `no_show` rows, apart from a `no_show` visit named in the address.
+   `completed`, `cancelled` and `no_show` rows, even a `no_show` visit named in the address.
 2. Selecting an appointment reveals the reason form populated from `GET /api/cancellation-reasons`.
 3. The confirm button is disabled until a reason is chosen.
 4. Confirming submits `PATCH /api/appointments/:id/cancel` with the chosen `cancellation_reason_id`

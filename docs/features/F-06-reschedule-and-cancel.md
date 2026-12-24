@@ -75,10 +75,9 @@ None. `OQ-03`, `OQ-09` and the `OQ-19` reference-data slice were decided on 2026
 - **`OQ-10` (narrow slice, 2026-11-22):** a `BR-02` breach writes
   `SuspensionRecord(triggered_by = system, outcome = pending)` and sets
   `Patient.account_status = flagged`. Review, suspension and reinstatement stay with `F-12`.
-- **`OQ-25` (2026-11-22):** cancelling a `no_show` appointment is the only permitted terminal
-  transition. It is used exclusively by the `FR-CHKIN-03` decline path, uses the seeded
-  `is_system` cancellation reason, and audits with `details.path = "decline_reschedule"`. Every other
-  cancel on a terminal appointment is refused.
+- **`OQ-25` (2026-11-22, reversed 2026-12-23):** cancelling a `no_show` used to be allowed for the
+  `FR-CHKIN-03` decline path. It is now refused like every other terminal status, because a missed
+  visit stays a no-show.
 
 ## Test plan
 
@@ -95,7 +94,7 @@ None. `OQ-03`, `OQ-09` and the `OQ-19` reference-data slice were decided on 2026
 `apps/api/test/reschedule-cancel.integration.test.ts` — 19 tests covering the window boundary, the
 4/5/6 counts, the breach flag, taken/blocked/off-grid/out-of-PM slots, reason validation, actor
 exclusivity, double cancel, checked-in refusal (including a check-in during the cancel), the
-`no_show` decline path, and the policy-limits read model.
+refusal to cancel a `no_show` (the decline path was removed on 2026-12-23), and the policy-limits read model.
 
 ## Open questions
 

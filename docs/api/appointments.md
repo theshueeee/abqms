@@ -247,9 +247,9 @@ for a patient, `cancelled_by_staff_id` for staff.
 Every successful cancel sets `cancelled_at` to the clinic clock at commit (`F-19`, `FR-MED-18`).
 Each reschedule's `RescheduleLog.rescheduled_at` uses the same clock as the `BR-02` window.
 
-Cancelling a `no_show` appointment is the only permitted terminal transition and exists for the
-`FR-CHKIN-03` decline path (`OQ-25`). It audits with `details.path = "decline_reschedule"`; every
-other cancel audits with `details.path = "direct"`.
+Cancelling a `no_show` appointment is refused with `409` like any other terminal status: a missed visit
+stays a no-show (`OQ-25` reversed 2026-12-23). Every cancel audits with `details.path = "direct"`; rows
+with `"decline_reschedule"` exist only from before that date.
 
 ## F-06 policy-limits contract
 

@@ -4,7 +4,7 @@ title: Open Questions & Pending Decisions
 status: active
 parent: docs/SPEC.md
 related: [index/business-rules.md, requirements/non-functional.md, traceability.md]
-last_verified: 2026-11-21
+last_verified: 2026-12-23
 ---
 
 # Open Questions & Pending Decisions
@@ -509,7 +509,7 @@ These block `F-01` (scaffold). Everything else can proceed once these are answer
 | `D-03` | Test framework and tooling | **Decided 2026-10-29:** Cypress for E2E/smoke validation; no unit framework is added until required by a feature. | Every feature's Test plan assumes a runner exists; `NFR-TEST-01` depends on it |
 | `D-04` | Deployment target and CI | **Decided 2026-10-29:** NeonDB for PostgreSQL, Vercel for the web app, Render for the API, and release-time Prisma migrations; CI will run npm checks and Cypress against configured environments. | `F-01` (`FR-SCAF-04`), and how "tested" is enforced before a commit or deploy |
 | `D-05` | OCR provider | **Decided 2026-12-12: Tesseract.js runs in the API process; images stay in memory.** | Blocks `F-07`; also a privacy question (`OQ-20`, `NFR-SEC-05`) |
-| `D-06` | Email integration details | Resend account, sandbox vs live, from-address, key handling | Blocks `F-14`; must never commit secrets (`FR-SCAF-02`) |
+| `D-06` | Notification channel and integration | **Decided 2026-12-23 (user): Web Push.** The API sends browser push messages with the open-source `web-push` library and a self-generated VAPID key pair; no paid provider. The private key stays in API environment variables. Sending goes through a channel-agnostic `NotificationService`, so other channels can be added later as adapters. Replaces the earlier Resend email plan. Open consequences: `OQ-28`. | Blocks `F-14`; must never commit secrets (`FR-SCAF-02`) |
 
 ---
 
@@ -522,6 +522,29 @@ the signed-in patient's own ticket.
 
 **Status: decided 2026-12-21.** Patient only. The matrix is corrected; admins get their queue view in
 `F-09` (Master View).
+
+---
+
+## OQ-28 — Gaps left by Web Push as the only notification channel
+
+**Problem:** `D-06` picks Web Push. It needs the patient to allow notifications in a browser, so some
+patients and some messages are not covered:
+1. **No subscription.** A patient who never allowed notifications, or a walk-in patient with no portal
+   account, receives nothing. `NFR-AUTO-01` is met for subscribed patients only.
+2. **iPhone needs an install.** iOS Safari delivers web push only when the portal is added to the home
+   screen as a web app. `NFR-UX-02` says "no app install". Android and desktop browsers need no install.
+3. **Messages that cannot go by push.** A password-reset link (`FR-AUTH-05`) goes to a signed-out user
+   who may have no subscribed device, and the first password for a new admin (`F-03`) has no channel.
+4. **Delivery log.** `NotificationLog` is still undecided (`OQ-12`).
+
+**Affects:** `F-14` · `F-02` (`FR-AUTH-05`) · `F-03` · `requirements/non-functional.md` (`NFR-AUTO-01`,
+`NFR-UX-02`)
+**Decision needed:** what the portal shows a patient without a subscription (for example an in-app
+banner asking them to enable notifications), whether the iPhone home-screen step is accepted as an
+exception to `NFR-UX-02`, and how password reset is delivered (for example a later email adapter, or
+staff-assisted reset).
+
+**Status: open.**
 
 ---
 

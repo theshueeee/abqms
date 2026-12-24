@@ -32,7 +32,7 @@ reschedule, cancel and follow-up creation.
 - `FR-BOOK-04` Booking must reject out-of-mode times (`BR-04`, PM only) in `Asia/Kuala_Lumpur`,
   `[12:00,17:00)`.
 - `FR-BOOK-05` Booking must reject slots overlapping a `TimeBlock`.
-- `FR-BOOK-06` A successful booking triggers the confirmation email automatically (`NFR-AUTO-01`).
+- `FR-BOOK-06` A successful booking triggers the confirmation notification automatically (`NFR-AUTO-01`).
 - `FR-BOOK-10` The patient flow omits service/doctor; the API resolves the active default
   appointment type and doctor resource when ids are omitted.
 - `FR-BOOK-11` Availability excludes PM slots that have already started in `Asia/Kuala_Lumpur`.

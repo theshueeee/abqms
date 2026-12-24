@@ -205,6 +205,12 @@ and retry is undefined.
 **Affects:** `F-02` (`FR-AUTH-05`), `F-14` (`FR-NOTIF-05`)
 **Decision needed:** closed for authentication; `NotificationLog` remains an `F-14` decision.
 
+**Status: decided 2026-12-25 for F-14 (user).** No `NotificationLog` table. A nullable
+`Appointment.reminder_sent_at` is claimed by one guarded update before a reminder is sent, so a repeated or
+overlapping job run never sends twice (`FR-NOTIF-04`). Failed sends are written to the server log
+(`FR-NOTIF-05`). Nothing is retried beyond the reminder job's next tick, and a subscription the push service
+reports as gone is deleted (`FR-NOTIF-10`). OQ-12 is closed.
+
 ## OQ-13 — Queue ordering has no tie-break and no concurrency guard
 
 **Problem:** `original_position` / `current_position` are plain ints. Nothing defines the order when two
@@ -243,7 +249,7 @@ stored in UTC and rendered in local time. A "queue day" is the local calendar da
 `[00:00, 24:00)` in that zone. The PM window stays `[12:00, 17:00)` local.
 
 The zone is fixed at UTC+8 with no daylight-saving transitions, so the local↔UTC conversion is a
-constant offset. Any future change of operating zone must revisit the fixed-offset conversion
+constant offset. The F-14 reminder job's "08:00" is 08:00 in this zone (00:00 UTC). Any future change of operating zone must revisit the fixed-offset conversion
 helpers in `apps/api/src/appointments/routes.ts` before it is trusted.
 
 **Correction 2026-12-22.** `QueueTicket.queue_date` (a `DATE`) holds the clinic-local calendar day, written
@@ -509,7 +515,7 @@ These block `F-01` (scaffold). Everything else can proceed once these are answer
 | `D-03` | Test framework and tooling | **Decided 2026-10-29:** Cypress for E2E/smoke validation; no unit framework is added until required by a feature. | Every feature's Test plan assumes a runner exists; `NFR-TEST-01` depends on it |
 | `D-04` | Deployment target and CI | **Decided 2026-10-29:** NeonDB for PostgreSQL, Vercel for the web app, Render for the API, and release-time Prisma migrations; CI will run npm checks and Cypress against configured environments. | `F-01` (`FR-SCAF-04`), and how "tested" is enforced before a commit or deploy |
 | `D-05` | OCR provider | **Decided 2026-12-12: Tesseract.js runs in the API process; images stay in memory.** | Blocks `F-07`; also a privacy question (`OQ-20`, `NFR-SEC-05`) |
-| `D-06` | Notification channel and integration | **Decided 2026-12-23 (user): Web Push.** The API sends browser push messages with the open-source `web-push` library and a self-generated VAPID key pair; no paid provider. The private key stays in API environment variables. Sending goes through a channel-agnostic `NotificationService`, so other channels can be added later as adapters. Replaces the earlier Resend email plan. Open consequences: `OQ-28`. | Blocks `F-14`; must never commit secrets (`FR-SCAF-02`) |
+| `D-06` | Notification channel and integration | **Decided 2026-12-23 (user): Web Push.** The API sends browser push messages with the open-source `web-push` library and a self-generated VAPID key pair; no paid provider. The private key stays in API environment variables. Sending goes through a channel-agnostic `NotificationService`, so other channels can be added later as adapters. Replaces the earlier Resend email plan. Open consequences: `OQ-28` (decided 2026-12-25: an SMTP email adapter is added for password-reset links only). | Blocks `F-14`; must never commit secrets (`FR-SCAF-02`) |
 
 ---
 
@@ -544,7 +550,17 @@ banner asking them to enable notifications), whether the iPhone home-screen step
 exception to `NFR-UX-02`, and how password reset is delivered (for example a later email adapter, or
 staff-assisted reset).
 
-**Status: open.**
+**Status: decided 2026-12-25 (user).**
+1. The patient portal shows a banner asking a signed-in patient with no subscription on that device to turn on
+   notifications (`FR-NOTIF-12`). A patient who never does, and a walk-in with no portal account, receive
+   nothing; `NFR-AUTO-01` covers subscribed patients.
+2. On an iPhone or iPad not running the portal from the home screen, the banner first explains how to add it
+   to the home screen (`FR-NOTIF-13`). This is accepted as the one exception to `NFR-UX-02`.
+3. Password-reset links go by **email**, through a second `NotificationService` adapter (SMTP via
+   `nodemailer`, for example a Gmail app password) (`FR-NOTIF-14`). Email is used for nothing else. A new
+   admin's first password is still shared in person by the admin who adds them (`F-03`); passwords are never
+   emailed.
+4. `OQ-12` decided the same day: no `NotificationLog`.
 
 ---
 

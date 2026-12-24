@@ -27,6 +27,7 @@ import { createServicesRouter } from "./services/routes";
 import { createAuditRouter } from "./audit/routes";
 // Loads the admin-only audit trail reader (F-15).
 import { createAnalyticsRouter } from "./analytics/routes";
+import { createNotificationsRouter } from "./notifications/routes";
 // Loads the admin-only analytics dashboard reader (F-13).
 import { config } from "./config";
 // Loads validated settings, including how many reverse proxies to trust.
@@ -63,6 +64,7 @@ export function createApp(options: { recognizeIdText?: IdTextRecognizer } = {}) 
   app.use("/api/audit-logs", createAuditRouter());
   // Mounts the admin-only audit trail reader beneath the /api/audit-logs URL prefix.
   app.use("/api/analytics", createAnalyticsRouter());
+  app.use("/api/notifications", createNotificationsRouter());
   // Mounts the admin-only analytics dashboard beneath the /api/analytics URL prefix.
 
   app.get("/api/health", async (_request, response) => {

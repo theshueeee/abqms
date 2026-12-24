@@ -1,19 +1,28 @@
+// F-02 FR-AUTH-05, delivered by F-14 (OQ-28): the reset link goes by email, the only message that does.
+import { config } from "../config";
+import { dispatch, sendEmail } from "../notifications/service";
+import { passwordResetEmail } from "../notifications/templates";
+
 export type PasswordResetDelivery = (input: {
   // Declares the contract for a password-reset delivery implementation.
   email: string;
   // Requires the recipient account email.
   token: string;
   // Requires the raw, one-time password-reset token to deliver.
-}) => Promise<void>;
-//Defines a function type
-//Any function matching it must receive an object containing email(string) and token(string)
+}) => void;
 
-export const deliverPasswordResetToken: PasswordResetDelivery = async ({ email }) => {
-  // Implements the current delivery adapter; it destructures only the email and intentionally omits token delivery.
-  console.info("Password reset delivery requested", { account: email });
-  // Logs that a reset was requested for the account email rather than exposing or storing the reset token in this implementation.
+/** The link the reset page opens; it reads the token from `?token=`. */
+export function passwordResetLink(token: string): string {
+  const url = new URL("/reset-password", config.WEB_APP_URL);
+  url.searchParams.set("token", token);
+  return url.toString();
+}
+
+export const deliverPasswordResetToken: PasswordResetDelivery = ({ email, token }) => {
+  // Sent without waiting: the forgot-password response must take the same time and say the same thing
+  // whether or not the account exists, and an SMTP failure must not turn into an error the user sees.
+  // The raw token is never logged.
+  dispatch("password reset email", () =>
+    sendEmail(email, passwordResetEmail(passwordResetLink(token), config.RESET_TOKEN_TTL_MINUTES)),
+  );
 };
-
-//Creates function deliver password reset token based on the function type
-//Supposed to accept email and token but token is ignored for now
-//It will return the account object tnat has the email

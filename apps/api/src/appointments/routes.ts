@@ -1,4 +1,6 @@
 import { Response, Router } from "express";
+import { dispatch, notifyPatient } from "../notifications/service";
+import { bookingConfirmation } from "../notifications/templates";
 // Imports Express types used to create the appointment routes and send typed HTTP responses.
 import { AppointmentStatus, Prisma, StaffRole } from "@prisma/client";
 // Imports appointment statuses, Prisma types, and staff roles used throughout booking workflows.
@@ -60,6 +62,12 @@ const appointmentInclude = {
 //Used to control which related records get loaded alongside an Appointment query
 
 type AppointmentWithRelations = Prisma.AppointmentGetPayload<{ include: typeof appointmentInclude }>;
+
+function sendBookingConfirmation(appointment: AppointmentWithRelations): void {
+  dispatch(`confirmation ${appointment.appointment_id}`, () =>
+    notifyPatient(appointment.patient_id, bookingConfirmation(appointment)),
+  );
+}
 // Creates a precise TypeScript appointment shape containing all configured Prisma relations.
 // === Appointment & {doctor: Doctor, patient: Patient....}
 
@@ -959,6 +967,8 @@ export function createAppointmentsRouter(): Router {
           ? { appointment_id: result.appointment.appointment_id, patient_id: patientId, on_behalf: true }
           : { appointment_id: result.appointment.appointment_id },
       );
+      // FR-NOTIF-01/06, FR-SBOOK-07: one confirmation, after commit, never holding up the response.
+      sendBookingConfirmation(result.appointment);
       response.status(201).json({ appointment: result.appointment });
     } catch (error) {
       console.error("Appointment booking failed", error);
@@ -1007,6 +1017,8 @@ export function createAppointmentsRouter(): Router {
         patient_id: parent.patient_id,
         on_behalf: true,
       });
+      // FR-FUP-06: a follow-up is confirmed like any booking.
+      sendBookingConfirmation(result.appointment);
       response.status(201).json({ appointment: result.appointment });
     } catch (error) {
       console.error("Follow-up booking failed", error);
@@ -1239,7 +1251,8 @@ export function createAppointmentsRouter(): Router {
         const oldScheduled = appointment.scheduled_datetime;
         const updated = await transaction.appointment.update({
           where: { appointment_id: appointmentId },
-          data: { scheduled_datetime: input.scheduled_datetime },
+          // FR-NOTIF-07: a moved visit is reminded again for its new day, never for the old one.
+          data: { scheduled_datetime: input.scheduled_datetime, reminder_sent_at: null },
           include: { appointment_type: true, doctor: { select: doctorSelection }, patient: patientWithoutHash },
         });
         await transaction.rescheduleLog.create({

@@ -3,6 +3,9 @@ import "dotenv/config";
 import { z } from "zod";
 // Imports Zod, which validates and coerces environment configuration values.
 
+// An unset or empty variable is undefined, so `.env` lines left blank turn a feature off.
+const optionalText = z.preprocess((value) => (value === "" ? undefined : value), z.string().optional());
+
 const configSchema = z.object({
   // Defines the complete set of required API environment settings and their expected types.
   DATABASE_URL: z.string().url(),
@@ -20,6 +23,18 @@ const configSchema = z.object({
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   // Counts the reverse proxies in front of the API (1 on Render), so request.ip is the client's
   // address. 0 trusts none: with no proxy, a client could otherwise forge X-Forwarded-For.
+  // F-14 (D-06): Web Push. Optional: without the key pair, push sending is turned off with a warning.
+  VAPID_PUBLIC_KEY: optionalText,
+  VAPID_PRIVATE_KEY: optionalText,
+  VAPID_SUBJECT: optionalText.default("mailto:clinic@example.com"),
+  // F-14 (OQ-28): SMTP for password-reset email only. Optional: without it, reset email is turned off.
+  SMTP_HOST: optionalText,
+  SMTP_PORT: z.coerce.number().int().positive().default(465),
+  SMTP_USER: optionalText,
+  SMTP_PASS: optionalText,
+  MAIL_FROM: optionalText,
+  // The web app's public address, used to build the password-reset link.
+  WEB_APP_URL: z.string().url().default("http://localhost:3000"),
 });
 // Closes the Zod object schema used to validate all application configuration.
 
@@ -39,5 +54,14 @@ export const config = configSchema.parse({
   // Supplies the optional runtime environment mode.
   TRUST_PROXY: process.env.TRUST_PROXY,
   // Supplies the optional reverse-proxy hop count before Zod coercion.
+  VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY,
+  VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY,
+  VAPID_SUBJECT: process.env.VAPID_SUBJECT,
+  SMTP_HOST: process.env.SMTP_HOST,
+  SMTP_PORT: process.env.SMTP_PORT,
+  SMTP_USER: process.env.SMTP_USER,
+  SMTP_PASS: process.env.SMTP_PASS,
+  MAIL_FROM: process.env.MAIL_FROM,
+  WEB_APP_URL: process.env.WEB_APP_URL,
 });
 // Ends configuration parsing and exports immutable runtime settings inferred by Zod.

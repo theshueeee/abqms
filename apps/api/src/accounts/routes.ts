@@ -1,4 +1,6 @@
 import { Response, Router } from "express";
+import { dispatch, notifyPatient } from "../notifications/service";
+import { accountWarning } from "../notifications/templates";
 // Imports Express response and router types used to define and return account-moderation HTTP routes.
 import { StaffRole, SuspensionOutcome } from "@prisma/client";
 // Imports staff authorization roles and suspension outcome enums used by the moderation workflow.
@@ -150,7 +152,8 @@ async function handleAction(
       suspension_id: result.suspension?.suspension_id ?? null,
       outcome: result.action,
     });
-    // FR-MED-12: the warning email is queued by F-14, which is not built yet.
+    // FR-MED-12: one warning notification after the warning commits, fixed text, never the admin's notes.
+    if (result.action === "warned") dispatch(`warning ${patientId}`, () => notifyPatient(patientId, accountWarning()));
     response.json({ suspension: result.suspension, patient_id: patientId, action: result.action });
   } catch (error) {
     console.error(`Account review action ${action} failed`, error);

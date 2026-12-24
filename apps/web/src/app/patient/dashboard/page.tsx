@@ -7,6 +7,7 @@ import { formatClinicTime } from "@/lib/datetime";
 import { patientsAhead, QUEUE_STATUS_LABELS, useLiveQueue } from "@/lib/use-live-queue";
 import { PatientShell } from "../../patient-shell";
 import { CheckInPanel, MissedVisitPrompt, type CheckInResult } from "./check-in-panel";
+import { NotificationBanner } from "./notification-banner";
 
 type AppointmentStatus = "pending" | "confirmed" | "checked_in" | "completed" | "cancelled" | "no_show";
 
@@ -295,6 +296,7 @@ export default function PatientDashboardPage() {
   const [policyLimits, setPolicyLimits] = useState<PolicyLimits | null>(null);
   const [loadingLimits, setLoadingLimits] = useState(true);
   const [limitsError, setLimitsError] = useState("");
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -359,12 +361,20 @@ export default function PatientDashboardPage() {
               Good morning
             </h1>
           </div>
-          <button type="button" aria-label="Notifications" className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700">
+          <button
+            type="button"
+            aria-label="Notification settings"
+            aria-expanded={notificationsOpen}
+            onClick={() => setNotificationsOpen((value) => !value)}
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700"
+          >
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
               <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
             </svg>
           </button>
         </header>
+
+        <NotificationBanner open={notificationsOpen} onClose={() => setNotificationsOpen(false)} />
 
         <QueueCard />
 

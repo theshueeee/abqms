@@ -57,6 +57,13 @@ provided by the hosting platforms and are never committed. Set `TRUST_PROXY=1` o
 audit log (`F-15`) and the login throttle see each client's real IP. Leave it at `0` when nothing
 sits in front of the API.
 
+Notifications (`F-14`) need two more sets of API secrets, both optional: without them the feature turns
+itself off with a warning. For Web Push, generate a key pair once with `npx web-push generate-vapid-keys`
+and set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (a `mailto:` address). For the
+password-reset email, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `MAIL_FROM` (for Gmail:
+`smtp.gmail.com`, port 465 and an app password), and `WEB_APP_URL` to the web app's public address. Web Push
+needs HTTPS, except on `localhost`.
+
 ## Neon setup
 
 The linked Neon project uses the `production` branch and provisions PostgreSQL. After authenticating

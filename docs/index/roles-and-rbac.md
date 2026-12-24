@@ -34,6 +34,7 @@ managed by admins (`F-17`).
 |---|---|---|---|
 | Sign up / login / forgot / reset password | ✅ own | ✅ own | `api/auth.md` |
 | Read own records | ✅ own | ❌ | `GET /patients/me/records` — `api/auth.md` |
+| Save or remove own push subscriptions | ✅ own | ❌ | `POST`/`DELETE /notifications/subscriptions` — `api/notifications.md` |
 | Create staff account | ❌ | ✅ | `POST /auth/staff/create` |
 | List, deactivate, reactivate admin accounts | ❌ | ✅ | `GET /auth/staff`, `PATCH /auth/staff/:id` — `api/auth.md` |
 | Read appointment types / doctors / cancel reasons | ✅ | ✅ | `api/_conventions.md` (read-only reference data) |

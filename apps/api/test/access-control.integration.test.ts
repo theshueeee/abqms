@@ -14,6 +14,7 @@ import { createQueueRouter } from "../src/queue/routes";
 import { createReferenceRouter } from "../src/reference/routes";
 import { createAuditRouter } from "../src/audit/routes";
 import { createAnalyticsRouter } from "../src/analytics/routes";
+import { createNotificationsRouter } from "../src/notifications/routes";
 import { createServicesRouter } from "../src/services/routes";
 import { createTimeblocksRouter } from "../src/timeblocks/routes";
 import { createWalkinRouter } from "../src/walkin/routes";
@@ -29,6 +30,7 @@ const routes: Record<Access, string[]> = {
     "POST /auth/login",
     "POST /auth/forgot-password",
     "POST /auth/reset-password",
+    "GET /notifications/vapid-public-key",
   ],
   "signed-in": [
     "POST /auth/logout",
@@ -46,7 +48,12 @@ const routes: Record<Access, string[]> = {
     "PATCH /appointments/:id/reschedule",
     "PATCH /appointments/:id/cancel",
   ],
-  patient: ["GET /queue/live/:doctor_id", "GET /patients/me/records"],
+  patient: [
+    "GET /queue/live/:doctor_id",
+    "GET /patients/me/records",
+    "POST /notifications/subscriptions",
+    "DELETE /notifications/subscriptions",
+  ],
   admin: [
     "POST /auth/staff/create",
     "GET /auth/staff",
@@ -98,6 +105,7 @@ const mounted: [string, () => Router][] = [
   ["", createReferenceRouter],
   ["/audit-logs", createAuditRouter],
   ["/analytics", createAnalyticsRouter],
+  ["/notifications", createNotificationsRouter],
 ];
 
 type Layer = { name: string; route?: { path: string; methods: Record<string, boolean> } };

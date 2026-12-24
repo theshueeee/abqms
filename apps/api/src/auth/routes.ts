@@ -345,7 +345,7 @@ export function createAuthRouter(): Router {
           expires_at: new Date(Date.now() + config.RESET_TOKEN_TTL_MINUTES * 60 * 1000),
         },
       });
-      await deliverPasswordResetToken({ email, token: rawToken });
+      deliverPasswordResetToken({ email, token: rawToken });
       // Only known accounts reach here; the response below is identical either way.
       await recordAudit(
         patient

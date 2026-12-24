@@ -165,7 +165,7 @@ after(async () => {
   delete process.env.CLINIC_MOCK_NOW;
   await prisma.queueTicket.deleteMany({ where: { doctor_id: doctorId } });
   await prisma.appointment.deleteMany({ where: { doctor_id: doctorId } });
-  await prisma.auditLog.deleteMany({ where: { user_id: adminId } });
+  await prisma.auditLog.deleteMany({ where: { user_id: { in: [adminId, patientId] } } });
   await prisma.session.deleteMany({ where: { OR: [{ staff_id: adminId }, { patient_id: patientId }] } });
   await prisma.patient.deleteMany({ where: { patient_id: patientId } });
   await prisma.staff.deleteMany({ where: { staff_id: adminId } });
@@ -194,6 +194,42 @@ test("master view groups today's tickets and names the doctor, room, patient and
   assert.equal(ticket.service, `${marker} Scaling`);
   assert.equal(ticket.doctor_name, `${marker} Doctor`);
   assert.equal(ticket.room_name, `${marker} Room`);
+});
+
+test("a patient's check-in is listed in master view at the back of the queue (FR-CHKIN-05)", async () => {
+  const walkIn = await addTicket("waiting", 1); // the first arrival of the day
+  // An online booking at 09:55; it is 10:00, inside the 15-minute check-in window.
+  const booking = await prisma.appointment.create({
+    data: {
+      patient_id: patientId,
+      appointment_type_id: appointmentTypeId,
+      doctor_id: doctorId,
+      scheduled_datetime: new Date(Date.parse(clinicNow) - 5 * 60_000),
+      booking_channel: "online",
+      status: "confirmed",
+    },
+  });
+  assert.equal((await masterView()).waiting.length, 1, "no ticket before check-in");
+
+  const checkin = await request(`/api/appointments/${booking.appointment_id}/checkin`, {
+    method: "POST",
+    headers: { cookie: patientCookie },
+  });
+  assert.equal(checkin.status, 200);
+
+  const view = await masterView();
+  assert.equal(view.waiting.length, 2);
+  assert.equal(view.waiting[0].ticket_id, walkIn);
+  const ticket = view.waiting[1];
+  assert.equal(ticket.status, "waiting");
+  assert.equal(ticket.patient_name, `${marker} Patient`);
+  assert.equal(ticket.service, `${marker} Scaling`);
+  assert.equal(ticket.doctor_name, `${marker} Doctor`);
+  assert.equal(ticket.queue_number, "B-002");
+  const stored = await prisma.queueTicket.findUniqueOrThrow({ where: { ticket_id: ticket.ticket_id } });
+  assert.equal(stored.appointment_id, booking.appointment_id);
+  assert.equal(stored.checkin_method, "manual");
+  assert.equal((await statusOf(ticket.ticket_id)).appointment, "checked_in");
 });
 
 test("master view keeps the names of a deleted doctor and room", async () => {

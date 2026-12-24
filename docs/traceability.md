@@ -24,15 +24,15 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-02` | Patient Auth & Account Recovery | complete | shipped | — | 9 | `feat(F-02)` |
 | `F-03` | Staff Provisioning & RBAC | complete | shipped | — | 8 | `feat(F-03)` |
 | `F-04` | Appointment Types & PM Booking | complete | shipped | — | 21 | `feat(F-04)` |
-| `F-05` | Check-in & Late Handling | complete | built | FR-CHKIN-05 (test: check-in ticket in Master View) | 7 | `feat(F-05)` |
+| `F-05` | Check-in & Late Handling | complete | shipped | — | 7 | `feat(F-05)` |
 | `F-06` | Reschedule & Cancellation | complete | shipped | — | 9 | `feat(F-06)` |
 | `F-07` | Walk-in Registration (OCR + Manual) | complete | shipped | — | 19 | `feat(F-07)` |
-| `F-08` | Live Queue View (patient-facing) | complete | tested | — | 9 | `feat(F-08)` |
+| `F-08` | Live Queue View (patient-facing) | complete | shipped | — | 9 | `feat(F-08)` |
 | `F-09` | Master View & Call-Next | complete | shipped | — | 9 | `feat(F-09)` |
 | `F-10` | Emergency Override | complete | shipped | — | 7 | `feat(F-10)` |
 | `F-11` | Time-Block Management | complete | shipped | — | 10 | `feat(F-11)` |
 | `F-12` | Flagging & Suspension Review | complete | shipped | — | 11 | `feat(F-12)` |
-| `F-13` | Analytics Dashboard | complete | tested | — | 11 | `feat(F-13)` |
+| `F-13` | Analytics Dashboard | complete | shipped | — | 11 | `feat(F-13)` |
 | `F-14` | Notifications | blocked | specified | OQ-12, OQ-14, OQ-28 | 11 | `feat(F-14)` |
 | `F-15` | Audit Logging | complete | shipped | — | 8 | `feat(F-15)` |
 | `F-16` | Follow-up Booking | complete | shipped | FR-FUP-06 notification waits on `F-14` | 8 | `feat(F-16)` |
@@ -81,6 +81,9 @@ booking panel. Their confirmation notifications (`FR-SBOOK-07`, `FR-FUP-06`) arr
 - 2026-12-21: the records route is built and `FR-AUTH-08` is tested.
 - 2026-12-21: F-01–F-04, F-06, F-07, F-09, F-11, F-12 and F-17 are `shipped` (all merged to `main`).
   F-05 and F-08 stay `built` until their remaining tests pass.
+- 2026-12-24: F-05, F-08 and F-13 are `shipped`. `FR-CHKIN-05` (check-in listed in Master View),
+  `FR-QUEUE-01/02/03/06` (already covered by `queue-live.integration.test.ts`) and `FR-SCHED-09` (the
+  30-second poll) are `tested`, and the unmocked `f15-audit-e2e.cy.ts` was added.
 - `npm audit --omit=dev --audit-level=high` reports existing high/critical advisories in Next.js,
   PostCSS, Zod, and Prisma tooling. Automatic remediation requires breaking dependency upgrades,
   so those upgrades are deferred to a separate dependency-maintenance change.
@@ -204,7 +207,7 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-CHKIN-02` | same | late → `no_show` integration, `f05-checkin-ui.cy.ts` | tested |
 | `FR-CHKIN-03` | `PATCH …/cancel` refuses `no_show`; dashboard missed prompt | `reschedule-cancel.integration.test.ts`, `no-show-sweep.integration.test.ts`, `f05-checkin-ui.cy.ts` | tested |
 | `FR-CHKIN-04` | same | terminal-state negative | tested |
-| `FR-CHKIN-05` | → `F-09` | Master View lists every ticket of the day; no check-in-specific test | built |
+| `FR-CHKIN-05` | → `F-09` | `queue-master.integration.test.ts` (a patient check-in is listed in Master View, at the back of the queue) | tested |
 | `FR-CHKIN-06` | same | non-owner negative | tested |
 | `FR-CHKIN-07` | no-show sweep (`apps/api/src/appointments/no-show-sweep.ts`) | `no-show-sweep.integration.test.ts` | tested |
 
@@ -251,12 +254,12 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 
 | ID | API / artifact | Test | Status |
 |---|---|---|---|
-| `FR-QUEUE-01` | `GET /queue/live/:doctor_id` | `queue-live.integration.test.ts` (401/403/404/400 + own ticket) | built |
-| `FR-QUEUE-02` | distance-to-turn | `queue-live.integration.test.ts` (ties, override bump, 0 ahead) | built |
-| `FR-QUEUE-03` | ETA (sum of durations ahead, `OQ-17`) | `queue-live.integration.test.ts` (0 / N ahead) | built |
+| `FR-QUEUE-01` | `GET /queue/live/:doctor_id` | `queue-live.integration.test.ts` (401/403/404/400 + own ticket) | tested |
+| `FR-QUEUE-02` | distance-to-turn | `queue-live.integration.test.ts` (ties, override bump, 0 ahead) | tested |
+| `FR-QUEUE-03` | ETA (sum of durations ahead, `OQ-17`) | `queue-live.integration.test.ts` (0 / N ahead) | tested |
 | `FR-QUEUE-04` | 5-second client polling (`OQ-18`) | `f08-live-queue-ui.cy.ts`, `f08-live-queue-e2e.cy.ts` | tested |
 | `FR-QUEUE-05` | response scoping | `queue-live.integration.test.ts` (PII-inspection) | tested |
-| `FR-QUEUE-06` | doctor + day scoping | `queue-live.integration.test.ts` (other doctor / other day) | built |
+| `FR-QUEUE-06` | doctor + day scoping | `queue-live.integration.test.ts` (other doctor / other day) | tested |
 | `FR-QUEUE-07` | override reflection | `queue-live.integration.test.ts`, `f08-live-queue-e2e.cy.ts` (real override) | tested |
 | `FR-QUEUE-08` | room on the ticket | `queue-live.integration.test.ts`, `f08-live-queue-ui.cy.ts`, `f08-live-queue-e2e.cy.ts` | tested |
 | `FR-QUEUE-09` | `now_serving`, `up_next` | `queue-live.integration.test.ts`, `f08-live-queue-ui.cy.ts` | tested |
@@ -360,8 +363,8 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-AUDIT-03` | `event` namespace (`AUDIT_EVENTS`) | `audit.integration.test.ts`, `reschedule-cancel.integration.test.ts` (`account.system_flag`), `audit.migration.test.ts` | tested |
 | `FR-AUDIT-04` | `actor_type` | `audit.integration.test.ts` (patient login vs staff login, system) | tested |
 | `FR-AUDIT-05` | `details` redaction | `audit.integration.test.ts` (redactor unit, no password/token after signup and reset) | tested |
-| `FR-AUDIT-06` | `GET /audit-logs` admin only | `audit.integration.test.ts` (`401`, `403`), `access-control.integration.test.ts`, `f15-audit-ui.cy.ts` | tested |
-| `FR-AUDIT-07` | filters, pagination | `audit.integration.test.ts`, `f15-audit-ui.cy.ts` | tested |
+| `FR-AUDIT-06` | `GET /audit-logs` admin only | `audit.integration.test.ts` (`401`, `403`), `access-control.integration.test.ts`, `f15-audit-ui.cy.ts`, `f15-audit-e2e.cy.ts` | tested |
+| `FR-AUDIT-07` | filters, pagination | `audit.integration.test.ts`, `f15-audit-ui.cy.ts`, `f15-audit-e2e.cy.ts` (real role and module filters) | tested |
 | `FR-AUDIT-08` | no write/update/delete route | `audit.integration.test.ts` (`POST`/`PATCH`/`DELETE` are `404`) | tested |
 
 ### `F-16` Follow-up Booking — `features/F-16-followup-booking.md`
@@ -407,7 +410,7 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-SCHED-06` | derived Away/Available | `schedule.integration.test.ts` (mock clock boundaries); `f18-schedule-ui.cy.ts` | tested |
 | `FR-SCHED-07` | Morning Queue View link | `f18-schedule-ui.cy.ts` | tested |
 | `FR-SCHED-08` | past/elapsed read-only | `f18-schedule-ui.cy.ts` | tested |
-| `FR-SCHED-09` | refresh and 30-second polling | `f18-schedule-ui.cy.ts` (refresh after actions, reload on focus); 30-second timer not under test | built |
+| `FR-SCHED-09` | refresh and 30-second polling | `f18-schedule-ui.cy.ts` (refresh after actions, reload on focus, 30-second poll that stops while the tab is hidden) | tested |
 | `FR-SBOOK-01` | booking panel entry points | `f18-schedule-ui.cy.ts` | tested |
 | `FR-SBOOK-02` | `GET /patients/search` | `schedule.integration.test.ts` (fields, length, limit, masked ID) | tested |
 | `FR-SBOOK-03` | suspended not selectable | `schedule.integration.test.ts`; `f18-schedule-ui.cy.ts` | tested |

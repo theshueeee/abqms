@@ -2,7 +2,7 @@
 id: F-05
 title: Check-in & Late Handling
 spec_status: complete
-delivery_status: built
+delivery_status: shipped
 blocked_by: [queue model]
 parent: docs/SPEC.md
 related: [api/appointments.md, index/business-rules.md, features/F-06-reschedule-and-cancel.md]
@@ -85,7 +85,7 @@ Resolved on 2026-11-21, alongside `OQ-14` and `OQ-21`:
 | Unit | window boundary at exactly 15:00 minutes — inclusive at +15:00.000, refused at +15:00.001 | `appointment-window` |
 | Integration | check-in inside/outside window | `patient-booker` |
 | Integration | cancelling a `no_show` is refused; the sweep moves unattended bookings (`no-show-sweep.integration.test.ts`) | `patient-booker` |
-| Integration | Master View reflects `checked_in` | `staff-admin` — **deferred to the queue slice** |
+| Integration | Master View lists the check-in ticket (`queue-master.integration.test.ts`) | `staff-admin`, `patient-booker` |
 | Negative | non-owner check-in; already-completed check-in | `patient-other` |
 | Negative | early check-in before the scheduled time | `patient-booker` |
 | Negative | repeat check-in on a `checked_in` appointment | `patient-booker` |
@@ -103,12 +103,12 @@ None outstanding. `OQ-24` (the `no_show` sweep) was decided on 2026-12-23 and bu
 The check-in endpoint `POST /appointments/:id/checkin` is implemented with the window, actor,
 terminal-state and repeat-check-in rules above, and successful check-in creates or reuses the queue
 ticket projection. A `no_show` can no longer be cancelled; the decline path (`OQ-25`) was removed on
-2026-12-23. Master View exists since F-09 (2026-12-21) and lists every ticket of the day, check-ins included; no
-test yet checks a check-in ticket there specifically.
+2026-12-23. Master View exists since F-09 (2026-12-21) and lists every ticket of the day; since 2026-12-24
+`queue-master.integration.test.ts` checks that a patient's check-in appears there (`FR-CHKIN-05`).
 
 Since 2026-12-21 the status change and the queue ticket are saved in one transaction, and patients check
-in from the dashboard (`frontend/pages/patient-dashboard.md`). A missed visit offers a new booking or
-cancelling it.
+in from the dashboard (`frontend/pages/patient-dashboard.md`). A missed visit offers only a new booking
+(`OQ-25` reversed 2026-12-23).
 
 ## Commit scope
 

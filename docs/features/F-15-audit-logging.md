@@ -2,7 +2,7 @@
 id: F-15
 title: Audit Logging
 spec_status: complete
-delivery_status: tested
+delivery_status: shipped
 blocked_by: []
 parent: docs/SPEC.md
 related: [api/audit.md, data-model/audit-notification.md, requirements/non-functional.md, frontend/pages/staff-audit.md]
@@ -102,6 +102,7 @@ event that isn't on it.
 | Integration | filters, the KL day boundary, pagination and `total` | `audit.integration.test.ts` |
 | Migration | the backfill maps legacy rows to events and actor types | `audit.migration.test.ts` |
 | UI | table, badges, filters, pagination, details, empty, error, patient redirect, mobile | `cypress/e2e/f15-audit-ui.cy.ts` |
+| End to end | unmocked: an admin's real doctor create and rename, and their login, appear in the trail with the right role, module and details | `cypress/e2e/f15-audit-e2e.cy.ts` |
 
 ## Open questions
 

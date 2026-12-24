@@ -323,3 +323,41 @@ describe("F-18 staff schedule", () => {
     });
   });
 });
+
+describe("F-18 schedule polling (FR-SCHED-09)", () => {
+  function setHidden(hidden: boolean) {
+    cy.document().then((document) => {
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+  }
+
+  it("polls every 30 seconds while the tab is visible, and not while it is hidden", () => {
+    cy.clock(now, ["Date", "setTimeout", "clearTimeout"]);
+    stubPage();
+    cy.visit(page);
+    cy.wait("@schedule").its("request.query.date").should("eq", DAY);
+    cy.get('[data-cy="appointment-card"]').should("exist");
+
+    // Nothing before the 30 seconds are up, then exactly one reload.
+    cy.tick(29_999);
+    cy.get("@schedule.all").should("have.length", 1);
+    cy.tick(1);
+    cy.wait("@schedule");
+    cy.get("@schedule.all").should("have.length", 2);
+    cy.tick(30_000);
+    cy.wait("@schedule");
+    cy.get("@schedule.all").should("have.length", 3);
+
+    // A hidden tab stops polling; showing it again reloads at once and resumes.
+    setHidden(true);
+    cy.tick(90_000);
+    cy.get("@schedule.all").should("have.length", 3);
+    setHidden(false);
+    cy.wait("@schedule");
+    cy.get("@schedule.all").should("have.length", 4);
+    cy.tick(30_000);
+    cy.wait("@schedule");
+    cy.get("@schedule.all").should("have.length", 5);
+  });
+});

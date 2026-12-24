@@ -49,7 +49,7 @@ The general queue advancement (`F-09`), compliance review of override abuse (`F-
    chips (Medical Emergency / Doctor Referral / Admin Priority) fill the text box (design:
    `frontend/staff-emergency-override-prototype.png`).
 8. **No WhatsApp notice.** The design's "Notify displaced patients via WhatsApp" checkbox is not built:
-   there is no WhatsApp channel, and `F-14` is email only.
+   there is no WhatsApp channel, and `F-14` is Web Push only.
 
 ## Requirements
 

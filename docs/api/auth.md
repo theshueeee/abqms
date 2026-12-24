@@ -98,7 +98,8 @@ name is still returned. No other field is sent. No session is `401`; an admin is
 - Failed-login throttling is stored in `LoginAttempt`, so limits survive API restarts and can be
   shared across API instances.
 - Password reset token creation calls a delivery adapter. The current adapter only records a
-  delivery request; email delivery remains deferred to `F-14` and raw tokens are never logged.
+  delivery request; real delivery is undecided (`F-14` is Web Push only, `OQ-28`) and raw tokens are
+  never logged.
 - Audit events: token issuance, password reset, staff creation, deactivation and reactivation (`F-15`).
 - Integration coverage is in `apps/api/test/auth.integration.test.ts`; Cypress API E2E coverage is
   in `cypress/e2e/auth.cy.ts`. Both use the configured PostgreSQL-backed API.

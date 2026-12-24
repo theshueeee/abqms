@@ -4,7 +4,7 @@ title: Traceability Matrix
 status: active
 parent: docs/SPEC.md
 related: [requirements/open-questions.md, requirements/non-functional.md]
-last_verified: 2026-12-21
+last_verified: 2026-12-23
 ---
 
 # Traceability Matrix
@@ -33,11 +33,11 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-11` | Time-Block Management | complete | shipped | — | 10 | `feat(F-11)` |
 | `F-12` | Flagging & Suspension Review | complete | shipped | — | 11 | `feat(F-12)` |
 | `F-13` | Analytics Dashboard | complete | tested | — | 11 | `feat(F-13)` |
-| `F-14` | Notifications | blocked | specified | OQ-12, OQ-14, D-06 | 8 | `feat(F-14)` |
+| `F-14` | Notifications | blocked | specified | OQ-12, OQ-14, OQ-28 | 11 | `feat(F-14)` |
 | `F-15` | Audit Logging | complete | shipped | — | 8 | `feat(F-15)` |
-| `F-16` | Follow-up Booking | complete | shipped | FR-FUP-06 email waits on `F-14` | 8 | `feat(F-16)` |
+| `F-16` | Follow-up Booking | complete | shipped | FR-FUP-06 notification waits on `F-14` | 8 | `feat(F-16)` |
 | `F-17` | Doctor & Room Management (Admin Settings) | complete | shipped | — | 12 | `feat(F-17)` |
-| `F-18` | Staff Schedule Calendar | complete | shipped | FR-SBOOK-07 email waits on `F-14` | 22 | `feat(F-18)` |
+| `F-18` | Staff Schedule Calendar | complete | shipped | FR-SBOOK-07 notification waits on `F-14` | 22 | `feat(F-18)` |
 | `F-19` | Suspension Mediation Portal | complete | shipped | FR-MED-12 waits on `F-14` | 18 | `feat(F-19)` |
 
 **Suggested build order** (respecting dependencies):
@@ -45,7 +45,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 `F-10` → `F-16` → `F-14`, `F-15` → `F-13`.
 `F-17` is complete: the admin Settings page (stage B) was brought forward and built before `F-09`.
 `F-18` and `F-16` shipped 2026-12-21, ahead of `F-10`: `F-16` was built on top of `F-18` and reuses its
-booking panel. Their confirmation emails (`FR-SBOOK-07`, `FR-FUP-06`) arrive with `F-14`.
+booking panel. Their confirmation notifications (`FR-SBOOK-07`, `FR-FUP-06`) arrive with `F-14`.
 
 ## 2. Business-rule coverage
 
@@ -116,7 +116,8 @@ booking panel. Their confirmation emails (`FR-SBOOK-07`, `FR-FUP-06`) arrive wit
 | `OQ-24` | `F-05`, `F-09`, `F-13` | decided 2026-12-23: sweep to `no_show` when the window ends (`FR-CHKIN-07`) |
 | `OQ-25` | `F-05`, `F-06` | decided 2026-11-22; reversed 2026-12-23 (a missed visit stays a no-show) |
 | `OQ-27` | `F-03`, `F-08`, `F-09` | decided 2026-12-21: patient only |
-| `D-01`…`D-06` | `F-01` (+ `F-07`, `F-14`) | open |
+| `OQ-28` | `F-14`, `F-02`, `F-03` | open: Web Push coverage gaps (no subscription, iPhone install, password reset) |
+| `D-01`…`D-06` | `F-01` (+ `F-07`, `F-14`) | decided (`D-06` 2026-12-23: Web Push) |
 
 ## 6. Functional-requirement index
 
@@ -175,7 +176,7 @@ whether it is done. `Status` follows the same vocabulary.
 | `FR-BOOK-03` | `POST /appointments` | removed cap | decided |
 | `FR-BOOK-04` | `POST /appointments` | PM window/future-slot validation | tested |
 | `FR-BOOK-05` | `POST /appointments` | time-block exclusion | tested |
-| `FR-BOOK-06` | → `F-14` | email job ≤1 (also covers staff bookings, `FR-SBOOK-07`) | specified |
+| `FR-BOOK-06` | → `F-14` | notification job ≤1 (also covers staff bookings, `FR-SBOOK-07`) | specified |
 | `FR-BOOK-07` | `GET /appointments` | ownership integration + dashboard upcoming and patient-role-guard Cypress | tested |
 | `FR-BOOK-08` | `POST /appointments` | suspended negative | tested |
 | `FR-BOOK-09` | `GET /appointments/availability` | slot generation + defaults integration + F-04 Cypress | tested |
@@ -345,7 +346,10 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-NOTIF-05` | delivery log | integration (blocked: `OQ-12`) | open ⚠ |
 | `FR-NOTIF-06` | booking resilience | provider-failure test | specified |
 | `FR-NOTIF-07` | stale reminders | cancelled/rescheduled negative | specified |
-| `FR-NOTIF-08` | email content | template assertion | specified |
+| `FR-NOTIF-08` | notification content | payload assertion | specified |
+| `FR-NOTIF-09` | subscription routes | save/remove own subscription integration | specified |
+| `FR-NOTIF-10` | expired subscriptions | `410` removal integration | specified |
+| `FR-NOTIF-11` | `NotificationService` | fan-out to every subscription, push adapter stubbed | specified |
 
 ### `F-15` Audit Logging — `features/F-15-audit-logging.md`
 
@@ -410,7 +414,7 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-SBOOK-04` | service/doctor/slot selection | `f18-schedule-ui.cy.ts` | tested |
 | `FR-SBOOK-05` | service clash disables confirm | `f18-schedule-ui.cy.ts` | tested |
 | `FR-SBOOK-06` | staff `POST /appointments` with `patient_id` | `schedule.integration.test.ts` (success, missing `patient_id`, suspended) | tested |
-| `FR-SBOOK-07` | confirmation email | shares the patient booking path; `email-stub` test moves to `F-14` | deferred to `F-14` |
+| `FR-SBOOK-07` | confirmation notification | shares the patient booking path; `push-stub` test moves to `F-14` | deferred to `F-14` |
 | `FR-SBOOK-08` | audit `on_behalf` | `schedule.integration.test.ts` | tested |
 | `FR-SBOOK-09` | `409` keeps the form | `f18-schedule-ui.cy.ts` | tested |
 | `FR-SBLK-01` | Block Time / cell → `F-11` dialog | `f18-schedule-ui.cy.ts`; `f18-schedule-e2e.cy.ts` | tested |
@@ -434,7 +438,7 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-MED-09` | notes rules | action integration (`400`); Cypress validation | tested |
 | `FR-MED-10` | status-dependent actions | Cypress | tested |
 | `FR-MED-11` | `PATCH /accounts/:id/warn` | action integration | tested |
-| `FR-MED-12` | warning email → `F-14` | `email-stub` integration (with `F-14`) | specified |
+| `FR-MED-12` | warning notification → `F-14` | `push-stub` integration (with `F-14`) | specified |
 | `FR-MED-13` | `PATCH /accounts/:id/keep-suspended` | action integration | tested |
 | `FR-MED-14` | clear flag via reinstate | action integration | tested |
 | `FR-MED-15` | reinstate notes; suspend unchanged | action integration | tested |

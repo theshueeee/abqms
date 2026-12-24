@@ -20,7 +20,7 @@ Let a patient book a pre-scheduled PM slot, with availability that respects dura
 ## In scope
 
 Appointment-type (service) reference data and its admin management, slot generation/availability,
-booking creation, lifecycle entry state, confirmation email trigger.
+booking creation, lifecycle entry state, confirmation notification trigger.
 
 ## Out of scope
 
@@ -45,7 +45,7 @@ Check-in and late handling (`F-05`), reschedule/cancel (`F-06`), walk-ins (`F-07
 | `FR-BOOK-03` | The removed 15-patient-per-day cap does not block booking | `POST /appointments` |
 | `FR-BOOK-04` | A booking whose scheduled time is outside PM hours is rejected; the request itself is not gated by the current clock (`BR-04`) | `POST /appointments` |
 | `FR-BOOK-05` | Slots overlapping a `TimeBlock` are rejected | `POST /appointments` |
-| `FR-BOOK-06` | A successful booking automatically queues the confirmation email (`NFR-AUTO-01`) | `POST /appointments` → `F-14` |
+| `FR-BOOK-06` | A successful booking automatically queues the confirmation notification (`NFR-AUTO-01`) | `POST /appointments` → `F-14` |
 | `FR-BOOK-07` | Patients can list **only their own** appointments; staff can filter by date and doctor | `GET /appointments` |
 | `FR-BOOK-08` | A suspended patient cannot book | `POST /appointments` |
 | `FR-BOOK-09` | Available slots are exposed to the booking UI | `GET /appointments/availability` (`OQ-19`) |
@@ -75,7 +75,7 @@ Check-in and late handling (`F-05`), reschedule/cancel (`F-06`), walk-ins (`F-07
    refused.
 3. **Given** a doctor with a time-block covering 14:00–15:00, **when** a slot at 14:30 is requested,
    **then** it is unavailable.
-4. **Given** a booking is created, **when** the transaction commits, **then** a confirmation-email job
+4. **Given** a booking is created, **when** the transaction commits, **then** a confirmation-notification job
    is enqueued exactly once.
 5. **Given** patient A is authenticated, **when** patient A lists appointments, **then** patient B's
    appointments are absent.
@@ -104,7 +104,7 @@ Check-in and late handling (`F-05`), reschedule/cancel (`F-06`), walk-ins (`F-07
 | Unit | slot generation: duration, overlap, and time-block exclusion | `doctor-slots` |
 | Unit | mode gate at AM/PM boundary (mock clock) | `clinic-hours` |
 | Unit | default resource resolution and elapsed-slot exclusion (mock clock) | `default-resources` |
-| Integration | book → row + email job ≤ 1 | `patient-booker` |
+| Integration | book → row + notification job ≤ 1 | `patient-booker` |
 | Integration | `scheduled_datetime`-only booking outside current PM hours | `patient-booker` |
 | Integration | double-book rejected; ownership enforced on list | `patient-booker`, `patient-other` |
 | Negative | suspended patient booking refused | `patient-suspended` |

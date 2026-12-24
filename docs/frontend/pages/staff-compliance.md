@@ -83,7 +83,7 @@ The two-list layout and its `f12-compliance-ui.cy.ts` assertions are retired whe
 - **Validation:** pressing Issue Warning, Keep Suspended or Suspend with empty notes shows "Enter
   notes before <action>" under the textarea. Nothing is sent.
 - **Confirm:** Suspend and Issue Warning ask for confirmation in a small dialog. Issue Warning's
-  dialog says the patient will be emailed.
+  dialog says the patient will be notified.
 - **Saving:** all actions and the textarea are disabled.
 - **Success:**
   - A status message ("Warning issued to Khairul Anwar") is shown.

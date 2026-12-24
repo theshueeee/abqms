@@ -19,7 +19,7 @@ this file instead of restating permissions. Enforcement is `BR-07` / `NFR-RBAC-0
 | **Patient** | Human, web portal (mobile-friendly, no install) | Yes | Sign up/login, book / reschedule / cancel appointments, view live queue position (distance-to-turn), view own records |
 | **Admin** | Human, staff role `admin` (the only staff role) | Yes | Manage queue (call next, emergency override), register walk-ins, view every doctor's afternoon schedule and book on a patient's behalf (`F-18`), manage doctor calendar/time-blocks, review flagged accounts and suspend/reinstate/warn (`F-12`, `F-19`), view analytics and audit logs, provision admin accounts (`provisioned_by` self-reference), manage doctors and rooms (`F-17`) |
 | **OCR** | Internal system actor | No | Auto-extracts patient data from ID during walk-in registration |
-| **Email (Resend)** | External system actor | No | Delivers booking confirmations and reminders |
+| **Web Push (browser push services)** | External system actor | No | Delivers booking confirmations, reminders and account warnings to patients who allowed notifications (`D-06`) |
 
 There are exactly two login roles, **Patient** and **Admin** (`OQ-26`, decided 2026-12-17). Wherever another
 document says "staff", it means an admin: `Staff` is the table that stores admin accounts.

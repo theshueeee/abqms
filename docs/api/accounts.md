@@ -92,7 +92,7 @@ admin's notes are returned only to admins.
 
 | Request | Allowed from | Effect | Wrong status |
 |---|---|---|---|
-| `PATCH /accounts/:id/warn { admin_notes }` | flagged, suspended | latest open record → `warned`; account `active`; `suspension_reason` cleared; warning email queued (`F-14`) | `409 { error: "Account has nothing to warn about" }` |
+| `PATCH /accounts/:id/warn { admin_notes }` | flagged, suspended | latest open record → `warned`; account `active`; `suspension_reason` cleared; warning notification queued (`F-14`) | `409 { error: "Account has nothing to warn about" }` |
 | `PATCH /accounts/:id/keep-suspended { admin_notes }` | suspended | `ModerationAction(kept_suspended)` only | `409 { error: "Account has no active suspension to review" }` |
 | `PATCH /accounts/:id/reinstate { admin_notes? }` | suspended, **flagged** (new) | suspended → `reinstated` (as `F-12`); flagged → pending record `reinstated`, action `flag_cleared`; account `active` | `409` as today |
 

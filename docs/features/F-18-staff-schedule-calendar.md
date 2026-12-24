@@ -79,7 +79,7 @@ it they can book an appointment for a patient and block a doctor's time. Doctors
 | `FR-SBOOK-04` | Service lists active services, with the default service preselected. Doctor and slot can be changed in the panel. Slot choices come from availability for the chosen doctor, service and date. | `GET /appointment-types`, `GET /doctors`, `GET /appointments/availability` |
 | `FR-SBOOK-05` | If the chosen service no longer fits the chosen slot (it overlaps a booking, a block or 17:00), the panel says so and **Confirm Booking** stays disabled. | `GET /appointments/availability` |
 | `FR-SBOOK-06` | Confirming sends `patient_id`, `doctor_id`, `appointment_type_id` and `scheduled_datetime`. Every `F-04` rule applies unchanged: PM window, grid, future time, no overlap, no active block, active doctor and service, patient not suspended. | `POST /appointments` |
-| `FR-SBOOK-07` | A successful booking is `confirmed` and triggers the same confirmation email as a patient booking (`FR-BOOK-06`, `F-14`). | same |
+| `FR-SBOOK-07` | A successful booking is `confirmed` and triggers the same confirmation notification as a patient booking (`FR-BOOK-06`, `F-14`). | same |
 | `FR-SBOOK-08` | The audit row of a staff booking has the admin as actor, plus `patient_id` and `on_behalf: true` in `details`. An audit failure does not fail the booking (`BR-06`). | same |
 | `FR-SBOOK-09` | A `409` (slot taken or blocked since the panel opened) shows the API message, keeps the patient and service, and refreshes the grid and slot choices. | same |
 
@@ -129,7 +129,7 @@ it they can book an appointment for a patient and block a doctor's time. Doctors
 |---|---|---|
 | Integration | `GET /appointments/schedule`: doctors sorted, deleted doctors out, cancelled out, PM-overlapping blocks only, derived status at block boundaries (mock clock), date validation, patient `403` | `doctor-slots`, `staff-admin` |
 | Integration | `GET /patients/search`: each matched field, minimum length, limit 10, masked ID, `account_status` returned, patient `403`, no `password_hash` | `patient-booker`, `patient-suspended` |
-| Integration | staff `POST /appointments` with `patient_id`: success, suspended refusal, missing `patient_id` `400`, audit `on_behalf` details, email job enqueued once | `staff-admin`, `email-stub` |
+| Integration | staff `POST /appointments` with `patient_id`: success, suspended refusal, missing `patient_id` `400`, audit `on_behalf` details, notification job enqueued once | `staff-admin`, `push-stub` |
 | Cypress | `/staff/schedule` mocked states: loading, empty (no doctors), error with **Try again**, past date read-only, cards and blocks placement, Away/Available | `F-18` UI |
 | Cypress | booking panel: search, suspended not selectable, service clash disables confirm, `409` keeps the form | `F-18` UI |
 | Cypress | block from a cell and remove a block, reusing the `F-11` dialog | `F-18` UI |
@@ -141,9 +141,10 @@ it they can book an appointment for a patient and block a doctor's time. Doctors
 - Built: `GET /appointments/schedule`, `GET /patients/search`, the `on_behalf` audit details on staff
   bookings, and `/staff/schedule` (`apps/web/src/app/staff/schedule/`). The `F-11` time-off dialog was
   moved to `apps/web/src/app/staff/time-off-dialog.tsx` so Settings and the schedule share it unchanged.
-- **Email deferred to `F-14`.** No email system exists yet, and patient bookings send nothing either.
+- **Notification deferred to `F-14`.** No notification system exists yet (`F-14` will use Web Push), and
+  patient bookings send nothing either.
   Staff bookings go through the same `POST /appointments` path, so `FR-SBOOK-07` is met as soon as
-  `F-14` hooks that path. The "email enqueued once" test moves to `F-14`.
+  `F-14` hooks that path. The "notification enqueued once" test moves to `F-14`.
 - The Away status considers any active time block covering the current moment, including one outside
   the PM window (a morning-only block makes a doctor Away during the morning).
 - Tests: `apps/api/test/schedule.integration.test.ts`, `cypress/e2e/f18-schedule-ui.cy.ts` (mocked),

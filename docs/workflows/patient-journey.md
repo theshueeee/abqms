@@ -24,7 +24,7 @@ Sign up / log in with **IC or Matric No. + password** → forgot-password flow i
 
 ### 2a. Book an appointment (PM)
 
-1. Select a slot → booking created → confirmation email fires automatically.
+1. Select a slot → booking created → confirmation push notification fires automatically.
    → `F-04-appointment-types-and-booking.md`
 2. On arrival, **check in within 15 minutes of the slot time** (`BR-03`).
    → `F-05-checkin-and-late-handling.md`
@@ -50,5 +50,5 @@ Follow-up booking if the clinician requires it (staff-only action).
 
 ## 5. Parallel: reminders and records
 
-Reminder email the day before, cron-triggered at 08:00, no manual trigger.
+Reminder push notification the day before, cron-triggered at 08:00, no manual trigger.
 → `F-14-notifications.md` · Patient can view their own records. → `F-02-patient-auth.md`

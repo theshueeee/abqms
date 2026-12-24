@@ -29,7 +29,7 @@ Any domain behaviour (auth, booking, queue, analytics).
 
 `D-01`…`D-04` in `requirements/open-questions.md` must be answered first — frontend framework, repo
 layout, test framework, and deployment/CI target. This is the only feature in the spec blocked by
-*stack* decisions rather than domain questions. (`D-05` OCR provider and `D-06` email integration are
+*stack* decisions rather than domain questions. (`D-05` OCR provider and `D-06` notification channel are
 recorded there too, but they block `F-07` and `F-14`, not the scaffold.)
 
 ## Requirements

@@ -313,8 +313,8 @@ checked_in + no_show)` over online appointments, to 1 dp, against a fixed 5% tar
 Peak hours count arrivals (`coalesce(arrived_at, created_at)`) by weekday and clinic hour 08–16 over the
 4 weeks. The dashboard also adds an average wait (`called_at` − arrival, whole minutes), a walk-in baseline
 (the mean of the 4 previous same weekdays) and weekly cancellations and reschedules. The full formulas,
-including rounding and empty cases, are in `features/F-13-analytics.md` § Definitions. The rate is limited
-by `OQ-24` (no automatic no-show sweep).
+including rounding and empty cases, are in `features/F-13-analytics.md` § Definitions. Unattended
+bookings reach `no_show` through the `OQ-24` sweep (decided 2026-12-23).
 
 ## OQ-18 — Realtime transport is undecided
 

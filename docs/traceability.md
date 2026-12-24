@@ -32,7 +32,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-10` | Emergency Override | complete | shipped | — | 7 | `feat(F-10)` |
 | `F-11` | Time-Block Management | complete | shipped | — | 10 | `feat(F-11)` |
 | `F-12` | Flagging & Suspension Review | complete | shipped | — | 11 | `feat(F-12)` |
-| `F-13` | Analytics Dashboard | complete | tested | OQ-24 limits FR-AN-02 | 11 | `feat(F-13)` |
+| `F-13` | Analytics Dashboard | complete | tested | — | 11 | `feat(F-13)` |
 | `F-14` | Notifications | blocked | specified | OQ-12, OQ-14, D-06 | 8 | `feat(F-14)` |
 | `F-15` | Audit Logging | complete | shipped | — | 8 | `feat(F-15)` |
 | `F-16` | Follow-up Booking | complete | shipped | FR-FUP-06 email waits on `F-14` | 8 | `feat(F-16)` |
@@ -323,7 +323,7 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | ID | API / artifact | Test | Status |
 |---|---|---|---|
 | `FR-AN-01` | `GET /analytics/dashboard` daily volume | `analytics.integration.test.ts` | tested |
-| `FR-AN-02` | no-show rate vs 5% target | `analytics.integration.test.ts`, `analytics-metrics.test.ts` | tested ⚠ OQ-24 |
+| `FR-AN-02` | no-show rate vs 5% target | `analytics.integration.test.ts`, `analytics-metrics.test.ts` | tested |
 | `FR-AN-03` | peak hours (weekday × 08–16) | `analytics-metrics.test.ts`, `analytics.integration.test.ts` (07:59/08:00/16:59/17:00) | tested |
 | `FR-AN-04` | `date` anchor, week and window | `analytics.integration.test.ts` (boundaries, default date, `400`) | tested |
 | `FR-AN-05` | aggregate-only payload | `analytics.integration.test.ts` (PII scan) | tested |

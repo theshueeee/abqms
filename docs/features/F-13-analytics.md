@@ -33,7 +33,7 @@ emergency overrides.
 - Server-side export files (CSV/PDF endpoints) and caching.
 - A patient category (public/staff/student). No such field exists, so the screenshot's donut shows visits
   by doctor instead.
-- An automatic `no_show` sweep (`OQ-24`).
+- Marking appointments `no_show`. The dashboard only reads the status, which `F-05` sets (`OQ-24`).
 
 ## Definitions (`OQ-17`, decided 2026-12-22)
 
@@ -61,9 +61,10 @@ Monday to Sunday. Ranges include both their first and last day.
 | Peak hours | Arrivals in the window, counted by weekday × clinic hour of the arrival instant, for the hours 08 to 16 (that is, 08:00–16:59). Arrivals outside those hours are left out. Each cell is a sum over the 4 weeks. Monday to Friday rows always appear; Saturday and Sunday rows appear only when they contain at least one counted arrival. `max` is the largest cell. |
 | Emergency overrides | Tickets with `is_emergency_override = true` and `queue_date` in the window, grouped by `override_by_staff_id`, with the staff name, count and the latest `queue_date` among them (`last_override_date`; tickets keep no override timestamp of their own). Sorted by count desc, then name. |
 
-**Known limitation (`OQ-24`).** `no_show` is set only when somebody attempts a late check-in or staff mark
-it (`F-05`). An appointment nobody touches stays `confirmed` and is not a due booking, so the no-show rate
-can understate no-shows until an automatic sweep exists.
+**Where `no_show` comes from (`OQ-24`, decided 2026-12-23).** `F-05` sweeps every `pending` or `confirmed`
+booking more than 15 minutes past its slot to `no_show` (`FR-CHKIN-07`), within about a minute of the
+check-in window closing. A booking whose slot is less than 15 minutes old is still `confirmed` and is not
+yet a due booking, so today's rate can lag the clock by up to that window.
 
 ## Requirements
 
@@ -115,7 +116,7 @@ can understate no-shows until an automatic sweep exists.
 
 ## Open questions
 
-`OQ-17` closed for F-13 · `OQ-22` F-13 note recorded · `OQ-24` (no-show sweep) open; it limits `FR-AN-02`.
+`OQ-17` closed for F-13 · `OQ-22` F-13 note recorded · `OQ-24` decided 2026-12-23 (no-show sweep, `F-05`).
 
 ## Commit scope
 

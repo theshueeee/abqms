@@ -83,8 +83,8 @@ Emergency overrides (`F-10`), registration (`F-07`). The patient's live ticket a
 
 ## Open questions
 
-None. `OQ-24` (no `no_show` sweep) affects what Master View lists but does not block it: unattended
-bookings have no ticket, so they never appear here.
+None. Unattended bookings have no ticket, so they never appear here; since `OQ-24` they also become
+`no_show` when their check-in window ends (`FR-CHKIN-07`).
 
 ## Implementation status
 

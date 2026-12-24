@@ -98,9 +98,8 @@ overlapping slots. Slots that have already started in `Asia/Kuala_Lumpur` are ne
 opens at the scheduled time, so an early check-in is refused.
 
 A check-in attempted after the window moves the appointment to `no_show` and returns a reschedule
-prompt. This transition is **lazy**: it happens only when someone attempts a check-in. An
-appointment nobody attempts stays `confirmed` indefinitely, because no scheduled sweep exists yet —
-that gap is tracked as `OQ-24` and is the natural responsibility of `F-14`.
+prompt. An appointment nobody attempts moves to `no_show` too, when its window ends: the API sweeps
+`pending` and `confirmed` appointments at startup and every minute (`OQ-24`, `FR-CHKIN-07`).
 
 A second check-in on an appointment already in `checked_in` is refused, so one check-in can never
 produce more than one queue entry once the queue model lands.

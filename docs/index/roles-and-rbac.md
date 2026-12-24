@@ -65,5 +65,5 @@ managed by admins (`F-17`).
 - Read-only reference data (appointment types, doctors, cancellation reasons) must be readable by
   patients or the booking UI cannot function — see `OQ-19`.
 - Reschedule and cancel are refused on terminal statuses (`cancelled`, `completed`, `no_show`,
-  `checked_in`). The single exception is the `FR-CHKIN-03` decline path, which cancels a `no_show`
-  appointment (`OQ-25`).
+  `checked_in`), with no exception: the `FR-CHKIN-03` decline path that cancelled a `no_show` was removed
+  on 2026-12-23 (`OQ-25` reversed).

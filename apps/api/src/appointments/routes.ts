@@ -5,6 +5,8 @@ import { AppointmentStatus, Prisma, StaffRole } from "@prisma/client";
 import { z } from "zod";
 // Imports Zod for validating route parameters and request bodies.
 import { actorFrom, recordAudit, SYSTEM_ACTOR } from "../audit";
+import { CHECKIN_WINDOW_MINUTES } from "./no-show-sweep";
+// BR-03: the window is shared with the no-show sweep (OQ-24), so both use the same boundary.
 import { lockDoctorDay, queueDateFor } from "../queue/locks";
 // Imports the audit helper that records successful appointment actions.
 import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
@@ -40,7 +42,6 @@ const DEFAULT_APPOINTMENT_TYPE_ID = "10000000-0000-4000-8000-000000000001";
 // Supplies the seeded default appointment type used when a patient omits one.
 const DEFAULT_DOCTOR_ID = "20000000-0000-4000-8000-000000000001";
 // Supplies the seeded default doctor used when a patient omits a doctor.
-const CHECKIN_WINDOW_MINUTES = 15;
 // Defines how many minutes after the scheduled time remain available for check-in.
 
 // Appointment responses embed the patient row, so its password hash is never selected.
@@ -1358,10 +1359,12 @@ export function createAppointmentsRouter(): Router {
         response.status(403).json({ error: "Cannot cancel another appointment" });
         return;
       }
+      // A missed visit stays a no-show (OQ-24, 2026-12-23): it can no longer be cancelled (OQ-25 reversed).
       if (
         appointment.status === AppointmentStatus.cancelled ||
         appointment.status === AppointmentStatus.completed ||
-        appointment.status === AppointmentStatus.checked_in
+        appointment.status === AppointmentStatus.checked_in ||
+        appointment.status === AppointmentStatus.no_show
       ) {
         response.status(409).json({
           error: `Appointment is already ${appointment.status.replace("_", " ")}`,
@@ -1382,7 +1385,6 @@ export function createAppointmentsRouter(): Router {
         return;
       }
 
-      const wasNoShow = appointment.status === AppointmentStatus.no_show;
       // Conditional on the status read above, so a check-in made meanwhile is not overwritten.
       const { count } = await prisma.appointment.updateMany({
         where: { appointment_id: appointmentId, status: appointment.status },
@@ -1408,13 +1410,12 @@ export function createAppointmentsRouter(): Router {
         include: { cancellation_reason: true },
       });
 
-      const path = wasNoShow ? "decline_reschedule" : "direct";
       await recordAudit(
         actorFrom(request),
         "appointment.cancel",
         "PATCH",
         `/appointments/${appointmentId}/cancel`,
-        { appointment_id: appointmentId, cancellation_reason_id: input.cancellation_reason_id, path },
+        { appointment_id: appointmentId, cancellation_reason_id: input.cancellation_reason_id, path: "direct" },
       );
       response.status(200).json({ appointment: updated });
     } catch (error) {

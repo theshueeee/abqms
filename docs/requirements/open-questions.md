@@ -444,6 +444,16 @@ requires cron infrastructure for the daily 08:00 reminder (`FR-NOTIF-02`).
 `features/F-05-checkin-and-late-handling.md`. This entry records the gap so it is not mistaken for
 a solved requirement.
 
+**Status: decided 2026-12-23 (user). OQ-24 is closed.** A booked appointment whose patient never checks
+in becomes a `no_show`. The moment is the same one the lazy path uses: when the check-in window ends,
+15 minutes after the scheduled time (`BR-03`). The API runs the sweep itself: once at startup, then
+every minute, using the clinic clock. In one guarded statement it moves every `pending` or
+`confirmed` appointment whose window has ended to `no_show`. Each move is audited as
+`appointment.no_show` by `system`. A check-in that races the sweep is settled by the same status
+guard, so exactly one of them wins. The lazy transition on a late check-in attempt stays, for the
+minute between sweeps. The sweep does not flag accounts; no-shows remain review signals (`F-19`). It
+does not wait for `F-14`.
+
 ## OQ-25 — Declining a reschedule cancels a `no_show` appointment
 
 **Problem:** `FR-CHKIN-03` requires declining a reschedule to cancel the appointment, but `FR-RESCH-07`
@@ -454,6 +464,12 @@ appeared to conflict.
 transition, used exclusively by the decline-reschedule path. It uses the seeded system cancellation
 reason (`reason_id ...0099`, `is_system = true`) and audits with `details.path = "decline_reschedule"`.
 All other cancels remain refused on `no_show`.
+
+**Status: reversed 2026-12-23 (user).** A missed visit stays a `no_show`, so it counts as one everywhere
+(the analytics no-show rate, account review). Cancelling a `no_show` is now refused like any other terminal
+status (`409 Appointment is already no show`), and the missed-check-in prompt offers only **Book a new
+time**. Cancellations made through the old decline path before this date remain in the data, and `F-19`
+still classifies them as no-shows by time.
 
 ## OQ-26 — Which login roles exist
 

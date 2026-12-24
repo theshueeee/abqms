@@ -508,22 +508,18 @@ test("another patient cannot cancel the appointment", async () => {
   assert.equal(result.body.error, "Cannot cancel another appointment");
 });
 
-test("declining a no-show reschedule cancels the appointment", async () => {
+test("a no-show cannot be cancelled: a missed visit stays a no-show (OQ-24)", async () => {
   const appointmentId = await createAppointment(TARGET_SLOT, patientId, "no_show");
   const result = await cancel(appointmentId, patientCookie, cancellationReasonId);
-  assert.equal(result.status, 200, JSON.stringify(result.body));
+  assert.equal(result.status, 409, JSON.stringify(result.body));
+  assert.match(String(result.body.error), /already no show/);
 
   const stored = await prisma.appointment.findUniqueOrThrow({
     where: { appointment_id: appointmentId },
   });
-  assert.equal(stored.status, "cancelled");
-
-  const audit = await prisma.auditLog.findFirst({
-    where: { resource: `/appointments/${appointmentId}/cancel` },
-  });
-  assert.ok(audit, "expected a cancel audit row");
-  const details = audit.details as { path?: string };
-  assert.equal(details.path, "decline_reschedule");
+  assert.equal(stored.status, "no_show");
+  assert.equal(stored.cancelled_at, null);
+  assert.equal(await prisma.auditLog.count({ where: { resource: `/appointments/${appointmentId}/cancel` } }), 0);
 });
 
 async function checkIn(appointmentId: string): Promise<void> {

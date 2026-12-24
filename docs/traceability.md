@@ -29,12 +29,12 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-07` | Walk-in Registration (OCR + Manual) | complete | shipped | — | 19 | `feat(F-07)` |
 | `F-08` | Live Queue View (patient-facing) | complete | tested | — | 9 | `feat(F-08)` |
 | `F-09` | Master View & Call-Next | complete | shipped | — | 9 | `feat(F-09)` |
-| `F-10` | Emergency Override | complete | tested | FR-OVR-05 analytics signal reads with `F-13` | 7 | `feat(F-10)` |
+| `F-10` | Emergency Override | complete | shipped | — | 7 | `feat(F-10)` |
 | `F-11` | Time-Block Management | complete | shipped | — | 10 | `feat(F-11)` |
 | `F-12` | Flagging & Suspension Review | complete | shipped | — | 11 | `feat(F-12)` |
-| `F-13` | Analytics Dashboard | blocked | specified | OQ-17, OQ-22 | 8 | `feat(F-13)` |
+| `F-13` | Analytics Dashboard | complete | tested | — | 11 | `feat(F-13)` |
 | `F-14` | Notifications | blocked | specified | OQ-12, OQ-14, D-06 | 8 | `feat(F-14)` |
-| `F-15` | Audit Logging | complete | tested | — | 8 | `feat(F-15)` |
+| `F-15` | Audit Logging | complete | shipped | — | 8 | `feat(F-15)` |
 | `F-16` | Follow-up Booking | complete | shipped | FR-FUP-06 email waits on `F-14` | 8 | `feat(F-16)` |
 | `F-17` | Doctor & Room Management (Admin Settings) | complete | shipped | — | 12 | `feat(F-17)` |
 | `F-18` | Staff Schedule Calendar | complete | shipped | FR-SBOOK-07 email waits on `F-14` | 22 | `feat(F-18)` |
@@ -105,13 +105,13 @@ booking panel. Their confirmation emails (`FR-SBOOK-07`, `FR-FUP-06`) arrive wit
 | `OQ-14` | `F-05`, `F-07`, `F-13`, `F-14` | decided |
 | `OQ-15` | `F-04`, `F-07`, `F-13`, `F-16` | decided (chain depth: 2026-12-21, `F-16`) |
 | `OQ-16` | `F-07`, `F-08` | decided |
-| `OQ-17` | `F-08`, `F-13` | decided for F-08; open for F-13 |
+| `OQ-17` | `F-08`, `F-13` | decided (F-08 2026-12-13; F-13 2026-12-22) |
 | `OQ-18` | `F-08`, `F-09` | decided (F-09: 2026-12-21) |
 | `OQ-19` | `F-02`, `F-04`, `F-06`, `F-10`, all | decided for F-02, F-04, F-06, F-10, F-12; API conventions open |
 | `OQ-20` | `F-07`, `F-14` | decided |
 | `OQ-21` | `F-05`, `F-12`, `F-13`, `F-15` | decided; closed by `OQ-26` (2026-12-17) |
 | `OQ-26` | `F-03`, `F-11`, `F-12`, `F-13`, `F-15`, `F-17` | decided 2026-12-17: two roles, Patient and Admin; tested |
-| `OQ-22` | every feature | decided for F-02 and audit retention (F-15, 2026-12-21); open for remaining NFRs |
+| `OQ-22` | every feature | decided for F-02, audit retention (F-15, 2026-12-21) and the analytics query bound (F-13, 2026-12-22); open for remaining NFRs |
 | `OQ-23` | `F-07`, `F-02` | decided |
 | `OQ-24` | `F-05`, `F-09`, `F-13` | decided 2026-12-23: sweep to `no_show` when the window ends (`FR-CHKIN-07`) |
 | `OQ-25` | `F-05`, `F-06` | decided 2026-11-22; reversed 2026-12-23 (a missed visit stays a no-show) |
@@ -283,7 +283,7 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-OVR-02` | reorder behind earlier emergencies | `queue-override.integration.test.ts`, `f10-override-e2e.cy.ts` | tested |
 | `FR-OVR-03` | `GET /queue/emergency-override/preview` | side-effect-free + stale `409` integration, `f10-override-ui.cy.ts` | tested |
 | `FR-OVR-04` | override fields | `queue-override.integration.test.ts` | tested |
-| `FR-OVR-05` | audit row; `F-15`, `F-13` read it | `queue-override.integration.test.ts` (audit) | built — signal with `F-13` |
+| `FR-OVR-05` | audit row; `F-15`, `F-13` read it | `queue-override.integration.test.ts` (audit), `analytics.integration.test.ts` (overrides) | tested |
 | `FR-OVR-06` | doctor/day scope | `queue-override.integration.test.ts` (other day `404`) | tested |
 | `FR-OVR-07` | role guard | `queue-override.integration.test.ts`, `access-control.integration.test.ts` | tested |
 
@@ -314,7 +314,7 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-MOD-06` | all patient write routes | suspended-blocked sweep | tested |
 | `FR-MOD-07` | suspend | manual-flag integration | tested |
 | `FR-MOD-08` | audit hook | integration | tested |
-| `FR-MOD-09` | → `F-13` | override-signal query test | open (F-13) |
+| `FR-MOD-09` | → `F-13` (`FR-AN-07`) | `analytics.integration.test.ts` (overrides) | tested |
 | `FR-MOD-10` | `GET /accounts/suspended` | suspended listing integration | tested |
 | `FR-MOD-11` | `GET /auth/me` | role-gating integration | tested |
 
@@ -322,14 +322,17 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 
 | ID | API / artifact | Test | Status |
 |---|---|---|---|
-| `FR-AN-01` | `GET /analytics/dashboard` | formula unit (blocked: `OQ-17`) | open  |
-| `FR-AN-02` | no-show rate | formula unit | open  |
-| `FR-AN-03` | peak hours | bucketing unit | open  |
-| `FR-AN-04` | date range | inclusive-boundary integration | specified |
-| `FR-AN-05` | aggregate-only payload | PII-inspection security test | specified |
-| `FR-AN-06` | cap utilisation | formula unit | specified ⚠ |
-| `FR-AN-07` | override counts | formula unit | specified  |
-| `FR-AN-08` | role guard | patient-refused negative | specified ⚠ |
+| `FR-AN-01` | `GET /analytics/dashboard` daily volume | `analytics.integration.test.ts` | tested |
+| `FR-AN-02` | no-show rate vs 5% target | `analytics.integration.test.ts`, `analytics-metrics.test.ts` | tested |
+| `FR-AN-03` | peak hours (weekday × 08–16) | `analytics-metrics.test.ts`, `analytics.integration.test.ts` (07:59/08:00/16:59/17:00) | tested |
+| `FR-AN-04` | `date` anchor, week and window | `analytics.integration.test.ts` (boundaries, default date, `400`) | tested |
+| `FR-AN-05` | aggregate-only payload | `analytics.integration.test.ts` (PII scan) | tested |
+| `FR-AN-06` | visits by doctor | `analytics.integration.test.ts` | tested |
+| `FR-AN-07` | override counts per staff | `analytics.integration.test.ts` | tested |
+| `FR-AN-08` | role guard | `analytics.integration.test.ts`, access-control sweep | tested |
+| `FR-AN-09` | walk-in baseline, avg wait, flagged count | `analytics.integration.test.ts`, `analytics-metrics.test.ts` | tested |
+| `FR-AN-10` | weekly cancellations and reschedules | `analytics.integration.test.ts` | tested |
+| `FR-AN-11` | `/staff/reports` page and print | `f13-analytics-ui.cy.ts` (13), `f13-analytics-e2e.cy.ts` | tested |
 
 ### `F-14` Notifications — `features/F-14-notifications.md`
 

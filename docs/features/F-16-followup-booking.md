@@ -29,7 +29,7 @@ treatment can be traced. Doctors never use the system (`BR-08`), so the admin bo
 
 - Patients booking their own follow-up. They book an ordinary appointment (`F-04`).
 - Clinical content: why a follow-up is needed.
-- The confirmation email. It waits for `F-14`, as for every booking (see `F-18` delivery notes).
+- The confirmation notification. It waits for `F-14`, as for every booking (see `F-18` delivery notes).
 - A daily cap. `OQ-15` removed it on 2026-11-20, so follow-ups consume nothing extra.
 
 ## Decisions (2026-12-21)
@@ -57,7 +57,7 @@ treatment can be traced. Doctors never use the system (`BR-08`), so the admin bo
 | `FR-FUP-03` | The parent must exist (`404`) and be `completed` (`409 "Only a completed visit can have a follow-up"`). Walk-in and booked visits both qualify. | same |
 | `FR-FUP-04` | Every `F-04` slot rule applies with the same errors and status codes, under the same doctor-day lock. A suspended patient is refused with `403`; a flagged one can be booked. | same |
 | `FR-FUP-05` | Chains are visible both ways. `GET /appointments/schedule` appointments carry `is_follow_up` and `parent: { appointment_id, scheduled_datetime } \| null`; Master View tickets carry `appointment_id` and `is_follow_up`. `GET /patients/me/records` adds `parent: { appointment_id, scheduled_datetime } \| null` and `follow_ups: [{ appointment_id, scheduled_datetime, status }]`. | `GET /appointments/schedule`, `GET /queue/master-view`, `GET /patients/me/records` |
-| `FR-FUP-06` | The follow-up triggers the booking confirmation email once `F-14` exists, by the same path as any booking. | → `F-14` |
+| `FR-FUP-06` | The follow-up triggers the booking confirmation notification once `F-14` exists, by the same path as any booking. | → `F-14` |
 | `FR-FUP-07` | Depth is unlimited and a visit may have several follow-ups (decision 2). A follow-up of a follow-up stores its immediate parent. | same |
 | `FR-FUP-08` | The audit row has the admin as actor and `details = { appointment_id, parent_appointment_id, patient_id, on_behalf: true }`. An audit failure does not fail the booking (`BR-06`). | same |
 
@@ -112,7 +112,7 @@ was given). `appointment_type_id` defaults as in `F-04`. Response `201 { appoint
 - The `F-18` booking panel takes an optional `followUpOf`: the patient is shown, not searched, and
   Confirm calls the follow-up route. The Queue page opens the same panel.
 - Patient Records lists only follow-ups that are not cancelled on the original visit.
-- Email still waits for `F-14` (`FR-FUP-06`).
+- The confirmation notification still waits for `F-14` (`FR-FUP-06`).
 - Tests: `apps/api/test/followup.integration.test.ts`, `cypress/e2e/f16-followup-ui.cy.ts` (mocked),
   `cypress/e2e/f16-followup-e2e.cy.ts` (unmocked).
 

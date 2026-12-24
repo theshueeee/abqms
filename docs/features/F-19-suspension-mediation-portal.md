@@ -38,12 +38,12 @@ decides: reinstate, issue a warning, keep suspended, or suspend.
 - Automatic suspension by the system. The screenshot's "System Auto-Action: Account Suspended" event
   becomes "Flagged automatically", because the system only ever flags.
 - Analytics on moderation outcomes (`F-13`).
-- Sending the warning email itself, which is owned by `F-14`.
+- Sending the warning notification itself, which is owned by `F-14`.
 
 ## Decisions (2026-12-21)
 
 1. **Issue Warning restores access.** The account returns to `active`, the warning is recorded in the
-   patient's history, and a warning email is queued through `F-14`. A warned patient is listed under
+   patient's history, and a warning notification is queued through `F-14`. A warned patient is listed under
    **Warned** for 90 days, and any later flag shows earlier warnings in the timeline.
 2. **No Escalate to Management.** The button is not built.
 3. **Late cancellation means fewer than 24 hours before the slot.** A new nullable
@@ -80,7 +80,7 @@ decides: reinstate, issue a warning, keep suspended, or suspend.
 | ID | Requirement | API |
 |---|---|---|
 | `FR-MED-11` | **Issue Warning** on a flagged or suspended account sets the latest open record's `outcome = warned`, records the reviewer, time and notes, sets `account_status = active`, and clears `suspension_reason`. Any other status returns `409`. | `PATCH /accounts/:id/warn` |
-| `FR-MED-12` | **Issue Warning** queues one warning email to the patient through `F-14` in the same transaction. The email uses a fixed template and never includes the admin's notes. | → `F-14` |
+| `FR-MED-12` | **Issue Warning** queues one warning notification to the patient through `F-14` in the same transaction. The notification uses a fixed template and never includes the admin's notes. | → `F-14` |
 | `FR-MED-13` | **Keep Suspended** on a suspended account writes a `ModerationAction` (`kept_suspended`) with the notes and changes nothing else. A non-suspended account returns `409`. | `PATCH /accounts/:id/keep-suspended` |
 | `FR-MED-14` | **Clear flag** on a flagged account sets the pending record's `outcome = reinstated` and `account_status = active`, recording reviewer, time and optional notes. | `PATCH /accounts/:id/reinstate` |
 | `FR-MED-15` | **Reinstate** also accepts optional `admin_notes` (`FR-MOD-05`), and **Suspend** keeps its `F-12` contract. | `PATCH /accounts/:id/reinstate`, `/suspend` |
@@ -130,7 +130,7 @@ decides: reinstate, issue a warning, keep suspended, or suspend.
 | Integration | `GET /accounts/review`: tabs and counts, search on name and IC, pagination, signal counts over 90 days, Warned 90-day window, patient `403` | `moderation-mix` |
 | Integration | `GET /accounts/:id/timeline`: event order and contents, no `password_hash` | `moderation-mix` |
 | Integration | warn, keep-suspended, clear flag and reinstate with notes: state, `ModerationAction`, audit, `409` on wrong status, concurrent `409` | `staff-admin`, `patient-suspended`, `patient-flagged` |
-| Integration | warning email queued once (runs once `F-14` lands) | `email-stub` |
+| Integration | warning notification queued once (runs once `F-14` lands) | `push-stub` |
 | Integration | `cancelled_at` set on patient and staff cancels; cancelling a `no_show` refused | `patient-booker` |
 | Cypress | portal: tabs, search, pagination, empty, loading, error with **Try again**, review panel, status-dependent actions, notes validation, mobile 390px | `f19-mediation-ui.cy.ts` |
 | End to end | unmocked: breach `BR-02` → flagged → suspend → keep suspended → warn → patient can book | `f19-mediation-e2e.cy.ts` |
@@ -155,7 +155,7 @@ decides: reinstate, issue a warning, keep suspended, or suspend.
   `RescheduleLog.rescheduled_at` now does too: it used the database clock, so under a mocked clock the
   `BR-02` window and the 90-day signals never counted real reschedules.
 - The Issue Warning confirmation does not promise an email yet. It says the warning is recorded and
-  access is restored. The email line is added with `F-14` (`FR-MED-12`).
+  access is restored. The notification line is added with `F-14` (`FR-MED-12`).
 - Search also matches the IC number with dashes removed ("88021410" finds "880214-10-5345").
 - Tests: `test/moderation-signals.test.ts`, `test/mediation.integration.test.ts` (runs on its own because
   the tab counts cover the whole database), `cypress/e2e/f19-mediation-ui.cy.ts` and
@@ -163,8 +163,8 @@ decides: reinstate, issue a warning, keep suspended, or suspend.
 
 ## Open questions
 
-None block the portal. `FR-MED-12` (the warning email) is delivered with `F-14`, which is blocked by
-`OQ-12`, `OQ-14` and `D-06`. Until then the warning is recorded and nothing is sent.
+None block the portal. `FR-MED-12` (the warning notification) is delivered with `F-14`, which is blocked by
+`OQ-12`, `OQ-14` and `OQ-28`. Until then the warning is recorded and nothing is sent.
 
 ## Commit scope
 

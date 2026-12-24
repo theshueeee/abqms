@@ -23,7 +23,7 @@ records view.
 
 ## Out of scope
 
-Staff account creation (`F-03`), session UI, email template design (`F-14`).
+Staff account creation (`F-03`), session UI, notification content design (`F-14`).
 
 ## Blockers
 

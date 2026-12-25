@@ -77,7 +77,7 @@ function actionsFor(timeline: Timeline): { primary: ActionConfig; secondary: Act
     label: "Issue Warning",
     notesRequired: true,
     verb: "issuing a warning",
-    confirm: `Issue a warning to ${name}? Their access is restored and the warning is added to their history.`,
+    confirm: `Issue a warning to ${name}? Their access is restored, the warning is added to their history, and they get a notification if they have notifications turned on.`,
   };
   if (timeline.review_status === "suspended") {
     return {

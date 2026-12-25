@@ -33,19 +33,19 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-11` | Time-Block Management | complete | shipped | — | 10 | `feat(F-11)` |
 | `F-12` | Flagging & Suspension Review | complete | shipped | — | 11 | `feat(F-12)` |
 | `F-13` | Analytics Dashboard | complete | shipped | — | 11 | `feat(F-13)` |
-| `F-14` | Notifications | blocked | specified | OQ-12, OQ-14, OQ-28 | 11 | `feat(F-14)` |
+| `F-14` | Notifications | complete | tested | — | 15 | `feat(F-14)` |
 | `F-15` | Audit Logging | complete | shipped | — | 8 | `feat(F-15)` |
-| `F-16` | Follow-up Booking | complete | shipped | FR-FUP-06 notification waits on `F-14` | 8 | `feat(F-16)` |
+| `F-16` | Follow-up Booking | complete | shipped | — | 8 | `feat(F-16)` |
 | `F-17` | Doctor & Room Management (Admin Settings) | complete | shipped | — | 12 | `feat(F-17)` |
-| `F-18` | Staff Schedule Calendar | complete | shipped | FR-SBOOK-07 notification waits on `F-14` | 22 | `feat(F-18)` |
-| `F-19` | Suspension Mediation Portal | complete | shipped | FR-MED-12 waits on `F-14` | 18 | `feat(F-19)` |
+| `F-18` | Staff Schedule Calendar | complete | shipped | — | 22 | `feat(F-18)` |
+| `F-19` | Suspension Mediation Portal | complete | shipped | — | 18 | `feat(F-19)` |
 
 **Suggested build order** (respecting dependencies):
 `F-01` → `F-02`, `F-03` → `F-11` → `F-04` → `F-05`, `F-06` → `F-12` → `F-07` → `F-08`, `F-09` →
 `F-10` → `F-16` → `F-14`, `F-15` → `F-13`.
 `F-17` is complete: the admin Settings page (stage B) was brought forward and built before `F-09`.
 `F-18` and `F-16` shipped 2026-12-21, ahead of `F-10`: `F-16` was built on top of `F-18` and reuses its
-booking panel. Their confirmation notifications (`FR-SBOOK-07`, `FR-FUP-06`) arrive with `F-14`.
+booking panel. Their confirmation notifications (`FR-SBOOK-07`, `FR-FUP-06`) arrived with `F-14` (2026-12-25).
 
 ## 2. Business-rule coverage
 
@@ -65,11 +65,11 @@ booking panel. Their confirmation notifications (`FR-SBOOK-07`, `FR-FUP-06`) arr
 | ID | Requirement | Verified by | Status |
 |---|---|---|---|
 | `NFR-RT-01` | Live queue / Master View feel live | `F-08`, `F-09` | F-08: 5-second polling, 10-second budget (`NFR-RT-02`), endpoint and patient page built. F-09: same polling, `/staff/queue` built and tested |
-| `NFR-AUTO-01` | Notifications fire automatically | `F-14` | specified |
+| `NFR-AUTO-01` | Notifications fire automatically | `F-14` | tested (subscribed patients, `OQ-28`) |
 | `NFR-AUD-01` | Audit logging silent, non-blocking | `F-15` (resilience test) | tested — booking returns `201` with the audit sink failing (`audit.integration.test.ts`) |
 | `NFR-RBAC-01` | RBAC enforced server-side everywhere | `F-03` (guard sweep) | verified — `requireAuth` guard + 401/403 sweep tested |
 | `NFR-UX-01` | Call-next is a single click | `F-09` | tested — `f09-master-view-ui.cy.ts` (one request per press) |
-| `NFR-UX-02` | Browser-based, mobile-friendly, no install | all UI features | specified |
+| `NFR-UX-02` | Browser-based, mobile-friendly, no install | all UI features | specified (iPhone notifications need Add to Home Screen, `OQ-28`) |
 | `NFR-PERF-01…03`, `NFR-SEC-01…05`, `NFR-TEST-01`, `NFR-UX-03`, `NFR-OPS-01` | Not yet written | — | ⚠ undefined (`OQ-22`) |
 
 ## 4. Authentication checkpoint (2026-11-17)
@@ -103,7 +103,7 @@ booking panel. Their confirmation notifications (`FR-SBOOK-07`, `FR-FUP-06`) arr
 | `OQ-09` | `F-06` | decided |
 | `OQ-10` | `F-12`, `F-13`, `F-19` | decided; extended 2026-12-21 (`warned`) |
 | `OQ-11` | `F-04`, `F-05`, `F-09` | decided |
-| `OQ-12` | `F-02`, `F-14` | decided for F-02; open for F-14 |
+| `OQ-12` | `F-02`, `F-14` | decided (F-02 2026-10-29; F-14 2026-12-25: no delivery table) |
 | `OQ-13` | `F-08`, `F-09`, `F-10` | decided (F-10 override ordering 2026-12-21) |
 | `OQ-14` | `F-05`, `F-07`, `F-13`, `F-14` | decided |
 | `OQ-15` | `F-04`, `F-07`, `F-13`, `F-16` | decided (chain depth: 2026-12-21, `F-16`) |
@@ -119,8 +119,8 @@ booking panel. Their confirmation notifications (`FR-SBOOK-07`, `FR-FUP-06`) arr
 | `OQ-24` | `F-05`, `F-09`, `F-13` | decided 2026-12-23: sweep to `no_show` when the window ends (`FR-CHKIN-07`) |
 | `OQ-25` | `F-05`, `F-06` | decided 2026-11-22; reversed 2026-12-23 (a missed visit stays a no-show) |
 | `OQ-27` | `F-03`, `F-08`, `F-09` | decided 2026-12-21: patient only |
-| `OQ-28` | `F-14`, `F-02`, `F-03` | open: Web Push coverage gaps (no subscription, iPhone install, password reset) |
-| `D-01`…`D-06` | `F-01` (+ `F-07`, `F-14`) | decided (`D-06` 2026-12-23: Web Push) |
+| `OQ-28` | `F-14`, `F-02`, `F-03` | decided 2026-12-25: banner, iPhone home-screen exception, reset by email |
+| `D-01`…`D-06` | `F-01` (+ `F-07`, `F-14`) | decided (`D-06` 2026-12-23: Web Push; reset email 2026-12-25) |
 
 ## 6. Functional-requirement index
 
@@ -179,7 +179,7 @@ whether it is done. `Status` follows the same vocabulary.
 | `FR-BOOK-03` | `POST /appointments` | removed cap | decided |
 | `FR-BOOK-04` | `POST /appointments` | PM window/future-slot validation | tested |
 | `FR-BOOK-05` | `POST /appointments` | time-block exclusion | tested |
-| `FR-BOOK-06` | → `F-14` | notification job ≤1 (also covers staff bookings, `FR-SBOOK-07`) | specified |
+| `FR-BOOK-06` | → `F-14` | one confirmation per booking (`notifications.integration.test.ts`) | tested |
 | `FR-BOOK-07` | `GET /appointments` | ownership integration + dashboard upcoming and patient-role-guard Cypress | tested |
 | `FR-BOOK-08` | `POST /appointments` | suspended negative | tested |
 | `FR-BOOK-09` | `GET /appointments/availability` | slot generation + defaults integration + F-04 Cypress | tested |
@@ -342,17 +342,21 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 
 | ID | API / artifact | Test | Status |
 |---|---|---|---|
-| `FR-NOTIF-01` | `POST /appointments` | one-send integration | specified |
-| `FR-NOTIF-02` | cron job | next-day selection unit (mock clock) | specified ⚠ |
-| `FR-NOTIF-03` | — | no-manual-trigger check | specified |
-| `FR-NOTIF-04` | idempotency key | repeat-run integration | specified ⚠ |
-| `FR-NOTIF-05` | delivery log | integration (blocked: `OQ-12`) | open ⚠ |
-| `FR-NOTIF-06` | booking resilience | provider-failure test | specified |
-| `FR-NOTIF-07` | stale reminders | cancelled/rescheduled negative | specified |
-| `FR-NOTIF-08` | notification content | payload assertion | specified |
-| `FR-NOTIF-09` | subscription routes | save/remove own subscription integration | specified |
-| `FR-NOTIF-10` | expired subscriptions | `410` removal integration | specified |
-| `FR-NOTIF-11` | `NotificationService` | fan-out to every subscription, push adapter stubbed | specified |
+| `FR-NOTIF-01` | `POST /appointments`, follow-up | one send per device (`notifications.integration.test.ts`) | tested |
+| `FR-NOTIF-02` | reminder job | 08:00 boundary, next day only, catch-up (`reminder-job.integration.test.ts`) | tested |
+| `FR-NOTIF-03` | — | no route sends a message (`access-control.integration.test.ts`) | tested |
+| `FR-NOTIF-04` | `reminder_sent_at` | repeat and concurrent runs (`reminder-job.integration.test.ts`) | tested |
+| `FR-NOTIF-05` | server log | failing adapter is logged (`notifications.integration.test.ts`) | tested |
+| `FR-NOTIF-06` | after-commit `dispatch` | throwing push adapter, booking `201` (`notifications.integration.test.ts`) | tested |
+| `FR-NOTIF-07` | stale reminders | statuses and reschedule (`reminder-job.integration.test.ts`) | tested |
+| `FR-NOTIF-08` | templates | payload assertion (`notifications.integration.test.ts`, `reminder-job.integration.test.ts`) | tested |
+| `FR-NOTIF-09` | `POST`/`DELETE /notifications/subscriptions` | save, update, own-only remove (`notifications.integration.test.ts`) | tested |
+| `FR-NOTIF-10` | push adapter | `410` removal (`notifications.integration.test.ts`) | tested |
+| `FR-NOTIF-11` | `NotificationService` | fan-out to every subscription (`notifications.integration.test.ts`) | tested |
+| `FR-NOTIF-12` | dashboard banner and bell | `f14-notifications-ui.cy.ts` | tested |
+| `FR-NOTIF-13` | iPhone guide, manifest | `f14-notifications-ui.cy.ts` | tested |
+| `FR-NOTIF-14` | reset email | working link, unknown email, SMTP failure (`notifications.integration.test.ts`) | tested |
+| `FR-NOTIF-15` | warning notification | one send, no notes (`notifications.integration.test.ts`) | tested |
 
 ### `F-15` Audit Logging — `features/F-15-audit-logging.md`
 
@@ -376,7 +380,7 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-FUP-03` | completed-parent rule, unknown/malformed id | `followup.integration.test.ts` | tested |
 | `FR-FUP-04` | `F-04` slot rules; no cap (`OQ-15`) | `followup.integration.test.ts` (taken, blocked, past, grid, PM, suspended, removed doctor) | tested |
 | `FR-FUP-05` | links in schedule, Master View, patient records | `followup.integration.test.ts`; `f16-followup-ui.cy.ts` | tested |
-| `FR-FUP-06` | → `F-14` | shares the booking path; email test moves to `F-14` | deferred to `F-14` |
+| `FR-FUP-06` | → `F-14` | same helper as `POST /appointments` (`sendBookingConfirmation`) | tested |
 | `FR-FUP-07` | unlimited depth, several per visit | `followup.integration.test.ts` (depth 2, two from one visit) | tested |
 | `FR-FUP-08` | audit details | `followup.integration.test.ts` | tested |
 | `FR-FUP-UI-01`…`05` | Schedule, Queue, Records | `f16-followup-ui.cy.ts`; `f16-followup-e2e.cy.ts` | tested |
@@ -417,7 +421,7 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-SBOOK-04` | service/doctor/slot selection | `f18-schedule-ui.cy.ts` | tested |
 | `FR-SBOOK-05` | service clash disables confirm | `f18-schedule-ui.cy.ts` | tested |
 | `FR-SBOOK-06` | staff `POST /appointments` with `patient_id` | `schedule.integration.test.ts` (success, missing `patient_id`, suspended) | tested |
-| `FR-SBOOK-07` | confirmation notification | shares the patient booking path; `push-stub` test moves to `F-14` | deferred to `F-14` |
+| `FR-SBOOK-07` | confirmation notification | staff booking confirms to the patient (`notifications.integration.test.ts`) | tested |
 | `FR-SBOOK-08` | audit `on_behalf` | `schedule.integration.test.ts` | tested |
 | `FR-SBOOK-09` | `409` keeps the form | `f18-schedule-ui.cy.ts` | tested |
 | `FR-SBLK-01` | Block Time / cell → `F-11` dialog | `f18-schedule-ui.cy.ts`; `f18-schedule-e2e.cy.ts` | tested |
@@ -441,7 +445,7 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-MED-09` | notes rules | action integration (`400`); Cypress validation | tested |
 | `FR-MED-10` | status-dependent actions | Cypress | tested |
 | `FR-MED-11` | `PATCH /accounts/:id/warn` | action integration | tested |
-| `FR-MED-12` | warning notification → `F-14` | `push-stub` integration (with `F-14`) | specified |
+| `FR-MED-12` | warning notification → `F-14` | one send, no notes (`notifications.integration.test.ts`) | tested |
 | `FR-MED-13` | `PATCH /accounts/:id/keep-suspended` | action integration | tested |
 | `FR-MED-14` | clear flag via reinstate | action integration | tested |
 | `FR-MED-15` | reinstate notes; suspend unchanged | action integration | tested |

@@ -4,7 +4,7 @@ title: API — Auth
 status: active
 parent: docs/SPEC.md
 related: [api/_conventions.md, index/roles-and-rbac.md, features/F-02-patient-auth.md, features/F-03-staff-provisioning-rbac.md]
-last_verified: 2026-12-21
+last_verified: 2026-12-25
 ---
 
 # API — Auth
@@ -97,9 +97,10 @@ name is still returned. No other field is sent. No session is `401`; an admin is
   attribute.
 - Failed-login throttling is stored in `LoginAttempt`, so limits survive API restarts and can be
   shared across API instances.
-- Password reset token creation calls a delivery adapter. The current adapter only records a
-  delivery request; real delivery is undecided (`F-14` is Web Push only, `OQ-28`) and raw tokens are
-  never logged.
+- Password reset token creation hands the link `${WEB_APP_URL}/reset-password?token=…` to the email
+  adapter of `NotificationService` (`F-14`, `OQ-28` decided 2026-12-25). The email is sent without being
+  awaited, so the `202` response takes the same time and reads the same whether or not the account
+  exists, and an SMTP failure is only logged (`FR-NOTIF-14`). Raw tokens are never logged.
 - Audit events: token issuance, password reset, staff creation, deactivation and reactivation (`F-15`).
 - Integration coverage is in `apps/api/test/auth.integration.test.ts`; Cypress API E2E coverage is
   in `cypress/e2e/auth.cy.ts`. Both use the configured PostgreSQL-backed API.

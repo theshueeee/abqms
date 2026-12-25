@@ -141,10 +141,9 @@ it they can book an appointment for a patient and block a doctor's time. Doctors
 - Built: `GET /appointments/schedule`, `GET /patients/search`, the `on_behalf` audit details on staff
   bookings, and `/staff/schedule` (`apps/web/src/app/staff/schedule/`). The `F-11` time-off dialog was
   moved to `apps/web/src/app/staff/time-off-dialog.tsx` so Settings and the schedule share it unchanged.
-- **Notification deferred to `F-14`.** No notification system exists yet (`F-14` will use Web Push), and
-  patient bookings send nothing either.
-  Staff bookings go through the same `POST /appointments` path, so `FR-SBOOK-07` is met as soon as
-  `F-14` hooks that path. The "notification enqueued once" test moves to `F-14`.
+- **Notification delivered by `F-14` (2026-12-25).** Staff bookings go through the same
+  `POST /appointments` path, so the patient gets the same push confirmation (`FR-SBOOK-07`). Tested in
+  `apps/api/test/notifications.integration.test.ts`.
 - The Away status considers any active time block covering the current moment, including one outside
   the PM window (a morning-only block makes a doctor Away during the morning).
 - Tests: `apps/api/test/schedule.integration.test.ts`, `cypress/e2e/f18-schedule-ui.cy.ts` (mocked),

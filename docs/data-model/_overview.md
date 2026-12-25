@@ -40,7 +40,7 @@ by domain; this file holds the ERD, the relationship summary and the conventions
 
 - Primary keys are `UUID`.
 - Every entity carries `created_at` / `updated_at` unless noted otherwise.
-- Timestamps are stored as `DateTime`; **timezone policy is undecided** — `OQ-14`.
+- Timestamps are stored as `DateTime` in UTC and shown in `Asia/Kuala_Lumpur` (UTC+8) — `OQ-14`, decided 2026-11-21.
 - Enums are Prisma enums; the current value sets are low-level facts and changing one is a spec change.
 - `TimeBlock` uses `deleted_at` soft deletion; released blocks are excluded from normal reads and
   availability checks while remaining auditable (`OQ-07`).
@@ -55,5 +55,5 @@ by domain; this file holds the ERD, the relationship summary and the conventions
 | 4 | `QueueTicket.appointment_id` is a non-null 1:1, but unregistered walk-ins have no `Patient`/`Appointment` | `OQ-04` |
 | 5 | No room/capacity entity exists although `F-09` requires a capacity check | `OQ-05` — a `Room` entity exists since `F-17`; the capacity rule stays open |
 | 6 | `cancellation_reason_id` is nullable in the model but required by the cancel contract — **resolved** by `OQ-09` (2026-11-22): two `CHECK` constraints enforce it | `OQ-09` |
-| 7 | No notification-delivery or password-reset token tables exist | `OQ-12` |
+| 7 | No notification-delivery or password-reset token tables exist — **resolved** by `OQ-12`: `PasswordResetToken` (2026-10-29); no delivery table, `Appointment.reminder_sent_at` instead (2026-12-25) | `OQ-12` |
 | 8 | Queue ordering has no tie-break rule, so `original/current_position` is unsafe under concurrency | `OQ-13` |

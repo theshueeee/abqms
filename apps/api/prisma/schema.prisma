@@ -121,6 +121,7 @@ model Patient {
   updated_at                 DateTime            @updatedAt
   sessions                   Session[]
   reset_tokens               PasswordResetToken[]
+  push_subscriptions         PushSubscription[]
   appointments               Appointment[]
   cancelled_appointments Appointment[] @relation("AppointmentCancelledByPatient")
   reschedule_logs            RescheduleLog[]
@@ -185,6 +186,20 @@ model Room {
   queue_tickets QueueTicket[]
 }
 
+// F-14 / D-06: one browser push subscription per patient device. Deleted when the push service
+// answers 404 or 410 (FR-NOTIF-10).
+model PushSubscription {
+  subscription_id String   @id @default(uuid()) @db.Uuid
+  patient_id      String   @db.Uuid
+  endpoint        String   @unique
+  p256dh          String
+  auth            String
+  created_at      DateTime @default(now())
+  patient         Patient  @relation(fields: [patient_id], references: [patient_id], onDelete: Cascade)
+
+  @@index([patient_id])
+}
+
 model AppointmentType {
   appointment_type_id     String        @id @default(uuid()) @db.Uuid
   appointment_type        String
@@ -207,6 +222,8 @@ model Appointment {
   cancelled_by_patient_id String?        @db.Uuid
   cancelled_by_staff_id String?          @db.Uuid
   cancelled_at         DateTime?
+  // F-14 / OQ-12: set when the day-before reminder is claimed; cleared when the visit is rescheduled.
+  reminder_sent_at     DateTime?
   created_at           DateTime          @default(now())
   updated_at           DateTime          @updatedAt
   patient              Patient           @relation(fields: [patient_id], references: [patient_id])

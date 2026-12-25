@@ -38,7 +38,7 @@ Argon2id with a 12-character minimum, and hashed single-use reset tokens.
 | `FR-AUTH-02` | Login accepts IC or Matric No. + password (blocked — `OQ-01`) | `POST /auth/login` |
 | `FR-AUTH-03` | Login resolves role server-side; client never asserts a role | `POST /auth/login` |
 | `FR-AUTH-04` | Passwords stored only as hashes (`OQ-22` decides algorithm) | all |
-| `FR-AUTH-05` | Forgot-password issues a single-use expiring token and never reveals whether an account exists | `POST /auth/forgot-password` |
+| `FR-AUTH-05` | Forgot-password issues a single-use expiring token and never reveals whether an account exists. The reset link is emailed by `F-14` (`FR-NOTIF-14`, `OQ-28`) | `POST /auth/forgot-password` |
 | `FR-AUTH-06` | Reset-password consumes the token and re-hashes the password | `POST /auth/reset-password` |
 | `FR-AUTH-07` | Repeated failed logins are rate-limited | `POST /auth/login` |
 | `FR-AUTH-08` | Patient reads their own records (bookings, tickets, reschedules) (`OQ-19`, decided 2026-12-21) | `GET /patients/me/records` |

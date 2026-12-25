@@ -64,6 +64,8 @@ before(async () => {
           booking_channel: "walk_in",
           status: "checked_in",
         },
+        // Only the id: later migrations add Appointment columns this replayed schema does not have yet.
+        select: { appointment_id: true },
       });
       await scratch.queueTicket.create({
         data: {

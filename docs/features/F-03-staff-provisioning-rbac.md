@@ -101,8 +101,9 @@ tracking, invalid roles, inactive staff, patient refusal, and unauthenticated ac
 ## Known limits
 
 - An email already shared by a patient and an admin is not repaired; login still picks the patient.
-- The app has no channel for sending a first password (`F-14` is Web Push only, `OQ-28`); the adding
-  admin shares it privately.
+- A first password is never sent by the app (`OQ-28`, decided 2026-12-25: email carries reset links
+  only); the adding admin shares it privately. The new admin can then use Forgot Password, whose link
+  goes by email (`F-14`).
 
 ## Commit scope
 

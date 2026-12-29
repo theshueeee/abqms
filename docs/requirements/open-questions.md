@@ -562,6 +562,16 @@ staff-assisted reset).
    emailed.
 4. `OQ-12` decided the same day: no `NotificationLog`.
 
+## OQ-29 — May an outside AI service receive real patients' attendance facts?
+
+**Problem:** `F-20` sends a patient's attendance counts and event timings to an outside AI service. They carry
+no identity (`FR-AIR-06`), but they still describe a real clinic patient. Free tiers may keep what they receive
+or use it to improve their products, and their limits and terms change.
+**Affects:** `F-20`
+**Status: open.** Before the AI summary is turned on with real patients: the clinic approves it, the chosen
+service's data terms are read and recorded here, and the privacy notice is checked. Building it, and a demo with
+made-up patients, can go ahead.
+
 ---
 
 ## Resolving an entry

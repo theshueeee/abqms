@@ -39,6 +39,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-17` | Doctor & Room Management (Admin Settings) | complete | shipped | — | 12 | `feat(F-17)` |
 | `F-18` | Staff Schedule Calendar | complete | shipped | — | 22 | `feat(F-18)` |
 | `F-19` | Suspension Mediation Portal | complete | shipped | — | 18 | `feat(F-19)` |
+| `F-20` | AI-Assisted Account Review | complete | specified | — | 13 | `feat(F-20)` |
 
 **Suggested build order** (respecting dependencies):
 `F-01` → `F-02`, `F-03` → `F-11` → `F-04` → `F-05`, `F-06` → `F-12` → `F-07` → `F-08`, `F-09` →
@@ -101,7 +102,7 @@ booking panel. Their confirmation notifications (`FR-SBOOK-07`, `FR-FUP-06`) arr
 | `OQ-07` | `F-11`, `F-15` | decided |
 | `OQ-08` | `F-15`, `F-12`, `F-14` | decided 2026-12-21 |
 | `OQ-09` | `F-06` | decided |
-| `OQ-10` | `F-12`, `F-13`, `F-19` | decided; extended 2026-12-21 (`warned`) |
+| `OQ-10` | `F-12`, `F-13`, `F-19`, `F-20` | decided; extended 2026-12-21 (`warned`) |
 | `OQ-11` | `F-04`, `F-05`, `F-09` | decided |
 | `OQ-12` | `F-02`, `F-14` | decided (F-02 2026-10-29; F-14 2026-12-25: no delivery table) |
 | `OQ-13` | `F-08`, `F-09`, `F-10` | decided (F-10 override ordering 2026-12-21) |
@@ -120,6 +121,7 @@ booking panel. Their confirmation notifications (`FR-SBOOK-07`, `FR-FUP-06`) arr
 | `OQ-25` | `F-05`, `F-06` | decided 2026-11-22; reversed 2026-12-23 (a missed visit stays a no-show) |
 | `OQ-27` | `F-03`, `F-08`, `F-09` | decided 2026-12-21: patient only |
 | `OQ-28` | `F-14`, `F-02`, `F-03` | decided 2026-12-25: banner, iPhone home-screen exception, reset by email |
+| `OQ-29` | `F-20` | open: needed before the AI summary is used with real patients |
 | `D-01`…`D-06` | `F-01` (+ `F-07`, `F-14`) | decided (`D-06` 2026-12-23: Web Push; reset email 2026-12-25) |
 
 ## 6. Functional-requirement index
@@ -452,6 +454,26 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-MED-16` | `ModerationAction` + audit | action integration | tested |
 | `FR-MED-17` | concurrent `409` | concurrency integration | tested |
 | `FR-MED-18` | `cancelled_at` on cancel | cancel integration | tested |
+
+
+### `F-20` AI-Assisted Account Review — `features/F-20-ai-assisted-account-review.md`
+
+| ID | API / artifact | Test | Status |
+|---|---|---|---|
+| `FR-AIR-01` | concern level | unit thresholds | specified |
+| `FR-AIR-02` | `GET /accounts/review?status=suggested` | suggested integration | specified |
+| `FR-AIR-03` | `PATCH /accounts/:id/dismiss-suggestion` | action integration | specified |
+| `FR-AIR-04` | `PATCH /accounts/:id/flag` | action integration | specified |
+| `FR-AIR-05` | `POST /accounts/:id/ai-summary` | summary integration; Cypress | specified |
+| `FR-AIR-06` | allow-listed facts only | unit; captured-request integration | specified |
+| `FR-AIR-07` | reply validation | unit; `502` integration | specified |
+| `FR-AIR-08` | AI changes nothing | integration; Cypress | specified |
+| `FR-AIR-09` | summary reuse | summary integration | specified |
+| `FR-AIR-10` | decision saved on the summary | action integration | specified |
+| `FR-AIR-11` | agreement figure | review integration; Cypress | specified |
+| `FR-AIR-12` | AI off or failing | `429`/`502`/`503` integration; Cypress | specified |
+| `FR-AIR-13` | role guard; audit | patient `403` and audit integration | specified |
+
 ---
 
 ## 7. How to update this file

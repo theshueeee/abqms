@@ -33,7 +33,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-11` | Time-Block Management | complete | shipped | — | 10 | `feat(F-11)` |
 | `F-12` | Flagging & Suspension Review | complete | shipped | — | 11 | `feat(F-12)` |
 | `F-13` | Analytics Dashboard | complete | shipped | — | 11 | `feat(F-13)` |
-| `F-14` | Notifications | complete | tested | — | 15 | `feat(F-14)` |
+| `F-14` | Notifications | complete | shipped | — | 15 | `feat(F-14)` |
 | `F-15` | Audit Logging | complete | shipped | — | 8 | `feat(F-15)` |
 | `F-16` | Follow-up Booking | complete | shipped | — | 8 | `feat(F-16)` |
 | `F-17` | Doctor & Room Management (Admin Settings) | complete | shipped | — | 12 | `feat(F-17)` |

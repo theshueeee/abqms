@@ -2,7 +2,7 @@
 id: F-14
 title: Notifications (Confirmation & Reminders)
 spec_status: complete
-delivery_status: tested
+delivery_status: shipped
 blocked_by: []
 parent: docs/SPEC.md
 related: [data-model/audit-notification.md, requirements/non-functional.md, api/appointments.md, api/notifications.md, api/auth.md]

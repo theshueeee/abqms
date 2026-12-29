@@ -27,8 +27,8 @@ ends there by decision.
 Inside `PatientShell`, a teal panel with:
 
 - a status dot and the title `Live Queue — Dental Clinic` (the screenshot's clinic name was replaced);
-- `Now Serving` with the queue number, or a dash when nobody has been called;
-- `Your Ticket`: queue number, patients ahead, estimated wait, and the room when the ticket has one
+- `Now Serving` with the queue number, or `No one is being served right now` (replaced a dash, 2026-12-29);
+- `Your Ticket`: queue number, the patient's own name (added 2026-12-29), patients ahead, estimated wait, and the room when the ticket has one
   (added to the screenshot by decision);
 - `Up Next`: the tickets ahead in queue order, then the patient's own, marked `YOU`. Two columns on
   mobile, four from the `sm` breakpoint.
@@ -38,7 +38,7 @@ Inside `PatientShell`, a teal panel with:
 | State | What the patient sees |
 |---|---|
 | Loading | `Loading your queue...` |
-| Waiting | Patients ahead and estimated wait |
+| Waiting | Patients ahead and estimated wait, or `You're next` when no one is ahead |
 | Called | `It's your turn. Please go in now.` |
 | In progress | `Your visit is in progress.` |
 | No active ticket | Explanation and `Back to home`; the page keeps checking |
@@ -56,7 +56,8 @@ Inside `PatientShell`, a teal panel with:
 
 ## Integration
 
-`GET /api/appointments` and `GET /api/queue/live/:doctor_id` (`api/walkin-queue.md`).
+`GET /api/appointments` and `GET /api/queue/live/:doctor_id` (`api/walkin-queue.md`). The name comes from the
+patient's own appointments; the queue response carries no names (`FR-QUEUE-05`).
 
 ## Tests
 

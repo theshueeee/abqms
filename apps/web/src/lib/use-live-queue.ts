@@ -34,9 +34,17 @@ type QueueState =
   | { view: "loading" }
   | { view: "error"; message: string }
   | { view: "empty"; outOfDate: boolean }
-  | { view: "ticket"; queue: LiveQueue; outOfDate: boolean };
+  // The signed-in patient's own name; the queue response carries no names (FR-QUEUE-05).
+  | { view: "ticket"; queue: LiveQueue; patientName: string | null; outOfDate: boolean };
 
-type Appointment = { doctor_id: string; scheduled_datetime: string; status: string };
+type Appointment = {
+  doctor_id: string;
+  scheduled_datetime: string;
+  status: string;
+  patient?: { full_name: string };
+};
+
+type FoundQueue = { doctorId: string; patientName: string | null; queue: LiveQueue };
 
 function get<T>(path: string): Promise<T> {
   // A request that never answers would otherwise stop the polling for good.
@@ -57,7 +65,7 @@ async function fetchQueue(doctorId: string): Promise<LiveQueue | null> {
   }
 }
 
-async function findQueue(): Promise<{ doctorId: string; queue: LiveQueue } | null> {
+async function findQueue(): Promise<FoundQueue | null> {
   const { appointments } = await get<{ appointments: Appointment[] }>("/appointments");
   const today = clinicDay(new Date());
   const doctorIds = appointments
@@ -67,7 +75,7 @@ async function findQueue(): Promise<{ doctorId: string; queue: LiveQueue } | nul
 
   for (const doctorId of new Set(doctorIds)) {
     const queue = await fetchQueue(doctorId);
-    if (queue) return { doctorId, queue };
+    if (queue) return { doctorId, patientName: appointments[0]?.patient?.full_name ?? null, queue };
   }
   return null;
 }
@@ -82,15 +90,14 @@ export function useLiveQueue() {
     let running = false;
     let refreshAgain = false;
     let timer: number | undefined;
-    let doctorId: string | null = null;
+    let last: FoundQueue | null = null;
 
     async function load() {
-      const current = doctorId ? await fetchQueue(doctorId) : null;
-      if (current) return current;
+      const current = last ? await fetchQueue(last.doctorId) : null;
+      if (last && current) return (last = { ...last, queue: current });
       // No doctor yet, or the ticket has gone: look again before saying there is none.
-      const found = await findQueue();
-      doctorId = found?.doctorId ?? null;
-      return found?.queue ?? null;
+      last = await findQueue();
+      return last;
     }
 
     async function poll() {
@@ -102,9 +109,11 @@ export function useLiveQueue() {
       }
       running = true;
       try {
-        const queue = await load();
+        const found = await load();
         if (!stopped) {
-          setState(queue ? { view: "ticket", queue, outOfDate: false } : { view: "empty", outOfDate: false });
+          setState(found
+            ? { view: "ticket", queue: found.queue, patientName: found.patientName, outOfDate: false }
+            : { view: "empty", outOfDate: false });
         }
       } catch (error) {
         if (stopped) return;

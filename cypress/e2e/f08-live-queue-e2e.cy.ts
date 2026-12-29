@@ -64,7 +64,7 @@ const password = "correct horse battery staple";
 
                   cy.window().then((window) => { Object.assign(window, { notReloaded: true }); });
                   cy.task("completeQueueTicket", first.queue_ticket.ticket_id);
-                  cy.contains("0 patients ahead", { timeout: 10000 }).should("be.visible");
+                  cy.contains("You're next", { timeout: 10000 }).should("be.visible");
                   cy.window().should("have.property", "notReloaded", true);
                 });
             });
@@ -128,7 +128,7 @@ const password = "correct horse battery staple";
                   cy.get("#password").type(password, { log: false });
                   cy.get("form").submit();
                   cy.contains("a", "View Live Queue").click();
-                  cy.contains("section", "Your Ticket").should("contain", "0 patients ahead");
+                  cy.contains("section", "Your Ticket").should("contain", "You're next");
 
                   cy.window().then((window) => { Object.assign(window, { notReloaded: true }); });
                   cy.task("emergencyOverride", {

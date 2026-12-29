@@ -2,7 +2,7 @@
 id: F-20
 title: AI-Assisted Account Review
 spec_status: complete
-delivery_status: specified
+delivery_status: specified  # part 1 of 2 built
 blocked_by: []
 parent: docs/SPEC.md
 related: [api/accounts.md, data-model/moderation.md, frontend/pages/staff-compliance.md, features/F-12-flagging-and-suspension.md, features/F-19-suspension-mediation-portal.md]
@@ -144,6 +144,16 @@ No automated test calls the real AI service; a local stub stands in for it.
 
 `OQ-29` — approval to use an outside AI service with real patients. It does not block building or a demo with
 made-up patients. It blocks turning the AI summary on in production.
+
+## Implementation status
+
+Built in two parts.
+
+- **Part 1 (built and tested 2026-12-29):** `FR-AIR-01`…`FR-AIR-04`, and `FR-AIR-13` for flag and dismiss. The
+  contract is in `api/accounts.md`. Its migration only adds the `suggestion_dismissed` enum value. Tests:
+  `moderation-signals.test.ts`, `mediation.integration.test.ts` and `f20-suggested-ui.cy.ts`.
+- **Part 2 (not built):** the AI summary and agreement record (`FR-AIR-05`…`FR-AIR-12`), with the
+  `AiReviewSummary` table in its own migration. `ai`, `ai_summary` and `summary_id` arrive with it.
 
 ## Commit scope
 

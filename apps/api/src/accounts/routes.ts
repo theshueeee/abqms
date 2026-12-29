@@ -44,8 +44,14 @@ const requiredNotesSchema = z.object({
   expected_status: expectedStatus,
 });
 
+// FR-AIR-04: the flagging reason an admin confirms.
+const flagSchema = z.object({
+  reason: z.string().trim().min(1).max(500),
+  expected_status: expectedStatus,
+});
+
 const reviewQuerySchema = z.object({
-  status: z.enum(["all", "flagged", "suspended", "warned"]).default("all"),
+  status: z.enum(["all", "suggested", "flagged", "suspended", "warned"]).default("all"),
   q: z
     .string()
     .trim()
@@ -103,6 +109,8 @@ const ACTION_PATHS: Record<ReviewAction, string> = {
   warn: "warn",
   keep_suspended: "keep-suspended",
   reinstate: "reinstate",
+  flag: "flag",
+  dismiss_suggestion: "dismiss-suggestion",
 };
 
 const ACTION_EVENTS: Record<ReviewAction, AuditEvent> = {
@@ -110,6 +118,8 @@ const ACTION_EVENTS: Record<ReviewAction, AuditEvent> = {
   warn: "account.warn",
   keep_suspended: "account.keep_suspended",
   reinstate: "account.reinstate",
+  flag: "account.flag",
+  dismiss_suggestion: "account.dismiss_suggestion",
 };
 
 const ACTION_FAILURES: Record<ReviewAction, string> = {
@@ -117,6 +127,8 @@ const ACTION_FAILURES: Record<ReviewAction, string> = {
   warn: "Unable to issue warning",
   keep_suspended: "Unable to record the review",
   reinstate: "Unable to reinstate account",
+  flag: "Unable to flag account",
+  dismiss_suggestion: "Unable to dismiss the suggestion",
 };
 
 // Runs one review action and maps its result to the HTTP contract in api/accounts.md.
@@ -384,6 +396,24 @@ export function createAccountsRouter(): Router {
     const input = parseNotes(request.body, response);
     if (!input) return;
     await handleAction(request, response, "keep_suspended", { ...input, notes: input.admin_notes }, patientId);
+  });
+
+  // FR-AIR-04: an admin flags an active account, usually from the Suggested tab.
+  router.patch("/:id/flag", requireAuth(ADMIN_ROLES), async (request: AuthenticatedRequest, response) => {
+    const patientId = parsePatientId(request, response);
+    if (!patientId) return;
+    const input = parse(flagSchema, request.body, response);
+    if (!input) return;
+    await handleAction(request, response, "flag", input, patientId);
+  });
+
+  // FR-AIR-03: Dismiss takes the same optional notes as Reinstate.
+  router.patch("/:id/dismiss-suggestion", requireAuth(ADMIN_ROLES), async (request: AuthenticatedRequest, response) => {
+    const patientId = parsePatientId(request, response);
+    if (!patientId) return;
+    const input = parse(reinstateSchema, request.body, response);
+    if (!input) return;
+    await handleAction(request, response, "dismiss_suggestion", { ...input, notes: input.admin_notes || undefined }, patientId);
   });
 
   return router;

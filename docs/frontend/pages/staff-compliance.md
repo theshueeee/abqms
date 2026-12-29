@@ -4,7 +4,7 @@ title: Staff Compliance — Suspension Mediation Portal
 status: implemented
 parent: docs/frontend/_overview.md
 related: [features/F-19-suspension-mediation-portal.md, features/F-12-flagging-and-suspension.md, api/accounts.md]
-last_verified: 2026-12-21
+last_verified: 2026-12-29
 ---
 
 # Staff Compliance — Suspension Mediation Portal
@@ -25,10 +25,10 @@ The two-list layout and its `f12-compliance-ui.cy.ts` assertions are retired whe
 
 ## Application mapping
 
-- Route: `/staff/compliance?tab=all|flagged|suspended|warned&q=&page=&patient=`
+- Route: `/staff/compliance?tab=all|suggested|flagged|suspended|warned&q=&page=&patient=`
 - Role: Admin only. Patient sessions redirect to `/patient/dashboard`, and missing sessions go to
   `/login` (`BR-07`).
-- Owning feature: `F-19` (built on `F-12`)
+- Owning feature: `F-19` (built on `F-12`); suggestions and concern levels by `F-20`
 - Entry: staff navigation item **Account review**
 - Exit actions: the review actions in the panel
 
@@ -39,7 +39,7 @@ The two-list layout and its `f12-compliance-ui.cy.ts` assertions are retired whe
 - **Header:** the title "Suspension Mediation Portal" and the subtitle "Manage flagged patient
   accounts, review cancellation patterns, and decide on reinstatement."
 - **Toolbar card:** a search input ("Search patient name or IC...") and a segmented tab control
-  `All · Flagged · Suspended · Warned`, each showing its count.
+  `All · Suggested · Flagged · Suspended · Warned`, each showing its count.
 - **Table card:**
   - Columns are Patient (initial avatar and name), IC Number, Flags / Issues and Last Action.
   - Flags / Issues uses an icon and colour by signal: red warning triangle for late cancellations,
@@ -63,7 +63,8 @@ The two-list layout and its `f12-compliance-ui.cy.ts` assertions are retired whe
        Suspended** side by side (outlined).
      - Flagged: **Suspend Account** (full width, filled red), then **Issue Warning** and **Clear
        flag** (outlined).
-     - Warned or active: no buttons. The line "No action needed. Showing history only." is shown.
+     - Suggested (`F-20`): **Flag account** (full width, filled teal), then **Dismiss** (outlined).
+     - Warned or active, and not suggested: no buttons. The line "No action needed. Showing history only." is shown.
 
 ### Mobile (< 768px)
 
@@ -72,16 +73,24 @@ The two-list layout and its `f12-compliance-ui.cy.ts` assertions are retired whe
 - The review panel opens as a full-screen sheet with a back button.
 - No horizontal page scrolling at 390px.
 
+### Concern level (`F-20`)
+
+A chip, "High concern" (red), "Medium concern" (amber) or "Low concern" (grey), sits under Flags / Issues on
+each row and beside the status chip in the panel. The panel also lists every count, for example "3 no-shows,
+1 late cancellation in 90 days".
+
 ## States and behavior
 
 - **Loading:** table skeleton rows, and a timeline skeleton in the panel.
 - **Empty:**
   - The "All" tab with nothing: "No accounts need review."
-  - Other tabs: "No flagged accounts." / "No suspended accounts." / "No warnings in the last 90 days."
+  - Other tabs: "No suggested accounts right now." / "No flagged accounts." / "No suspended accounts." / "No warnings in the last 90 days."
   - A search with no match: "No patients match "<q>"."
 - **Error:** a retryable alert with **Try again** for the table or the panel, each on its own.
 - **Validation:** pressing Issue Warning, Keep Suspended or Suspend with empty notes shows "Enter
   notes before <action>" under the textarea. Nothing is sent.
+- **Confirm (Flag account):** the dialog has a required Reason, filled in from the counts and editable, and
+  says the patient can still sign in and book. Dismiss needs no confirmation; its notes are optional.
 - **Confirm:** Suspend and Issue Warning ask for confirmation in a small dialog. Issue Warning's
   dialog says the patient will be notified.
 - **Saving:** all actions and the textarea are disabled.
@@ -102,6 +111,8 @@ The two-list layout and its `f12-compliance-ui.cy.ts` assertions are retired whe
 | Suspend | `PATCH /api/accounts/:id/suspend { reason, admin_notes }` (the notes are used as the reason) |
 | Issue Warning | `PATCH /api/accounts/:id/warn { admin_notes }` |
 | Keep Suspended | `PATCH /api/accounts/:id/keep-suspended { admin_notes }` |
+| Flag account | `PATCH /api/accounts/:id/flag { reason }` |
+| Dismiss | `PATCH /api/accounts/:id/dismiss-suggestion { admin_notes? }` |
 | Reinstate / Clear flag | `PATCH /api/accounts/:id/reinstate { admin_notes? }` |
 
 The role is read from `GET /auth/me`, and nothing loads until it is confirmed as `admin`.

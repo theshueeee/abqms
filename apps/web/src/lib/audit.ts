@@ -72,6 +72,8 @@ const ACTION_LABELS: Record<string, { label: string; tone: ActionTone }> = {
   "account.reinstate": { label: "Status Updated", tone: "plain" },
   "account.warn": { label: "Warned", tone: "plain" },
   "account.keep_suspended": { label: "Status Updated", tone: "plain" },
+  "account.flag": { label: "Flagged", tone: "override" },
+  "account.dismiss_suggestion": { label: "Suggestion Dismissed", tone: "plain" },
   "timeblock.create": { label: "Created", tone: "created" },
   "timeblock.release": { label: "Deleted", tone: "plain" },
   "doctor.create": { label: "Created", tone: "created" },

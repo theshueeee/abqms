@@ -27,6 +27,8 @@ export const AUDIT_EVENTS = [
   "account.reinstate",
   "account.warn",
   "account.keep_suspended",
+  "account.flag",
+  "account.dismiss_suggestion",
   "timeblock.create",
   "timeblock.release",
   "doctor.create",

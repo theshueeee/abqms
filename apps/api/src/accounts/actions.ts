@@ -2,25 +2,28 @@ import { AccountStatus, ModerationActionType, Prisma, SuspensionOutcome } from "
 import { prisma } from "../db";
 import { mapStatusFromOutcome } from "../moderation/mapping";
 import { clinicNow } from "../queue/routes";
+import { isSuggested } from "./review";
 
-// F-12 + F-19 review actions. Each action runs in one transaction under a
+// F-12, F-19 and F-20 review actions. Each action runs in one transaction under a
 // patient-scoped advisory lock, re-reads the account inside it, and writes the
 // SuspensionRecord/Patient change together with one ModerationAction
-// (FR-MED-16, FR-MED-17).
+// (FR-MED-16, FR-MED-17). Flagging is the exception: its SuspensionRecord is
+// already the timeline event, so it writes no ModerationAction.
 
-export type ReviewAction = "suspend" | "warn" | "keep_suspended" | "reinstate";
+type RecordAction = "suspend" | "warn" | "keep_suspended" | "reinstate";
+export type ReviewAction = RecordAction | "flag" | "dismiss_suggestion";
 
 export type ActionInput = {
   staffId: string;
   notes?: string;
-  // The suspension reason (suspend only, F-12 contract).
+  // The suspension reason (F-12 contract) or the flagging reason (FR-AIR-04).
   reason?: string;
   // The status the reviewer saw. A different status means another admin acted first.
   expectedStatus?: AccountStatus;
 };
 
 export type ActionResult =
-  | { kind: "ok"; action: ModerationActionType; suspension: Prisma.SuspensionRecordGetPayload<object> | null }
+  | { kind: "ok"; action: ModerationActionType | "flagged"; suspension: Prisma.SuspensionRecordGetPayload<object> | null }
   | { kind: "not_found" }
   | { kind: "changed" }
   | { kind: "conflict"; error: string };
@@ -46,7 +49,7 @@ type Plan = {
   patientData: Prisma.PatientUpdateInput | null;
 };
 
-function planFor(action: ReviewAction, status: AccountStatus, input: ActionInput): Plan | { error: string } {
+function planFor(action: RecordAction, status: AccountStatus, input: ActionInput): Plan | { error: string } {
   switch (action) {
     case "suspend":
       if (status === "suspended") return { error: "Account is already suspended" };
@@ -89,12 +92,64 @@ function planFor(action: ReviewAction, status: AccountStatus, input: ActionInput
   }
 }
 
+// One instant for the record review and the action, so the timeline can pair them.
+// It is kept strictly after the patient's previous action (safe under the lock),
+// so "latest action" never depends on two actions sharing a millisecond.
+async function nextInstant(tx: Tx, patientId: string): Promise<Date> {
+  const previous = await tx.moderationAction.findFirst({
+    where: { patient_id: patientId },
+    orderBy: { created_at: "desc" },
+    select: { created_at: true },
+  });
+  const now = clinicNow();
+  return previous && previous.created_at >= now ? new Date(previous.created_at.getTime() + 1) : now;
+}
+
+// FR-AIR-04: an admin raises a flag; the account then goes through the usual F-19 review.
+async function flagAccount(tx: Tx, patientId: string, status: AccountStatus, reason: string): Promise<ActionResult> {
+  if (status !== "active") return { kind: "conflict", error: "Only an active account can be flagged" };
+  const suspension = await tx.suspensionRecord.create({
+    data: {
+      patient_id: patientId,
+      flagging_reason: reason,
+      triggered_by: "staff",
+      outcome: SuspensionOutcome.pending,
+      flagged_at: await nextInstant(tx, patientId),
+    },
+  });
+  await tx.patient.update({
+    where: { patient_id: patientId },
+    data: { account_status: mapStatusFromOutcome(SuspensionOutcome.pending), suspension_reason: reason },
+  });
+  return { kind: "ok", action: "flagged", suspension };
+}
+
+// FR-AIR-03: the dismissal is a review decision, so the patient returns only after a new incident.
+async function dismissSuggestion(tx: Tx, patientId: string, input: ActionInput): Promise<ActionResult> {
+  if (!(await isSuggested(tx, patientId, clinicNow()))) {
+    return { kind: "conflict", error: "Account is not suggested for review" };
+  }
+  await tx.moderationAction.create({
+    data: {
+      patient_id: patientId,
+      action: ModerationActionType.suggestion_dismissed,
+      staff_id: input.staffId,
+      notes: input.notes ?? null,
+      created_at: await nextInstant(tx, patientId),
+    },
+  });
+  return { kind: "ok", action: ModerationActionType.suggestion_dismissed, suspension: null };
+}
+
 export async function runReviewAction(patientId: string, action: ReviewAction, input: ActionInput): Promise<ActionResult> {
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`moderation:${patientId}`}))`;
     const patient = await tx.patient.findUnique({ where: { patient_id: patientId }, select: { account_status: true } });
     if (!patient) return { kind: "not_found" as const };
     if (input.expectedStatus && input.expectedStatus !== patient.account_status) return { kind: "changed" as const };
+
+    if (action === "flag") return flagAccount(tx, patientId, patient.account_status, input.reason!);
+    if (action === "dismiss_suggestion") return dismissSuggestion(tx, patientId, input);
 
     const plan = planFor(action, patient.account_status, input);
     if ("error" in plan) return { kind: "conflict" as const, error: plan.error };
@@ -104,16 +159,7 @@ export async function runReviewAction(patientId: string, action: ReviewAction, i
       return { kind: "conflict" as const, error: action === "suspend" ? "No pending flag to review" : "Account has no active suspension to review" };
     }
     const latestId = records[0]?.suspension_id ?? null;
-    // One instant for the record review and the action, so the timeline can pair them.
-    // It is kept strictly after the patient's previous action (safe under the lock),
-    // so "latest action" never depends on two actions sharing a millisecond.
-    const previous = await tx.moderationAction.findFirst({
-      where: { patient_id: patientId },
-      orderBy: { created_at: "desc" },
-      select: { created_at: true },
-    });
-    let reviewedAt = clinicNow();
-    if (previous && previous.created_at >= reviewedAt) reviewedAt = new Date(previous.created_at.getTime() + 1);
+    const reviewedAt = await nextInstant(tx, patientId);
 
     if (plan.from && plan.to) {
       await tx.suspensionRecord.updateMany({

@@ -1,19 +1,22 @@
-import { AppointmentStatus, ModerationActionType, Prisma, SuspensionOutcome } from "@prisma/client";
+import { AccountStatus, AppointmentStatus, ModerationActionType, Prisma, SuspensionOutcome } from "@prisma/client";
 import { prisma } from "../db";
 import {
+  CHECKIN_WINDOW_MS,
   SIGNAL_WINDOW_DAYS,
   SignalCounts,
   classifyCancellation,
+  concernLevel,
   minutesBefore,
   signalWindowStart,
   strongestSignal,
 } from "../moderation/signals";
 
 // F-19 read side: the mediation portal table (`GET /accounts/review`) and one
-// patient's incident timeline (`GET /accounts/:id/timeline`).
+// patient's incident timeline (`GET /accounts/:id/timeline`). F-20 adds the concern
+// level and the Suggested tab.
 
 export const PAGE_SIZE = 10;
-export type ReviewTab = "all" | "flagged" | "suspended" | "warned";
+export type ReviewTab = "all" | "suggested" | "flagged" | "suspended" | "warned";
 export type ReviewStatus = "flagged" | "suspended" | "warned" | "active";
 
 // The patient fields the portal shows. The ID type, password hash and
@@ -80,6 +83,7 @@ const ACTION_TITLES: Record<ModerationActionType, string> = {
   flag_cleared: "Flag cleared",
   warned: "Warning issued",
   kept_suspended: "Kept suspended",
+  suggestion_dismissed: "Suggestion dismissed",
 };
 
 const ACTION_LABELS: Record<ModerationActionType, string> = {
@@ -88,6 +92,7 @@ const ACTION_LABELS: Record<ModerationActionType, string> = {
   flag_cleared: "Flag cleared by",
   warned: "Warned by",
   kept_suspended: "Kept suspended by",
+  suggestion_dismissed: "Suggestion dismissed by",
 };
 
 type ModerationEvent = {
@@ -161,21 +166,31 @@ function matchesQuery(patient: PatientRow, q: string): boolean {
 // FR-MED-06: late cancellations, no-shows and reschedules over the window, for
 // a page of patients. Cancellations made after the check-in window closed
 // (including the decline path) count as no-shows, never as late.
-async function signalCounts(patientIds: string[], now: Date): Promise<Map<string, SignalCounts>> {
+// `latestIncident` is when the newest no-show or late cancellation happened; a missed visit
+// counts from the end of its check-in window (FR-AIR-02).
+type Behaviour = { counts: SignalCounts; latestIncident: Date | null };
+
+async function behaviourOf(client: Prisma.TransactionClient, patientIds: string[], now: Date): Promise<Map<string, Behaviour>> {
   const windowStart = signalWindowStart(now);
-  const counts = new Map(patientIds.map((id) => [id, { late_cancellations: 0, no_shows: 0, reschedules: 0 }]));
-  if (patientIds.length === 0) return counts;
+  const behaviour = new Map<string, Behaviour>(
+    patientIds.map((id) => [id, { counts: { late_cancellations: 0, no_shows: 0, reschedules: 0 }, latestIncident: null }]),
+  );
+  if (patientIds.length === 0) return behaviour;
+  const incident = (entry: Behaviour, at: Date) => {
+    if (!entry.latestIncident || at > entry.latestIncident) entry.latestIncident = at;
+  };
   const [cancelled, noShows, reschedules] = await Promise.all([
-    prisma.appointment.findMany({
+    client.appointment.findMany({
       where: { patient_id: { in: patientIds }, status: AppointmentStatus.cancelled, cancelled_at: { gte: windowStart } },
       select: { patient_id: true, scheduled_datetime: true, cancelled_at: true },
     }),
-    prisma.appointment.groupBy({
+    client.appointment.groupBy({
       by: ["patient_id"],
       where: { patient_id: { in: patientIds }, status: AppointmentStatus.no_show, scheduled_datetime: { gte: windowStart } },
       _count: { _all: true },
+      _max: { scheduled_datetime: true },
     }),
-    prisma.rescheduleLog.groupBy({
+    client.rescheduleLog.groupBy({
       by: ["patient_id"],
       where: { patient_id: { in: patientIds }, rescheduled_at: { gte: windowStart } },
       _count: { _all: true },
@@ -183,58 +198,136 @@ async function signalCounts(patientIds: string[], now: Date): Promise<Map<string
   ]);
   for (const row of cancelled) {
     const kind = classifyCancellation(row.scheduled_datetime, row.cancelled_at);
-    if (kind === "late_cancellation") counts.get(row.patient_id)!.late_cancellations += 1;
-    if (kind === "no_show") counts.get(row.patient_id)!.no_shows += 1;
+    if (kind === "cancellation") continue;
+    const entry = behaviour.get(row.patient_id)!;
+    if (kind === "late_cancellation") entry.counts.late_cancellations += 1;
+    else entry.counts.no_shows += 1;
+    incident(entry, row.cancelled_at!);
   }
-  for (const row of noShows) counts.get(row.patient_id)!.no_shows += row._count._all;
-  for (const row of reschedules) counts.get(row.patient_id)!.reschedules += row._count._all;
-  return counts;
+  for (const row of noShows) {
+    const entry = behaviour.get(row.patient_id)!;
+    entry.counts.no_shows += row._count._all;
+    incident(entry, new Date(row._max.scheduled_datetime!.getTime() + CHECKIN_WINDOW_MS));
+  }
+  for (const row of reschedules) behaviour.get(row.patient_id)!.counts.reschedules += row._count._all;
+  return behaviour;
+}
+
+const publicSignals = (counts: SignalCounts) => ({
+  ...counts,
+  strongest: strongestSignal(counts),
+  window_days: SIGNAL_WINDOW_DAYS,
+});
+
+/**
+ * FR-AIR-02: an active account at Medium or High with an incident since its last review decision,
+ * so a warned, cleared or dismissed patient comes back only after something new happens.
+ */
+function needsReview(status: AccountStatus, behaviour: Behaviour, decisions: (Date | null)[]): boolean {
+  if (status !== "active" || !behaviour.latestIncident || concernLevel(behaviour.counts) === "low") return false;
+  return decisions.every((decision) => !decision || behaviour.latestIncident! > decision);
+}
+
+/** Whether the patient is suggested right now, read inside the caller's transaction. */
+export async function isSuggested(client: Prisma.TransactionClient, patientId: string, now: Date): Promise<boolean> {
+  const patient = await client.patient.findUniqueOrThrow({
+    where: { patient_id: patientId },
+    select: {
+      account_status: true,
+      suspension_records: { select: { reviewed_at: true } },
+      moderation_actions: { select: { created_at: true }, orderBy: { created_at: "desc" }, take: 1 },
+    },
+  });
+  const behaviour = (await behaviourOf(client, [patientId], now)).get(patientId)!;
+  return needsReview(patient.account_status, behaviour, [
+    ...patient.moderation_actions.map((action) => action.created_at),
+    ...patient.suspension_records.map((record) => record.reviewed_at),
+  ]);
+}
+
+const listFields = {
+  ...patientFields,
+  suspension_records: { select: recordFields },
+  moderation_actions: { select: actionFields, orderBy: { created_at: "desc" }, take: 1 },
+} satisfies Prisma.PatientSelect;
+
+type ListedPatient = Prisma.PatientGetPayload<{ select: typeof listFields }>;
+
+function listRow({ suspension_records, moderation_actions, ...patient }: ListedPatient, windowStart: Date) {
+  return {
+    patient,
+    status: reviewStatusOf(patient, suspension_records, windowStart),
+    latest: moderationEvents(suspension_records, moderation_actions)[0],
+  };
+}
+
+type ListRow = ReturnType<typeof listRow>;
+
+// FR-AIR-02: High first, then the newest incident.
+async function suggestedRows(now: Date): Promise<ListRow[]> {
+  const windowStart = signalWindowStart(now);
+  const candidates = await prisma.patient.findMany({
+    where: {
+      account_status: "active",
+      appointments: {
+        some: {
+          OR: [
+            { status: AppointmentStatus.no_show, scheduled_datetime: { gte: windowStart } },
+            { status: AppointmentStatus.cancelled, cancelled_at: { gte: windowStart } },
+          ],
+        },
+      },
+    },
+    select: listFields,
+  });
+  const behaviour = await behaviourOf(prisma, candidates.map((patient) => patient.patient_id), now);
+  const high = (row: ListRow) => Number(concernLevel(behaviour.get(row.patient.patient_id)!.counts) === "high");
+  const incidentAt = (row: ListRow) => behaviour.get(row.patient.patient_id)!.latestIncident!.getTime();
+  return candidates
+    .filter((patient) => needsReview(patient.account_status, behaviour.get(patient.patient_id)!, [
+      ...patient.moderation_actions.map((action) => action.created_at),
+      ...patient.suspension_records.map((record) => record.reviewed_at),
+    ]))
+    .map((patient) => listRow(patient, windowStart))
+    .sort((a, b) => high(b) - high(a) || incidentAt(b) - incidentAt(a) || a.patient.full_name.localeCompare(b.patient.full_name));
 }
 
 export type ReviewQuery = { status: ReviewTab; q?: string; page: number };
 
 export async function listReview(query: ReviewQuery, now: Date) {
   const windowStart = signalWindowStart(now);
-  const candidates = await prisma.patient.findMany({
+  const [suggested, candidates] = await Promise.all([suggestedRows(now), prisma.patient.findMany({
     where: {
       OR: [
         { account_status: { in: ["flagged", "suspended"] } },
         { suspension_records: { some: { outcome: SuspensionOutcome.warned, reviewed_at: { gte: windowStart } } } },
       ],
     },
-    select: {
-      ...patientFields,
-      suspension_records: { select: recordFields },
-      moderation_actions: { select: actionFields, orderBy: { created_at: "desc" }, take: 1 },
-    },
-  });
+    select: listFields,
+  })]);
 
-  const rows = candidates
-    .map(({ suspension_records, moderation_actions, ...patient }) => {
-      const status = reviewStatusOf(patient, suspension_records, windowStart);
-      const latest = moderationEvents(suspension_records, moderation_actions)[0];
-      return { patient, status, latest };
-    })
-    .filter((row) => row.status !== "active");
+  const rows = candidates.map((patient) => listRow(patient, windowStart)).filter((row) => row.status !== "active");
 
-  const counts = { all: rows.length, flagged: 0, suspended: 0, warned: 0 };
+  // Suggestions are not under review yet, so All leaves them out.
+  const counts = { all: rows.length, suggested: suggested.length, flagged: 0, suspended: 0, warned: 0 };
   for (const row of rows) counts[row.status as Exclude<ReviewStatus, "active">] += 1;
 
-  const filtered = rows
+  const listed = query.status === "suggested" ? suggested : rows
     .filter((row) => query.status === "all" || row.status === query.status)
-    .filter((row) => !query.q || matchesQuery(row.patient, query.q))
     .sort((a, b) => (b.latest?.at.getTime() ?? 0) - (a.latest?.at.getTime() ?? 0) || a.patient.full_name.localeCompare(b.patient.full_name));
+  const filtered = listed.filter((row) => !query.q || matchesQuery(row.patient, query.q));
 
   const pageRows = filtered.slice((query.page - 1) * PAGE_SIZE, query.page * PAGE_SIZE);
-  const signals = await signalCounts(pageRows.map((row) => row.patient.patient_id), now);
+  const behaviour = await behaviourOf(prisma, pageRows.map((row) => row.patient.patient_id), now);
 
   return {
     items: pageRows.map((row) => {
-      const counts = signals.get(row.patient.patient_id)!;
+      const { counts } = behaviour.get(row.patient.patient_id)!;
       return {
         patient: publicPatient(row.patient),
         review_status: row.status,
-        signals: { ...counts, strongest: strongestSignal(counts), window_days: SIGNAL_WINDOW_DAYS },
+        signals: publicSignals(counts),
+        concern: concernLevel(counts),
         last_action: row.latest ? { label: row.latest.label, at: row.latest.at, by: row.latest.by } : null,
       };
     }),
@@ -277,7 +370,9 @@ export async function patientTimeline(patientId: string, now: Date) {
   if (!patient) return null;
   const { suspension_records, moderation_actions, ...base } = patient;
 
-  const [cancelled, noShows, reschedules] = await Promise.all([
+  const [behaviour, suggested, cancelled, noShows, reschedules] = await Promise.all([
+    behaviourOf(prisma, [patientId], now),
+    isSuggested(prisma, patientId, now),
     prisma.appointment.findMany({
       where: {
         patient_id: patientId,
@@ -356,9 +451,13 @@ export async function patientTimeline(patientId: string, now: Date) {
   }
 
   events.sort((a, b) => b.at.getTime() - a.at.getTime());
+  const { counts } = behaviour.get(patientId)!;
   return {
     patient: publicPatient(base),
     review_status: reviewStatusOf(base, suspension_records, windowStart),
+    signals: publicSignals(counts),
+    concern: concernLevel(counts),
+    suggested,
     events,
   };
 }

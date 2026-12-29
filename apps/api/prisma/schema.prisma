@@ -63,6 +63,7 @@ enum ModerationActionType {
   flag_cleared
   warned
   kept_suspended
+  suggestion_dismissed
 }
 
 enum SessionActorType {

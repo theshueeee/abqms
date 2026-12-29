@@ -54,6 +54,7 @@ managed by admins (`F-17`).
 | Time-block management | read-only: times only, no reason or notes | ✅ | `api/timeblocks.md` |
 | Suspension review lists (flagged / suspended) | ❌ | ✅ | `api/accounts.md` |
 | Suspend / reinstate an account | ❌ | ✅ | `PATCH /accounts/:id/suspend`, `PATCH /accounts/:id/reinstate` |
+| Flag an account / dismiss a suggested review (`F-20`) | ❌ | ✅ | `PATCH /accounts/:id/flag`, `PATCH /accounts/:id/dismiss-suggestion` |
 | Analytics dashboard | ❌ | ✅ | `GET /analytics/dashboard` |
 | Audit logs | ❌ | ✅ | `GET /audit-logs` |
 

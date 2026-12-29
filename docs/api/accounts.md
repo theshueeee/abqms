@@ -19,6 +19,8 @@ last_verified: 2026-12-21
 | `GET` | `/accounts/:id/timeline` | **admin only** | One patient's incident timeline | `F-19` |
 | `PATCH` | `/accounts/:id/warn` | **admin only** | Issue a warning and restore access | `F-19` |
 | `PATCH` | `/accounts/:id/keep-suspended` | **admin only** | Record a review that keeps the suspension | `F-19` |
+| `PATCH` | `/accounts/:id/flag` | **admin only** | Flag an active account | `F-20` |
+| `PATCH` | `/accounts/:id/dismiss-suggestion` | **admin only** | Dismiss a suggested review | `F-20` |
 
 Access follows `index/roles-and-rbac.md`: the review lists and suspend/reinstate are all
 admin-only (`OQ-26`, decided 2026-12-17).
@@ -120,3 +122,20 @@ admin's notes are returned only to admins.
 - A staff-raised flag has no staff id, so its `source` is `Staff` and its label "Flagged by staff".
 - `last_action.label` is one of: "System flagged", "Flagged by staff", "Suspended by <admin>", "Warned by
   <admin>", "Kept suspended by <admin>", "Reinstated by <admin>" or "Flag cleared by <admin>".
+
+## F-20 suggested reviews (part 1, built 2026-12-29)
+
+- `GET /accounts/review` also accepts `status=suggested`, and `counts` has `suggested`. **All** leaves
+  suggestions out. A suggested row has `review_status` `active` or `warned`, and `last_action` can be `null`.
+  High concern comes first, then the newest incident.
+- Every row, and `GET /accounts/:id/timeline`, carries `concern` (`low`, `medium` or `high`, `FR-AIR-01`). The
+  timeline also has `signals` (as on a row) and `suggested` (boolean).
+- **Suggested** = `account_status = active`, Medium or High, and an incident later than every review decision
+  (`ModerationAction.created_at`, or `SuspensionRecord.reviewed_at` for reviews before `F-19`). A late
+  cancellation happens at `cancelled_at`; a no-show at the end of its check-in window.
+- Both actions use the `F-19` lock, `expected_status` and response shape.
+
+| Request | Effect | Errors |
+|---|---|---|
+| `PATCH /accounts/:id/flag { reason, expected_status? }` | New pending `SuspensionRecord` (`staff`); account `flagged`; `action = flagged` | `400` reason missing or over 500 characters · `409 { error: "Only an active account can be flagged" }` |
+| `PATCH /accounts/:id/dismiss-suggestion { admin_notes?, expected_status? }` | `ModerationAction(suggestion_dismissed)`; `suspension` is `null` | `409 { error: "Account is not suggested for review" }` |

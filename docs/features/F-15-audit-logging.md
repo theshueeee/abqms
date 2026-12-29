@@ -59,7 +59,7 @@ These close `OQ-08` and the audit part of `OQ-22`.
 | Authentication | `auth.signup`, `auth.login`, `auth.logout`, `auth.password_reset_requested`, `auth.password_reset` |
 | User Management | `staff.create`, `staff.activate`, `staff.deactivate` |
 | Appointments | `appointment.book`, `appointment.follow_up`, `appointment.checkin`, `appointment.no_show`, `appointment.reschedule`, `appointment.cancel` |
-| Account Review | `account.system_flag` (actor `system`), `account.suspend`, `account.reinstate`, `account.warn`, `account.keep_suspended` |
+| Account Review | `account.system_flag` (actor `system`), `account.suspend`, `account.reinstate`, `account.warn`, `account.keep_suspended`, `account.flag`, `account.dismiss_suggestion` |
 | Clinic Settings | `timeblock.create`, `timeblock.release`, `doctor.create/update/delete`, `room.create/update/delete`, `service.create`, `service.update` |
 | Queue Master | `queue.call_next`, `queue.emergency_override` |
 | Walk-in | `walkin.register` |

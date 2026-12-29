@@ -179,8 +179,8 @@ test("FR-MED-01: a patient session gets 403 from every mediation route", async (
   const cookie = await login(patient.email);
   assert.equal((await call("/accounts/review", { cookie })).status, 403);
   assert.equal((await call(`/accounts/${patient.id}/timeline`, { cookie })).status, 403);
-  for (const path of ["warn", "keep-suspended"]) {
-    const response = await call(`/accounts/${patient.id}/${path}`, { method: "PATCH", cookie, body: { admin_notes: "x" } });
+  for (const path of ["warn", "keep-suspended", "flag", "dismiss-suggestion"]) {
+    const response = await call(`/accounts/${patient.id}/${path}`, { method: "PATCH", cookie, body: { admin_notes: "x", reason: "x" } });
     assert.equal(response.status, 403);
   }
   assert.equal((await call("/accounts/review")).status, 401);
@@ -482,4 +482,162 @@ test("actions in the same instant keep their order: the last one is the last act
   assert.equal(row.last_action.label, `Warned by Mediation Admin ${marker}`);
   const timeline = (await call(`/accounts/${patient.id}/timeline`, { cookie: adminCookie })).body;
   assert.deepEqual(timeline.events.map((event: Json) => event.type), ["warned", "kept_suspended", "suspended", "flagged"]);
+});
+
+// F-20 part 1: concern levels, the Suggested tab, Flag account and Dismiss.
+
+async function addNoShows(patientId: string, count: number, firstDaysAgo = 2) {
+  for (let index = 0; index < count; index += 1) {
+    await createVisit(patientId, new Date(NOW.getTime() - (index + firstDaysAgo) * DAY), AppointmentStatus.no_show);
+  }
+}
+
+const suggestedIds = async () => (await mine("status=suggested")).map((row) => row.patient.patient_id);
+const timelineOf = async (id: string) => (await call(`/accounts/${id}/timeline`, { cookie: adminCookie })).body;
+
+test("FR-AIR-01/02: Suggested lists active Medium and High patients, High first, outside All", async () => {
+  const before = (await review()).counts;
+  const medium = await createPatient("Suggest Medium");
+  await addNoShows(medium.id, 2, 1); // the newest incident of all
+  const mixed = await createPatient("Suggest Mixed");
+  await addNoShows(mixed.id, 1, 8);
+  await addLateCancellations(mixed.id, 2);
+  const high = await createPatient("Suggest High", "active", "770707-07-7777");
+  await addNoShows(high.id, 3, 5);
+  const low = await createPatient("Suggest Low");
+  await addNoShows(low.id, 1);
+  await addLateCancellations(low.id, 1);
+  await addReschedules(low.id, 4);
+  const old = await createPatient("Suggest Old");
+  await addNoShows(old.id, 3, 91);
+  const flagged = await createPatient("Suggest Flagged", "flagged");
+  await addNoShows(flagged.id, 3);
+
+  const rows = await mine("status=suggested");
+  assert.deepEqual(rows.map((row) => row.patient.patient_id), [high.id, medium.id, mixed.id]);
+  assert.deepEqual(rows.map((row) => row.concern), ["high", "medium", "medium"]);
+  assert.equal(rows[0].review_status, "active");
+  assert.equal(rows[0].last_action, null);
+
+  const after = (await review()).counts;
+  assert.equal(after.suggested - before.suggested, 3);
+  assert.equal(after.all - before.all, 1, "only the flagged patient joins All");
+  const search = await review("?status=suggested&q=770707");
+  assert.deepEqual(search.items.map((row: Json) => row.patient.patient_id), [high.id]);
+
+  const flaggedRow = (await review(`?status=flagged&q=${encodeURIComponent(`Suggest Flagged ${marker}`)}`)).items[0];
+  assert.equal(flaggedRow.concern, "high");
+  assert.deepEqual(
+    [await timelineOf(high.id), await timelineOf(low.id), await timelineOf(flagged.id)].map(({ concern, suggested }) => ({ concern, suggested })),
+    [{ concern: "high", suggested: true }, { concern: "low", suggested: false }, { concern: "high", suggested: false }],
+  );
+  assert.equal((await timelineOf(high.id)).signals.no_shows, 3);
+});
+
+test("FR-AIR-02: Suggested pages 10 at a time", async () => {
+  const pageMarker = `${marker}-sugg`;
+  for (let index = 0; index < 11; index += 1) {
+    const patient = await createPatient(`Suggest Pager ${pageMarker}`);
+    await addNoShows(patient.id, 2, 20 + index);
+  }
+  const query = `?status=suggested&q=${encodeURIComponent(pageMarker)}`;
+  const first = await review(query);
+  assert.deepEqual([first.total, first.items.length], [11, 10]);
+  assert.equal((await review(`${query}&page=2`)).items.length, 1);
+});
+
+test("FR-AIR-03: a dismissed patient returns only after a new incident", async () => {
+  const patient = await createPatient("Dismiss Target");
+  await addNoShows(patient.id, 2);
+  const response = await action(patient.id, "dismiss-suggestion", { admin_notes: "Was in hospital.", expected_status: "active" });
+  assert.equal(response.status, 200, JSON.stringify(response.body));
+  assert.deepEqual([response.body.action, response.body.suspension], ["suggestion_dismissed", null]);
+  assert.equal((await suggestedIds()).includes(patient.id), false);
+  assert.equal((await prisma.patient.findUniqueOrThrow({ where: { patient_id: patient.id } })).account_status, "active");
+
+  const timeline = await timelineOf(patient.id);
+  assert.equal(timeline.events[0].title, "Suggestion dismissed");
+  assert.equal(timeline.events[0].details.notes, "Was in hospital.");
+  assert.deepEqual([timeline.concern, timeline.suggested], ["medium", false]);
+  const audit = await prisma.auditLog.findFirstOrThrow({ where: { user_id: adminId, resource: `/accounts/${patient.id}/dismiss-suggestion` } });
+  assert.equal(audit.event, "account.dismiss_suggestion");
+  assert.equal(JSON.stringify(audit.details).includes("hospital"), false);
+
+  const again = await action(patient.id, "dismiss-suggestion", {});
+  assert.equal(again.status, 409);
+  assert.equal(again.body.error, "Account is not suggested for review");
+
+  // A visit scheduled just before the dismissal is only missed 15 minutes later, so it is new.
+  await createVisit(patient.id, new Date(NOW.getTime() - 5 * MIN), AppointmentStatus.no_show);
+  assert.ok((await suggestedIds()).includes(patient.id));
+});
+
+test("FR-AIR-02: a warned patient is suggested again only after a new incident", async () => {
+  const patient = await createPatient("Warned Again", "flagged");
+  await addNoShows(patient.id, 3);
+  assert.equal((await action(patient.id, "warn", { admin_notes: "First warning." })).status, 200);
+  assert.equal((await suggestedIds()).includes(patient.id), false);
+  await createVisit(patient.id, NOW, AppointmentStatus.no_show);
+  const row = (await mine("status=suggested")).find((entry) => entry.patient.patient_id === patient.id)!;
+  assert.equal(row.review_status, "warned");
+});
+
+test("FR-AIR-02: a review made before F-19 also counts as a decision", async () => {
+  const patient = await createPatient("Legacy Review");
+  await addNoShows(patient.id, 2, 10);
+  await prisma.suspensionRecord.create({
+    data: {
+      patient_id: patient.id, flagging_reason: "Old", triggered_by: "system", outcome: SuspensionOutcome.reinstated,
+      flagged_at: new Date(NOW.getTime() - 9 * DAY), reviewed_at: new Date(NOW.getTime() - 8 * DAY), reviewed_by_staff_id: adminId,
+    },
+  });
+  assert.equal((await suggestedIds()).includes(patient.id), false);
+});
+
+test("FR-AIR-04: flagging needs a reason, moves the patient to Flagged and keeps their access", async () => {
+  const patient = await createPatient("Flag Target");
+  await addNoShows(patient.id, 3);
+  for (const body of [{}, { reason: "  " }, { reason: "x".repeat(501) }]) {
+    assert.equal((await action(patient.id, "flag", body)).status, 400);
+  }
+  const response = await action(patient.id, "flag", { reason: "3 no-shows in 90 days", expected_status: "active" });
+  assert.equal(response.status, 200, JSON.stringify(response.body));
+  assert.equal(response.body.action, "flagged");
+  const record = await prisma.suspensionRecord.findFirstOrThrow({ where: { patient_id: patient.id } });
+  assert.deepEqual(
+    [record.triggered_by, record.outcome, record.flagging_reason, record.flagged_at.toISOString()],
+    ["staff", "pending", "3 no-shows in 90 days", NOW.toISOString()],
+  );
+  assert.equal((await suggestedIds()).includes(patient.id), false);
+  const row = (await mine("status=flagged")).find((entry) => entry.patient.patient_id === patient.id)!;
+  assert.equal(row.last_action.label, "Flagged by staff");
+  const flaggedEvents = (await timelineOf(patient.id)).events.filter((event: Json) => event.type === "flagged");
+  assert.deepEqual(flaggedEvents.map((event: Json) => event.title), ["Flagged by staff"]);
+  const audit = await prisma.auditLog.findFirstOrThrow({ where: { user_id: adminId, resource: `/accounts/${patient.id}/flag` } });
+  assert.equal(audit.event, "account.flag");
+
+  const cookie = await login(patient.email);
+  const booked = await call("/appointments", {
+    method: "POST", cookie, body: { scheduled_datetime: new Date(NOW.getTime() + 20 * DAY + 4 * 60 * MIN).toISOString() },
+  });
+  assert.equal(booked.status, 201, JSON.stringify(booked.body));
+
+  const again = await action(patient.id, "flag", { reason: "again" });
+  assert.equal(again.status, 409);
+  assert.equal(again.body.error, "Only an active account can be flagged");
+  // The usual F-19 review takes over from here.
+  assert.equal((await action(patient.id, "reinstate", {})).body.action, "flag_cleared");
+});
+
+test("FR-MED-17: concurrent flags and dismissals never flag twice", async () => {
+  for (const second of ["dismiss-suggestion", "flag"]) {
+    const patient = await createPatient(`Race ${second}`);
+    await addNoShows(patient.id, 3);
+    const body = { reason: "3 no-shows in 90 days", expected_status: "active" };
+    const results = await Promise.all([action(patient.id, "flag", body), action(patient.id, second, body)]);
+    // A dismissal that wins leaves the account active, so the flag may still follow it.
+    const flags = await prisma.suspensionRecord.count({ where: { patient_id: patient.id } });
+    assert.equal(flags, 1, second);
+    if (second === "flag") assert.deepEqual(results.map((result) => result.status).sort(), [200, 409]);
+  }
 });

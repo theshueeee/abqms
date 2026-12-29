@@ -1,7 +1,7 @@
 "use client";
 
 import type { KeyboardEvent } from "react";
-import type { ReviewItem, ReviewStatus, ReviewTab, SignalKey } from "@/lib/mediation";
+import type { ConcernLevel, ReviewItem, ReviewStatus, ReviewTab, SignalKey, Signals } from "@/lib/mediation";
 
 const CLINIC_TIME_ZONE = "Asia/Kuala_Lumpur";
 
@@ -55,6 +55,28 @@ const SIGNAL_TEXT: Record<SignalKey, [string, string]> = {
   reschedules: ["reschedule", "reschedules"],
 };
 
+function signalText(signals: Signals, key: SignalKey): string {
+  const count = signals[key];
+  return `${count} ${SIGNAL_TEXT[key][count === 1 ? 0 : 1]}`;
+}
+
+/** "3 no-shows, 1 late cancellation in 90 days": every non-zero count among `keys`. */
+export function signalSummary(signals: Signals, keys: SignalKey[] = ["no_shows", "late_cancellations", "reschedules"]): string {
+  const parts = keys.filter((key) => signals[key] > 0).map((key) => signalText(signals, key));
+  return parts.length ? `${parts.join(", ")} in ${signals.window_days} days` : `No issues in ${signals.window_days} days`;
+}
+
+const CONCERN: Record<ConcernLevel, [string, string]> = {
+  high: ["High concern", "border-red-200 bg-red-50 text-red-700"],
+  medium: ["Medium concern", "border-amber-200 bg-amber-50 text-amber-800"],
+  low: ["Low concern", "border-slate-200 bg-slate-50 text-slate-600"],
+};
+
+export function ConcernChip({ level }: { level: ConcernLevel }) {
+  const [label, style] = CONCERN[level];
+  return <span className={`inline-flex whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-semibold ${style}`}>{label}</span>;
+}
+
 function SignalIcon({ signal }: { signal: SignalKey }) {
   const common = { viewBox: "0 0 24 24", className: "h-4 w-4 shrink-0", fill: "none", stroke: "currentColor", strokeWidth: 2, "aria-hidden": true } as const;
   if (signal === "late_cancellations") {
@@ -89,14 +111,10 @@ const SIGNAL_COLOURS: Record<SignalKey, string> = {
 export function SignalCell({ signals }: { signals: ReviewItem["signals"] }) {
   const key = signals.strongest;
   if (!key) return <span className="text-sm text-slate-400">No issues in 90 days</span>;
-  const count = signals[key];
-  const [one, many] = SIGNAL_TEXT[key];
   return (
     <span className={`inline-flex items-start gap-1.5 text-sm ${SIGNAL_COLOURS[key]}`}>
       <SignalIcon signal={key} />
-      <span>
-        {count} {count === 1 ? one : many}
-      </span>
+      <span>{signalText(signals, key)}</span>
     </span>
   );
 }
@@ -115,6 +133,7 @@ function LastAction({ action }: { action: ReviewItem["last_action"] }) {
 
 const EMPTY_TEXT: Record<ReviewTab, string> = {
   all: "No accounts need review.",
+  suggested: "No suggested accounts right now.",
   flagged: "No flagged accounts.",
   suspended: "No suspended accounts.",
   warned: "No warnings in the last 90 days.",
@@ -191,8 +210,9 @@ export function ReviewTable({ items, loading, tab, query, selectedId, onSelect }
                   </span>
                 </td>
                 <td className="px-3 py-4 text-sm text-slate-700">{item.patient.ic_number ?? "—"}</td>
-                <td className="px-3 py-4">
+                <td className="space-y-1 px-3 py-4">
                   <SignalCell signals={item.signals} />
+                  <span className="block"><ConcernChip level={item.concern} /></span>
                 </td>
                 <td className="px-3 py-4">
                   <LastAction action={item.last_action} />
@@ -221,6 +241,7 @@ export function ReviewTable({ items, loading, tab, query, selectedId, onSelect }
                   <span className="block break-words text-sm font-semibold text-slate-900">{item.patient.full_name}</span>
                   <span className="block text-xs text-slate-500">IC {item.patient.ic_number ?? "—"}</span>
                   <SignalCell signals={item.signals} />
+                  <span className="block"><ConcernChip level={item.concern} /></span>
                   <LastAction action={item.last_action} />
                 </span>
               </button>

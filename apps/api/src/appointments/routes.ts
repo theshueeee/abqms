@@ -7,7 +7,7 @@ import { AppointmentStatus, Prisma, StaffRole } from "@prisma/client";
 import { z } from "zod";
 // Imports Zod for validating route parameters and request bodies.
 import { actorFrom, recordAudit, SYSTEM_ACTOR } from "../audit";
-import { CHECKIN_WINDOW_MINUTES } from "./no-show-sweep";
+import { CHECKIN_OPENS_BEFORE_MINUTES, CHECKIN_WINDOW_MINUTES } from "./no-show-sweep";
 // BR-03: the window is shared with the no-show sweep (OQ-24), so both use the same boundary.
 import { lockDoctorDay, queueDateFor } from "../queue/locks";
 // Imports the audit helper that records successful appointment actions.
@@ -238,8 +238,12 @@ function validatePmSlot(
 }
 // Ends the PM-slot validation helper.
 
+function checkinWindowStart(scheduled: Date): Date {
+  return addMinutes(scheduled, -CHECKIN_OPENS_BEFORE_MINUTES);
+}
+
 function checkinWindowEnd(scheduled: Date): Date {
-  // Calculates the final instant of the 15-minute check-in window.
+  // Calculates the final instant of the check-in window, 15 minutes after the slot time.
   return addMinutes(scheduled, CHECKIN_WINDOW_MINUTES);
   // Adds 15 minutes to the scheduled appointment start.
 }
@@ -1093,8 +1097,11 @@ export function createAppointmentsRouter(): Router {
         return;
       }
 
-      if (now < scheduled) {
-        response.status(409).json({ error: "Check-in opens at the scheduled time", appointment });
+      if (now < checkinWindowStart(scheduled)) {
+        response.status(409).json({
+          error: `Check-in opens ${CHECKIN_OPENS_BEFORE_MINUTES} minutes before the scheduled time`,
+          appointment,
+        });
         return;
       }
 

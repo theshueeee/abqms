@@ -396,14 +396,26 @@ test("check-in one millisecond past the window marks a no-show and prompts a res
   assert.equal(details.outcome, "no_show");
 });
 
-test("check-in is refused before the scheduled time", async () => {
+test("check-in opens exactly 15 minutes before the scheduled time", async () => {
   const appointmentId = await createAppointment(CHECKIN_SLOT, patientId);
-  // 12:55 Asia/Kuala_Lumpur — five minutes before the slot time.
-  const result = await withClinicNow("2030-02-10T04:55:00.000Z", () =>
+  // 12:45 Asia/Kuala_Lumpur.
+  const result = await withClinicNow("2030-02-10T04:45:00.000Z", () =>
+    checkin(appointmentId, patientCookie),
+  );
+  assert.equal(result.status, 200);
+  assert.equal((result.body.appointment as { status: string }).status, "checked_in");
+  const ticket = await prisma.queueTicket.findUniqueOrThrow({ where: { appointment_id: appointmentId } });
+  assert.equal(ticket.queue_status, "waiting");
+  assert.equal(ticket.arrived_at?.toISOString(), "2030-02-10T04:45:00.000Z");
+});
+
+test("check-in is refused one millisecond before it opens", async () => {
+  const appointmentId = await createAppointment(CHECKIN_SLOT, patientId);
+  const result = await withClinicNow("2030-02-10T04:44:59.999Z", () =>
     checkin(appointmentId, patientCookie),
   );
   assert.equal(result.status, 409);
-  assert.match(String(result.body.error), /Check-in opens at the scheduled time/);
+  assert.match(String(result.body.error), /Check-in opens 15 minutes before the scheduled time/);
   const stored = await prisma.appointment.findUniqueOrThrow({
     where: { appointment_id: appointmentId },
   });
@@ -538,7 +550,7 @@ test("check-in responses never include the patient's password hash", async () =>
   const appointmentId = await createAppointment(CHECKIN_SLOT, patientId);
   const attempt = (iso: string) => withClinicNow(iso, () => checkin(appointmentId, patientCookie));
 
-  const early = await attempt("2030-02-10T04:55:00.000Z");
+  const early = await attempt("2030-02-10T04:44:00.000Z");
   assert.equal(early.status, 409);
   assertNoPasswordHash(early.body);
 

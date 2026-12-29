@@ -41,6 +41,9 @@ export function MissedVisitPrompt({ withMessage = false }: { withMessage?: boole
   );
 }
 
+/** Check-in opens 15 minutes before the slot (BR-03); matches the API's CHECKIN_OPENS_BEFORE_MINUTES. */
+const OPENS_BEFORE_MS = 15 * 60_000;
+
 /** Today's check-in for one confirmed visit. The server, not this clock, decides the outcome. */
 export function CheckInPanel({ appointmentId, scheduled, now, result, onResult }: {
   appointmentId: string;
@@ -72,7 +75,8 @@ export function CheckInPanel({ appointmentId, scheduled, now, result, onResult }
     }
   }
 
-  const notOpen = now < new Date(scheduled).getTime();
+  const opensAt = new Date(scheduled).getTime() - OPENS_BEFORE_MS;
+  const notOpen = now < opensAt;
   const open = !result || (!result.missed && (result.status === undefined || result.status === "confirmed"));
 
   return (
@@ -85,7 +89,7 @@ export function CheckInPanel({ appointmentId, scheduled, now, result, onResult }
       )}
       {result?.missed && <MissedVisitPrompt />}
       {open && (notOpen ? (
-        <p className="text-sm text-slate-500">Check-in opens at {formatClinicTime(scheduled)}</p>
+        <p className="text-sm text-slate-500">Check-in opens at {formatClinicTime(new Date(opensAt).toISOString())}</p>
       ) : (
         <button type="button" onClick={() => void checkIn()} disabled={submitting} className={primaryClass}>
           {submitting ? "Checking in..." : "Check in"}

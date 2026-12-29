@@ -6,6 +6,9 @@ import { Prisma } from "@prisma/client";
 import { recordAudit, SYSTEM_ACTOR } from "../audit";
 import { prisma } from "../db";
 
+/** Check-in opens this long before the slot. Slots are 30 minutes apart, so windows only touch. */
+export const CHECKIN_OPENS_BEFORE_MINUTES = 15;
+/** Check-in closes, and the visit becomes a no-show, this long after the slot. */
 export const CHECKIN_WINDOW_MINUTES = 15;
 export const NO_SHOW_SWEEP_INTERVAL_MS = 60_000;
 

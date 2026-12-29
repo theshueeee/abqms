@@ -94,8 +94,8 @@ overlapping slots. Slots that have already started in `Asia/Kuala_Lumpur` are ne
 ## Check-in transitions
 
 `POST /appointments/:id/checkin` moves an appointment to `checked_in` when the request arrives in
-`[scheduled_datetime, scheduled_datetime + 15 minutes]`. The boundary is inclusive and the window
-opens at the scheduled time, so an early check-in is refused.
+`[scheduled_datetime - 15 minutes, scheduled_datetime + 15 minutes]`. Both boundaries are
+inclusive, and an earlier check-in is refused.
 
 A check-in attempted after the window moves the appointment to `no_show` and returns a reschedule
 prompt. An appointment nobody attempts moves to `no_show` too, when its window ends: the API sweeps

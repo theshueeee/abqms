@@ -71,6 +71,8 @@ const routes: Record<Access, string[]> = {
     "GET /accounts/:id/timeline",
     "PATCH /accounts/:id/warn",
     "PATCH /accounts/:id/keep-suspended",
+    "PATCH /accounts/:id/flag",
+    "PATCH /accounts/:id/dismiss-suggestion",
     "POST /timeblocks",
     "DELETE /timeblocks/:id",
     "POST /doctors",

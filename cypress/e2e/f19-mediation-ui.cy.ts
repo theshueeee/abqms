@@ -26,6 +26,7 @@ function item(
     },
     review_status: status,
     signals: { ...signals, window_days: 90 },
+    concern: "low",
     last_action: { label, at: "2030-10-12T02:00:00.000Z", by: null },
   };
 }
@@ -34,7 +35,7 @@ const khairul = item(ids.khairul, "Khairul Anwar", "880214-10-5345", "suspended"
 const jessica = item(ids.jessica, "Jessica Lim", null, "flagged", { late_cancellations: 0, no_shows: 3, reschedules: 0, strongest: "no_shows" }, "System flagged");
 const iqbal = item(ids.iqbal, "Muhammad Iqbal", "951122-08-5431", "warned", { late_cancellations: 0, no_shows: 0, reschedules: 2, strongest: "reschedules" }, "Warned by Aminah");
 
-const counts = { all: 3, flagged: 1, suspended: 1, warned: 1 };
+const counts = { all: 3, suggested: 0, flagged: 1, suspended: 1, warned: 1 };
 
 function page(items: unknown[], total = items.length, pageNumber = 1) {
   return { items, counts, page: pageNumber, page_size: 10, total };
@@ -44,6 +45,9 @@ function timeline(source: ReturnType<typeof item>, events: unknown[]) {
   return {
     patient: source.patient,
     review_status: source.review_status,
+    signals: source.signals,
+    concern: source.concern,
+    suggested: false,
     events,
   };
 }

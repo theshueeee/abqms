@@ -5,7 +5,7 @@ export const SIGNAL_WINDOW_DAYS = 90;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const LATE_WINDOW_MS = DAY_MS;
 // BR-03: the check-in window closes 15 minutes after the slot starts.
-const CHECKIN_WINDOW_MS = 15 * 60 * 1000;
+export const CHECKIN_WINDOW_MS = 15 * 60 * 1000;
 
 export type CancellationKind = "late_cancellation" | "cancellation" | "no_show";
 
@@ -34,6 +34,16 @@ export function minutesBefore(scheduled: Date, cancelledAt: Date | null): number
 }
 
 export type SignalCounts = { late_cancellations: number; no_shows: number; reschedules: number };
+
+export type ConcernLevel = "low" | "medium" | "high";
+
+// FR-AIR-01 (F-20): a fixed rule over the 90-day counts. Reschedules are left out; BR-02 covers them.
+export function concernLevel({ no_shows, late_cancellations }: SignalCounts): ConcernLevel {
+  const combined = no_shows + late_cancellations;
+  if (no_shows >= 3 || combined >= 5) return "high";
+  if (no_shows >= 2 || combined >= 3) return "medium";
+  return "low";
+}
 
 // FR-MED-06: the highest non-zero count wins; ties rank late cancellations,
 // then no-shows, then reschedules. Null when every count is zero.

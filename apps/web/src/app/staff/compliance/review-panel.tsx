@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { formatClinicTime } from "@/lib/datetime";
 import { MODERATION_EVENTS, type MediationAction, type Timeline, type TimelineEvent } from "@/lib/mediation";
-import { Avatar, StatusChip, formatShortDate } from "./review-table";
+import { Avatar, ConcernChip, StatusChip, formatShortDate, signalSummary } from "./review-table";
 
 function eventDate(value: string): string {
   return formatShortDate(value).toUpperCase();
@@ -68,7 +68,7 @@ function EventDetails({ event }: { event: TimelineEvent }) {
   return null;
 }
 
-type ActionConfig = { action: MediationAction; label: string; notesRequired: boolean; verb: string; confirm?: string };
+type ActionConfig = { action: MediationAction; label: string; notesRequired: boolean; verb: string; confirm?: string; asksReason?: boolean };
 
 function actionsFor(timeline: Timeline): { primary: ActionConfig; secondary: ActionConfig[]; danger: boolean } | null {
   const name = timeline.patient.full_name;
@@ -99,6 +99,20 @@ function actionsFor(timeline: Timeline): { primary: ActionConfig; secondary: Act
       danger: true,
     };
   }
+  if (timeline.suggested) {
+    return {
+      primary: {
+        action: "flag",
+        label: "Flag account",
+        notesRequired: false,
+        verb: "flagging",
+        confirm: `Flag ${name} for review? They can still sign in and book.`,
+        asksReason: true,
+      },
+      secondary: [{ action: "dismiss-suggestion", label: "Dismiss", notesRequired: false, verb: "dismissing" }],
+      danger: false,
+    };
+  }
   return null;
 }
 
@@ -118,6 +132,7 @@ export function ReviewPanel({ timeline, loading, error, saving, message, actionE
   const [notes, setNotes] = useState("");
   const [validation, setValidation] = useState("");
   const [confirming, setConfirming] = useState<ActionConfig | null>(null);
+  const [reason, setReason] = useState("");
   const headingRef = useRef<HTMLHeadingElement>(null);
   const patientId = timeline?.patient.patient_id;
 
@@ -144,7 +159,7 @@ export function ReviewPanel({ timeline, loading, error, saving, message, actionE
 
   async function run(config: ActionConfig) {
     setConfirming(null);
-    const done = await onAction(config.action, notes.trim());
+    const done = await onAction(config.action, (config.asksReason ? reason : notes).trim());
     if (done) setNotes("");
   }
 
@@ -154,6 +169,8 @@ export function ReviewPanel({ timeline, loading, error, saving, message, actionE
       return;
     }
     setValidation("");
+    // FR-AIR-04: the reason starts from the counts behind the concern level.
+    if (config.asksReason && timeline) setReason(signalSummary(timeline.signals, ["no_shows", "late_cancellations"]));
     if (config.confirm) setConfirming(config);
     else void run(config);
   }
@@ -212,9 +229,11 @@ export function ReviewPanel({ timeline, loading, error, saving, message, actionE
                 <p className="break-words text-sm text-slate-600">
                   {timeline.patient.ic_number ?? "—"} • {timeline.patient.phone_number}
                 </p>
-                <div className="mt-2">
+                <div className="mt-2 flex flex-wrap gap-2">
                   <StatusChip status={timeline.review_status} />
+                  <ConcernChip level={timeline.concern} />
                 </div>
+                <p className="mt-2 text-sm text-slate-600">{signalSummary(timeline.signals)}</p>
               </div>
             </section>
 
@@ -296,7 +315,7 @@ export function ReviewPanel({ timeline, loading, error, saving, message, actionE
               >
                 {saving ? "Saving..." : actions.primary.label}
               </button>
-              <div className="grid grid-cols-2 gap-2">
+              <div className={`grid gap-2 ${actions.secondary.length > 1 ? "grid-cols-2" : ""}`}>
                 {actions.secondary.map((config) => (
                   <button
                     key={config.label}
@@ -323,6 +342,22 @@ export function ReviewPanel({ timeline, loading, error, saving, message, actionE
               {confirming.label}
             </h3>
             <p className="mt-2 text-sm text-slate-600">{confirming.confirm}</p>
+            {confirming.asksReason ? (
+              <>
+                <label htmlFor="flag-reason" className="mt-4 block text-sm font-bold text-slate-900">
+                  Reason
+                </label>
+                <textarea
+                  id="flag-reason"
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  maxLength={500}
+                  rows={3}
+                  required
+                  className="mt-1 w-full rounded-xl border border-[#cbd8d4] bg-slate-50 px-3 py-2 text-base outline-none focus:border-[#087b78] focus:ring-2 focus:ring-[#087b78]/20"
+                />
+              </>
+            ) : null}
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={() => setConfirming(null)} className="h-10 rounded-full px-4 text-sm font-semibold text-slate-700 hover:bg-slate-100">
                 Cancel
@@ -330,8 +365,9 @@ export function ReviewPanel({ timeline, loading, error, saving, message, actionE
               <button
                 type="button"
                 autoFocus
+                disabled={confirming.asksReason && !reason.trim()}
                 onClick={() => void run(confirming)}
-                className={`h-10 rounded-full px-4 text-sm font-bold text-white ${confirming.action === "suspend" ? "bg-red-600" : "bg-[#0b5b57]"}`}
+                className={`h-10 rounded-full px-4 text-sm font-bold text-white disabled:opacity-60 ${confirming.action === "suspend" ? "bg-red-600" : "bg-[#0b5b57]"}`}
               >
                 Confirm
               </button>

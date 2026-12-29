@@ -16,10 +16,11 @@ import { StaffNavigation } from "../staff-navigation";
 import { ReviewPanel } from "./review-panel";
 import { ReviewTable } from "./review-table";
 
-// F-19 Suspension Mediation Portal (docs/frontend/pages/staff-compliance.md).
+// F-19 Suspension Mediation Portal with F-20 suggestions (docs/frontend/pages/staff-compliance.md).
 
 const TABS: { id: ReviewTab; label: string }[] = [
   { id: "all", label: "All" },
+  { id: "suggested", label: "Suggested" },
   { id: "flagged", label: "Flagged" },
   { id: "suspended", label: "Suspended" },
   { id: "warned", label: "Warned" },
@@ -30,6 +31,8 @@ const SUCCESS: Record<MediationAction | "clear", (name: string) => string> = {
   warn: (name) => `Warning issued to ${name}`,
   "keep-suspended": (name) => `Suspension kept for ${name}`,
   reinstate: (name) => `Account reinstated: ${name}`,
+  flag: (name) => `Account flagged: ${name}`,
+  "dismiss-suggestion": (name) => `Suggestion dismissed for ${name}`,
   clear: (name) => `Flag cleared for ${name}`,
 };
 

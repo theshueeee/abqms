@@ -1,11 +1,13 @@
 import { apiRequest } from "./api";
 
-// F-19 suspension mediation portal client (api/accounts.md).
+// F-19 suspension mediation portal and F-20 suggestions client (api/accounts.md).
 
-export type ReviewTab = "all" | "flagged" | "suspended" | "warned";
+export type ReviewTab = "all" | "suggested" | "flagged" | "suspended" | "warned";
 export type ReviewStatus = "flagged" | "suspended" | "warned" | "active";
 export type AccountStatus = "active" | "flagged" | "suspended";
 export type SignalKey = "late_cancellations" | "no_shows" | "reschedules";
+export type Signals = Record<SignalKey, number> & { strongest: SignalKey | null; window_days: number };
+export type ConcernLevel = "low" | "medium" | "high";
 
 export type ReviewPatient = {
   patient_id: string;
@@ -18,8 +20,10 @@ export type ReviewPatient = {
 
 export type ReviewItem = {
   patient: ReviewPatient;
-  review_status: Exclude<ReviewStatus, "active">;
-  signals: Record<SignalKey, number> & { strongest: SignalKey | null; window_days: number };
+  // Only a suggested patient can be "active" here.
+  review_status: ReviewStatus;
+  signals: Signals;
+  concern: ConcernLevel;
   last_action: { label: string; at: string; by: string | null } | null;
 };
 
@@ -39,6 +43,7 @@ export type TimelineEvent = {
     | "flag_cleared"
     | "warned"
     | "kept_suspended"
+    | "suggestion_dismissed"
     | "late_cancellation"
     | "cancellation"
     | "no_show"
@@ -59,9 +64,16 @@ export type TimelineEvent = {
   };
 };
 
-export type Timeline = { patient: ReviewPatient; review_status: ReviewStatus; events: TimelineEvent[] };
+export type Timeline = {
+  patient: ReviewPatient;
+  review_status: ReviewStatus;
+  signals: Signals;
+  concern: ConcernLevel;
+  suggested: boolean;
+  events: TimelineEvent[];
+};
 
-export type MediationAction = "suspend" | "warn" | "keep-suspended" | "reinstate";
+export type MediationAction = "suspend" | "warn" | "keep-suspended" | "reinstate" | "flag" | "dismiss-suggestion";
 
 export const MODERATION_EVENTS = new Set<TimelineEvent["type"]>([
   "flagged",
@@ -70,6 +82,7 @@ export const MODERATION_EVENTS = new Set<TimelineEvent["type"]>([
   "flag_cleared",
   "warned",
   "kept_suspended",
+  "suggestion_dismissed",
 ]);
 
 export function fetchReview(tab: ReviewTab, q: string, page: number): Promise<ReviewPage> {
@@ -89,8 +102,9 @@ export function submitAction(
   expectedStatus: AccountStatus,
 ): Promise<unknown> {
   const body: Record<string, string> = { expected_status: expectedStatus };
-  if (notes) body.admin_notes = notes;
+  // Flagging sends only the reason the admin confirmed (FR-AIR-04).
+  if (notes && action !== "flag") body.admin_notes = notes;
   // The F-12 suspend contract needs a reason; the portal uses the notes for it.
-  if (action === "suspend") body.reason = notes;
+  if (action === "suspend" || action === "flag") body.reason = notes;
   return apiRequest(`/accounts/${patientId}/${action}`, { method: "PATCH", body: JSON.stringify(body) });
 }

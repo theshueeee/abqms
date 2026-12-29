@@ -47,7 +47,7 @@ One row per review action, so the incident timeline does not depend on overwriti
 | `action_id` | UUID (PK) | |
 | `patient_id` | FK → `Patient` | Indexed with `created_at` for the timeline |
 | `suspension_id` | FK → `SuspensionRecord` (nullable) | The record the action reviewed |
-| `action` | Enum(`suspended`, `reinstated`, `flag_cleared`, `warned`, `kept_suspended`) | |
+| `action` | Enum(`suspended`, `reinstated`, `flag_cleared`, `warned`, `kept_suspended`, `suggestion_dismissed`) | `suggestion_dismissed` added by `F-20` (migration `20261229000000_f20_suggestion_dismissed`); it has no `suspension_id`. An admin's flag writes no action: its `SuspensionRecord` is the timeline event |
 | `staff_id` | FK → `Staff` | The admin who acted |
 | `notes` | String? | Required for `warned` and `kept_suspended` (API-enforced). For `suspended`, the `admin_notes` or else the suspension reason |
 | `created_at` | DateTime | Defaults to `now()` |

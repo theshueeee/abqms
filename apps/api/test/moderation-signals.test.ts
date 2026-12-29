@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SuspensionOutcome } from "@prisma/client";
 import { mapStatusFromOutcome } from "../src/moderation/mapping";
-import { classifyCancellation, minutesBefore, strongestSignal } from "../src/moderation/signals";
+import { classifyCancellation, concernLevel, minutesBefore, strongestSignal } from "../src/moderation/signals";
 
 const slot = new Date("2030-04-10T07:00:00.000Z"); // 15:00 Asia/Kuala_Lumpur
 const at = (offsetMs: number) => new Date(slot.getTime() - offsetMs);
@@ -34,6 +34,15 @@ test("cancellations after the check-in window, including the decline path, are n
 test("minutes before the slot", () => {
   assert.equal(minutesBefore(slot, at(15 * MIN)), 15);
   assert.equal(minutesBefore(slot, at(-5 * MIN)), -5);
+});
+
+test("FR-AIR-01: concern level at every threshold", () => {
+  const level = (no_shows: number, late_cancellations: number, reschedules = 0) =>
+    concernLevel({ no_shows, late_cancellations, reschedules });
+  assert.deepEqual([level(0, 0), level(1, 0), level(1, 1), level(0, 2)], ["low", "low", "low", "low"]);
+  assert.deepEqual([level(2, 0), level(1, 2), level(0, 3), level(0, 4), level(2, 2)], Array(5).fill("medium"));
+  assert.deepEqual([level(3, 0), level(1, 4), level(0, 5), level(2, 3)], Array(4).fill("high"));
+  assert.equal(level(1, 1, 5), "low", "reschedules do not count");
 });
 
 test("strongest signal ranks counts, then late > no-show > reschedule on ties", () => {

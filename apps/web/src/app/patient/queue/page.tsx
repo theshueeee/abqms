@@ -7,28 +7,35 @@ import { PatientShell } from "../../patient-shell";
 const actionClass =
   "mt-5 inline-flex h-12 items-center justify-center rounded-full bg-white px-6 text-sm font-black text-[#015b59] hover:bg-teal-50";
 
-function TicketCard({ ticket }: { ticket: LiveQueue["ticket"] }) {
+function TicketCard({ ticket, patientName }: { ticket: LiveQueue["ticket"]; patientName: string | null }) {
   return (
     <section aria-labelledby="your-ticket" className="mx-auto mt-6 max-w-sm rounded-2xl border border-white/20 bg-white/10 p-5 shadow-lg">
       <h2 id="your-ticket" className="text-sm font-semibold text-teal-50">Your Ticket</h2>
       <p className="mt-2 text-4xl font-black">{ticket.queue_number}</p>
+      {patientName && <p className="mt-1 break-words text-base font-semibold">{patientName}</p>}
       {ticket.status === "waiting" ? (
-        <div className="mt-4 flex flex-wrap justify-center gap-3 text-sm font-semibold">
-          <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5">
-            <svg viewBox="0 0 24 24" className="h-4 w-4 text-teal-200" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-              <circle cx="9" cy="8" r="3" />
-              <path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5.5a3 3 0 0 1 0 5.8M17 14a5 5 0 0 1 4 4.9V20" />
-            </svg>
-            {patientsAhead(ticket.distance_to_turn)}
-          </span>
-          <span className="inline-flex items-center gap-2 rounded-full border border-amber-400 bg-amber-400/20 px-4 py-1.5 text-amber-300">
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 7v5l3 2" />
-            </svg>
-            ~{ticket.estimated_wait_minutes} min wait
-          </span>
-        </div>
+        ticket.distance_to_turn === 0 ? (
+          <p className="mt-4 inline-block rounded-full border border-amber-400 bg-amber-400/20 px-4 py-1.5 text-sm font-semibold text-amber-300">
+            You&apos;re next
+          </p>
+        ) : (
+          <div className="mt-4 flex flex-wrap justify-center gap-3 text-sm font-semibold">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5">
+              <svg viewBox="0 0 24 24" className="h-4 w-4 text-teal-200" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <circle cx="9" cy="8" r="3" />
+                <path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5.5a3 3 0 0 1 0 5.8M17 14a5 5 0 0 1 4 4.9V20" />
+              </svg>
+              {patientsAhead(ticket.distance_to_turn)}
+            </span>
+            <span className="inline-flex items-center gap-2 rounded-full border border-amber-400 bg-amber-400/20 px-4 py-1.5 text-amber-300">
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+              </svg>
+              ~{ticket.estimated_wait_minutes} min wait
+            </span>
+          </div>
+        )
       ) : (
         <p className="mt-4 rounded-xl bg-white px-4 py-2 text-sm font-black text-[#015b59]">
           {ticket.status === "called" ? "It's your turn. Please go in now." : "Your visit is in progress."}
@@ -116,9 +123,11 @@ export default function PatientQueuePage() {
               <div className="pt-10 text-center">
                 <section aria-labelledby="now-serving">
                   <h2 id="now-serving" className="text-xs font-bold uppercase tracking-wide text-teal-200">Now serving</h2>
-                  <p className="mt-2 text-5xl font-black">{state.queue.now_serving ?? "—"}</p>
+                  {state.queue.now_serving
+                    ? <p className="mt-2 text-5xl font-black">{state.queue.now_serving}</p>
+                    : <p className="mt-3 text-lg font-bold">No one is being served right now</p>}
                 </section>
-                <TicketCard ticket={state.queue.ticket} />
+                <TicketCard ticket={state.queue.ticket} patientName={state.patientName} />
               </div>
               <UpNext entries={state.queue.up_next} />
             </>

@@ -9,6 +9,7 @@ const appointment = {
   status: "checked_in",
   appointment_type: { appointment_type: "General Checkup" },
   doctor: { full_name: "Dr Aminah" },
+  patient: { full_name: "Nur Aisyah" },
 };
 
 function queue(status = "waiting", ahead = 3, extra: Record<string, unknown> = {}) {
@@ -63,6 +64,7 @@ describe("F-08 live queue page", () => {
     cy.contains("section", "Now serving").should("contain", "B-011");
     cy.contains("section", "Your Ticket")
       .should("contain", "B-014")
+      .and("contain", "Nur Aisyah")
       .and("contain", "3 patients ahead")
       .and("contain", "~90 min wait")
       .and("contain", "Room: Room 2");
@@ -71,6 +73,19 @@ describe("F-08 live queue page", () => {
     cy.get('[aria-live="polite"]').should("have.text", "Your ticket B-014: Waiting");
     cy.get('nav a[aria-label="Queue"]').should("have.attr", "aria-current", "page");
     cy.get('a[aria-label="Close live queue"]').should("have.attr", "href", "/patient/dashboard");
+  });
+
+  it("says the patient is next, and that no one is being served, when no one is ahead", () => {
+    cy.intercept("GET", "/api/queue/live/doctor-1", { body: queue("waiting", 0) }).as("live");
+    visit();
+    cy.contains("section", "Now serving").should("contain", "No one is being served right now");
+    cy.contains("section", "Your Ticket")
+      .should("contain", "You're next")
+      .and("not.contain", "patients ahead")
+      .and("not.contain", "min wait");
+    // The name is kept on later polls, which no longer read the appointments.
+    cy.wait(["@live", "@live"], { timeout: 12000 });
+    cy.contains("section", "Your Ticket").should("contain", "Nur Aisyah");
   });
 
   it("shows a change after one poll, then called and in progress", () => {

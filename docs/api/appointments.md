@@ -172,16 +172,16 @@ projected after check-in and queue transitions.
 `POST /appointments/:id/checkin` takes no request body. The actor may be the owning patient or any
 active staff member (`OQ-21`); a patient checking in another patient's appointment is refused.
 
-The accepted window is `[scheduled_datetime, scheduled_datetime + 15 minutes]` and the boundary is
-inclusive — a check-in at exactly +15:00 succeeds. The window opens at the scheduled time, so an
-early check-in is refused. The window semantics are fixed in
+The accepted window is `[scheduled_datetime - 15 minutes, scheduled_datetime + 15 minutes]`
+and both boundaries are inclusive — a check-in at exactly -15:00 or +15:00 succeeds. An earlier
+check-in is refused. The window semantics are fixed in
 `features/F-05-checkin-and-late-handling.md`.
 
 | Outcome | Status | Body |
 |---|---|---|
 | Checked in | `200` | `{ appointment }` with `status = checked_in` |
 | Window missed | `409` | `{ error, appointment, reschedule_required: true }`, `status = no_show` |
-| Check-in not yet open | `409` | `{ error, appointment }` — early check-in |
+| Check-in not yet open | `409` | `{ error, appointment }` — more than 15 minutes before the slot |
 | Already checked in | `409` | `{ error, appointment }` |
 | Terminal status | `409` | `{ error, appointment }` — `cancelled` / `no_show` / `completed` |
 | Not the owner | `403` | `{ error }` |

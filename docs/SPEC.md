@@ -32,7 +32,7 @@ The 15-patient-per-doctor/day cap is removed (`OQ-15`).** Details: `index/busine
 | Follow-up booking linked to a completed visit | `features/F-16-followup-booking.md` | Shipped 2026-12-21 (confirmation sent by `F-14`) |
 | Staff afternoon calendar, booking for a patient | `features/F-18-staff-schedule-calendar.md` → `frontend/pages/staff-schedule.md` | Shipped 2026-12-21 (confirmation sent by `F-14`) |
 | Account review, suspensions, warnings | `features/F-19-suspension-mediation-portal.md` → `frontend/pages/staff-compliance.md` → `api/accounts.md` | Specified 2026-12-21; replaces the `F-12` page |
-| AI summaries and suggested account flags | `features/F-20-ai-assisted-account-review.md` | Specified 2026-12-29; suggested reviews built, AI summary not built |
+| AI summaries and suggested account flags | `features/F-20-ai-assisted-account-review.md` | Built and tested 2026-12-30; the AI summary stays off for real patients until `OQ-29` |
 | Notifications: confirmations, reminders, reset email | `features/F-14-notifications.md` → `api/notifications.md` → `data-model/audit-notification.md` | Built and tested 2026-12-25 (Web Push; reset email by SMTP) |
 | Doctors, rooms, admin Settings | `features/F-17-doctor-room-management.md` → `data-model/clinic-resources.md` → `api/clinic-resources.md` | API, walk-in selectors and Settings page built |
 | End-to-end user behaviour | `workflows/patient-journey.md`, `workflows/admin-journey.md` | Narrative only; deep-links to features |

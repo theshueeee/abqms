@@ -64,6 +64,10 @@ password-reset email, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and
 `smtp.gmail.com`, port 465 and an app password), and `WEB_APP_URL` to the web app's public address. Web Push
 needs HTTPS, except on `localhost`.
 
+AI summaries on Account review (`F-20`) need `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL` on the API, for any
+service with an OpenAI-compatible chat endpoint. Without all three the button is hidden. Do not set them where
+there are real patients until `OQ-29` is closed.
+
 ## Neon setup
 
 The linked Neon project uses the `production` branch and provisions PostgreSQL. After authenticating

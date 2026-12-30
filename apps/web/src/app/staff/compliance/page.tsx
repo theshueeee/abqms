@@ -5,6 +5,7 @@ import { ApiError, apiRequest } from "@/lib/api";
 import {
   fetchReview,
   fetchTimeline,
+  requestAiSummary,
   submitAction,
   type MediationAction,
   type ReviewItem,
@@ -86,9 +87,12 @@ export default function CompliancePage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [actionError, setActionError] = useState("");
+  const [summarising, setSummarising] = useState(false);
+  const [summaryError, setSummaryError] = useState("");
   const originRef = useRef<HTMLElement | null>(null);
   const tableRequest = useRef(0);
   const panelRequest = useRef(0);
+  const summaryRequest = useRef(0);
 
   // Session gate: nothing loads until the role is confirmed as admin (BR-07).
   useEffect(() => {
@@ -177,6 +181,9 @@ export default function CompliancePage() {
     setTimeline(null);
     setMessage("");
     setActionError("");
+    summaryRequest.current += 1;
+    setSummarising(false);
+    setSummaryError("");
     void loadTimeline(selectedId);
   }, [role, selectedId, loadTimeline]);
 
@@ -192,15 +199,35 @@ export default function CompliancePage() {
     window.setTimeout(() => origin?.isConnected && origin.focus(), 0);
   }, []);
 
+  // FR-AIR-05: runs only when the admin asks. An answer for a patient who is no longer open is dropped.
+  const summarise = useCallback(async () => {
+    if (!selectedId) return;
+    const id = ++summaryRequest.current;
+    setSummarising(true);
+    setSummaryError("");
+    try {
+      const summary = await requestAiSummary(selectedId);
+      if (id === summaryRequest.current) setTimeline((current) => (current ? { ...current, ai_summary: summary } : current));
+    } catch (error) {
+      if (id === summaryRequest.current) setSummaryError(messageOf(error, "The AI summary could not be created."));
+    } finally {
+      if (id === summaryRequest.current) setSummarising(false);
+    }
+  }, [selectedId]);
+
   const act = useCallback(
     async (action: MediationAction, notes: string): Promise<boolean> => {
       if (!timeline) return false;
       const { patient, review_status } = timeline;
       setSaving(true);
+      // The action changes what a summary would be based on, so a pending one is dropped.
+      summaryRequest.current += 1;
+      setSummarising(false);
+      setSummaryError("");
       setMessage("");
       setActionError("");
       try {
-        await submitAction(patient.patient_id, action, notes, patient.account_status);
+        await submitAction(patient.patient_id, action, notes, patient.account_status, timeline.ai_summary?.summary_id);
         const kind = action === "reinstate" && review_status === "flagged" ? "clear" : action;
         setMessage(SUCCESS[kind](patient.full_name));
         return true;
@@ -226,6 +253,7 @@ export default function CompliancePage() {
   }
 
   const counts = data?.counts;
+  const ai = data?.ai;
   const total = data?.total ?? 0;
   const pageSize = data?.page_size ?? 10;
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
@@ -239,6 +267,13 @@ export default function CompliancePage() {
         <p className="mt-1 text-sm text-slate-600">
           Manage flagged patient accounts, review cancellation patterns, and decide on reinstatement.
         </p>
+        {ai && (ai.enabled || ai.decided > 0) ? (
+          <p className="mt-1 text-sm text-slate-600">
+            {ai.decided === 0
+              ? "No AI suggestions reviewed yet"
+              : `Admins followed ${ai.followed} of ${ai.decided} AI ${ai.decided === 1 ? "suggestion" : "suggestions"} (${Math.round((ai.followed / ai.decided) * 100)}%)`}
+          </p>
+        ) : null}
 
         {sessionError ? (
           <div role="alert" className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
@@ -342,6 +377,10 @@ export default function CompliancePage() {
           onRetry={() => void loadTimeline(selectedId)}
           onClose={close}
           onAction={act}
+          aiEnabled={data?.ai?.enabled ?? false}
+          summarising={summarising}
+          summaryError={summaryError}
+          onSummarise={() => void summarise()}
         />
       ) : null}
     </div>

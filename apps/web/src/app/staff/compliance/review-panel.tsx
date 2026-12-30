@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { formatClinicTime } from "@/lib/datetime";
-import { MODERATION_EVENTS, type MediationAction, type Timeline, type TimelineEvent } from "@/lib/mediation";
+import { MODERATION_EVENTS, type AiAction, type MediationAction, type Timeline, type TimelineEvent } from "@/lib/mediation";
 import { Avatar, ConcernChip, StatusChip, formatShortDate, signalSummary } from "./review-table";
 
 function eventDate(value: string): string {
@@ -116,6 +116,54 @@ function actionsFor(timeline: Timeline): { primary: ActionConfig; secondary: Act
   return null;
 }
 
+const AI_ACTIONS: Record<AiAction, string> = {
+  flag: "Flag account",
+  dismiss: "Dismiss",
+  suspend: "Suspend Account",
+  warn: "Issue Warning",
+  clear_flag: "Clear flag",
+  reinstate: "Reinstate Account",
+  keep_suspended: "Keep Suspended",
+};
+
+type AiCardProps = { timeline: Timeline; enabled: boolean; summarising: boolean; error: string; saving: boolean; onSummarise: () => void };
+
+// FR-AIR-05/08/12: text only. The suggested action presses, preselects and prefills nothing.
+function AiCard({ timeline, enabled, summarising, error, saving, onSummarise }: AiCardProps) {
+  const summary = timeline.ai_summary;
+  if (!summary && !enabled) return null;
+  return (
+    <section aria-label="AI summary" aria-live="polite" className="mt-4 rounded-xl border border-slate-200 p-4">
+      {summary ? (
+        <div>
+          <h3 className="text-sm font-bold text-slate-900">AI summary</h3>
+          <p className="mt-2 break-words text-sm text-slate-700">{summary.summary}</p>
+          <p className="mt-2 text-sm text-slate-900">
+            Suggested action: <strong>{AI_ACTIONS[summary.suggested_action]}</strong>
+          </p>
+          <p className="mt-2 text-xs text-slate-500">AI-generated. Check the timeline before deciding.</p>
+        </div>
+      ) : (
+        <>
+          {error ? (
+            <p role="alert" className="mb-3 text-sm text-red-700">
+              {error}
+            </p>
+          ) : null}
+          <button
+            type="button"
+            disabled={summarising || saving}
+            onClick={onSummarise}
+            className="h-10 w-full rounded-full border border-[#0b5b57] text-sm font-semibold text-[#0b5b57] hover:bg-teal-50 disabled:opacity-60"
+          >
+            {summarising ? "Summarising..." : error ? "Try again" : "Summarise with AI"}
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
+
 type PanelProps = {
   timeline: Timeline | null;
   loading: boolean;
@@ -126,9 +174,27 @@ type PanelProps = {
   onRetry: () => void;
   onClose: () => void;
   onAction: (action: MediationAction, notes: string) => Promise<boolean>;
+  aiEnabled: boolean;
+  summarising: boolean;
+  summaryError: string;
+  onSummarise: () => void;
 };
 
-export function ReviewPanel({ timeline, loading, error, saving, message, actionError, onRetry, onClose, onAction }: PanelProps) {
+export function ReviewPanel({
+  timeline,
+  loading,
+  error,
+  saving,
+  message,
+  actionError,
+  onRetry,
+  onClose,
+  onAction,
+  aiEnabled,
+  summarising,
+  summaryError,
+  onSummarise,
+}: PanelProps) {
   const [notes, setNotes] = useState("");
   const [validation, setValidation] = useState("");
   const [confirming, setConfirming] = useState<ActionConfig | null>(null);
@@ -144,7 +210,7 @@ export function ReviewPanel({ timeline, loading, error, saving, message, actionE
 
   useEffect(() => {
     if (timeline) headingRef.current?.focus();
-  }, [patientId, timeline]);
+  }, [patientId, timeline?.events]);
 
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
@@ -236,6 +302,17 @@ export function ReviewPanel({ timeline, loading, error, saving, message, actionE
                 <p className="mt-2 text-sm text-slate-600">{signalSummary(timeline.signals)}</p>
               </div>
             </section>
+
+            {actions ? (
+              <AiCard
+                timeline={timeline}
+                enabled={aiEnabled}
+                summarising={summarising}
+                error={summaryError}
+                saving={saving}
+                onSummarise={onSummarise}
+              />
+            ) : null}
 
             <h3 className="mt-6 text-sm font-bold text-slate-900">Incident Timeline</h3>
             {timeline.events.length === 0 ? (

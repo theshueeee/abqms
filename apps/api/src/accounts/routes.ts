@@ -12,6 +12,8 @@ import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
 // Imports authenticated request types and role-based authentication middleware.
 import { prisma } from "../db";
 // Imports the shared Prisma client for patient and suspension database operations.
+import { agreement, aiEnabled, currentSummary, requestSummary } from "./ai-summary";
+// Imports the F-20 AI summary request, the saved summary and the agreement figure.
 import { CHANGED_ERROR, ReviewAction, runReviewAction } from "./actions";
 // Imports the F-19 review-action transaction shared by suspend, warn, keep-suspended and reinstate.
 import { listReview, patientTimeline } from "./review";
@@ -25,29 +27,36 @@ const ADMIN_ROLES = [StaffRole.admin];
 // The status the reviewer saw when the panel loaded (FR-MED-17).
 const expectedStatus = z.enum(["active", "flagged", "suspended"]).optional();
 
+// FR-AIR-10: the summary on screen. A bad one is ignored, because it must never block an action.
+const summaryId = z.string().uuid().optional().catch(undefined);
+
 const suspendSchema = z.object({
   // F-12 contract: a required reason and optional notes.
   reason: z.string().trim().min(1).max(2000),
   admin_notes: z.string().trim().max(2000).optional(),
   expected_status: expectedStatus,
+  summary_id: summaryId,
 });
 
 const reinstateSchema = z.object({
   // Notes are optional for Reinstate and Clear flag (FR-MED-09, FR-MED-15).
   admin_notes: z.string().trim().max(2000).optional(),
   expected_status: expectedStatus,
+  summary_id: summaryId,
 });
 
 // FR-MED-09: Issue Warning and Keep Suspended require 1-1000 characters of notes.
 const requiredNotesSchema = z.object({
   admin_notes: z.string().trim().min(1).max(1000),
   expected_status: expectedStatus,
+  summary_id: summaryId,
 });
 
 // FR-AIR-04: the flagging reason an admin confirms.
 const flagSchema = z.object({
   reason: z.string().trim().min(1).max(500),
   expected_status: expectedStatus,
+  summary_id: summaryId,
 });
 
 const reviewQuerySchema = z.object({
@@ -61,7 +70,7 @@ const reviewQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(10000).default(1),
 });
 
-function parse<T>(schema: z.ZodType<T>, value: unknown, response: Response): T | undefined {
+function parse<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, value: unknown, response: Response): T | undefined {
   // Validates request data and sends HTTP 400 when the supplied value does not match the schema.
   const result = schema.safeParse(value);
   // Parses the value without throwing so validation failures can become API responses.
@@ -136,7 +145,7 @@ async function handleAction(
   request: AuthenticatedRequest,
   response: Response,
   action: ReviewAction,
-  input: { notes?: string; reason?: string; expected_status?: "active" | "flagged" | "suspended" },
+  input: { notes?: string; reason?: string; expected_status?: "active" | "flagged" | "suspended"; summary_id?: string },
   patientId: string,
 ): Promise<void> {
   try {
@@ -145,6 +154,7 @@ async function handleAction(
       notes: input.notes,
       reason: input.reason,
       expectedStatus: input.expected_status,
+      summaryId: input.summary_id,
     });
     if (result.kind === "not_found") {
       response.status(404).json({ error: "Patient not found" });
@@ -337,7 +347,8 @@ export function createAccountsRouter(): Router {
       return;
     }
     try {
-      response.json(await listReview(query.data, clinicNow()));
+      const [review, decisions] = await Promise.all([listReview(query.data, clinicNow()), agreement()]);
+      response.json({ ...review, ai: { enabled: aiEnabled(), ...decisions } });
     } catch (error) {
       console.error("Account review listing failed", error);
       response.status(500).json({ error: "Unable to list accounts for review" });
@@ -354,7 +365,7 @@ export function createAccountsRouter(): Router {
         response.status(404).json({ error: "Patient not found" });
         return;
       }
-      response.json(timeline);
+      response.json({ ...timeline, ai_summary: await currentSummary(patientId, clinicNow()) });
     } catch (error) {
       console.error("Account timeline failed", error);
       response.status(500).json({ error: "Unable to load the timeline" });
@@ -414,6 +425,31 @@ export function createAccountsRouter(): Router {
     const input = parse(reinstateSchema, request.body, response);
     if (!input) return;
     await handleAction(request, response, "dismiss_suggestion", { ...input, notes: input.admin_notes || undefined }, patientId);
+  });
+
+  // FR-AIR-05..09: summarises one account on request. The AI never changes anything itself.
+  router.post("/:id/ai-summary", requireAuth(ADMIN_ROLES), async (request: AuthenticatedRequest, response) => {
+    const patientId = parsePatientId(request, response);
+    if (!patientId) return;
+    try {
+      const result = await requestSummary(patientId, request.auth!.staffId!);
+      if (result.kind === "error") {
+        response.status(result.status).json({ error: result.error });
+        return;
+      }
+      if (result.created) {
+        // BR-06: names the summary and the suggestion, never the summary text (FR-AIR-13).
+        await recordAudit(actorFrom(request), "account.ai_summary", "POST", `/accounts/${patientId}/ai-summary`, {
+          patient_id: patientId,
+          summary_id: result.summary.summary_id,
+          suggested_action: result.summary.suggested_action,
+        });
+      }
+      response.json({ ai_summary: result.summary });
+    } catch (error) {
+      console.error("AI summary failed", error);
+      response.status(500).json({ error: "Unable to create the AI summary" });
+    }
   });
 
   return router;

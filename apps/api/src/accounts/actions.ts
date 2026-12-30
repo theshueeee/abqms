@@ -2,6 +2,7 @@ import { AccountStatus, ModerationActionType, Prisma, SuspensionOutcome } from "
 import { prisma } from "../db";
 import { mapStatusFromOutcome } from "../moderation/mapping";
 import { clinicNow } from "../queue/routes";
+import { decideSummary, lockModeration, openSummary } from "./ai-summary";
 import { isSuggested } from "./review";
 
 // F-12, F-19 and F-20 review actions. Each action runs in one transaction under a
@@ -20,6 +21,8 @@ export type ActionInput = {
   reason?: string;
   // The status the reviewer saw. A different status means another admin acted first.
   expectedStatus?: AccountStatus;
+  // The AI summary on screen when the admin acted (FR-AIR-10).
+  summaryId?: string;
 };
 
 export type ActionResult =
@@ -141,44 +144,52 @@ async function dismissSuggestion(tx: Tx, patientId: string, input: ActionInput):
   return { kind: "ok", action: ModerationActionType.suggestion_dismissed, suspension: null };
 }
 
+async function applyAction(tx: Tx, patientId: string, action: ReviewAction, input: ActionInput): Promise<ActionResult> {
+  const patient = await tx.patient.findUnique({ where: { patient_id: patientId }, select: { account_status: true } });
+  if (!patient) return { kind: "not_found" as const };
+  if (input.expectedStatus && input.expectedStatus !== patient.account_status) return { kind: "changed" as const };
+
+  if (action === "flag") return flagAccount(tx, patientId, patient.account_status, input.reason!);
+  if (action === "dismiss_suggestion") return dismissSuggestion(tx, patientId, input);
+
+  const plan = planFor(action, patient.account_status, input);
+  if ("error" in plan) return { kind: "conflict" as const, error: plan.error };
+
+  const records = plan.from ? await openRecords(tx, patientId, plan.from) : await openRecords(tx, patientId, SuspensionOutcome.suspended);
+  if (plan.from && records.length === 0) {
+    return { kind: "conflict" as const, error: action === "suspend" ? "No pending flag to review" : "Account has no active suspension to review" };
+  }
+  const latestId = records[0]?.suspension_id ?? null;
+  const reviewedAt = await nextInstant(tx, patientId);
+
+  if (plan.from && plan.to) {
+    await tx.suspensionRecord.updateMany({
+      where: { suspension_id: { in: records.map((record) => record.suspension_id) } },
+      data: { outcome: plan.to, reviewed_by_staff_id: input.staffId, reviewed_at: reviewedAt, admin_notes: input.notes ?? null },
+    });
+  }
+  if (plan.patientData) await tx.patient.update({ where: { patient_id: patientId }, data: plan.patientData });
+  await tx.moderationAction.create({
+    data: {
+      patient_id: patientId,
+      suspension_id: latestId,
+      action: plan.action,
+      staff_id: input.staffId,
+      notes: input.notes ?? input.reason ?? null,
+      created_at: reviewedAt,
+    },
+  });
+  const suspension = latestId ? await tx.suspensionRecord.findUnique({ where: { suspension_id: latestId } }) : null;
+  return { kind: "ok" as const, action: plan.action, suspension };
+}
+
 export async function runReviewAction(patientId: string, action: ReviewAction, input: ActionInput): Promise<ActionResult> {
   return prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`moderation:${patientId}`}))`;
-    const patient = await tx.patient.findUnique({ where: { patient_id: patientId }, select: { account_status: true } });
-    if (!patient) return { kind: "not_found" as const };
-    if (input.expectedStatus && input.expectedStatus !== patient.account_status) return { kind: "changed" as const };
-
-    if (action === "flag") return flagAccount(tx, patientId, patient.account_status, input.reason!);
-    if (action === "dismiss_suggestion") return dismissSuggestion(tx, patientId, input);
-
-    const plan = planFor(action, patient.account_status, input);
-    if ("error" in plan) return { kind: "conflict" as const, error: plan.error };
-
-    const records = plan.from ? await openRecords(tx, patientId, plan.from) : await openRecords(tx, patientId, SuspensionOutcome.suspended);
-    if (plan.from && records.length === 0) {
-      return { kind: "conflict" as const, error: action === "suspend" ? "No pending flag to review" : "Account has no active suspension to review" };
-    }
-    const latestId = records[0]?.suspension_id ?? null;
-    const reviewedAt = await nextInstant(tx, patientId);
-
-    if (plan.from && plan.to) {
-      await tx.suspensionRecord.updateMany({
-        where: { suspension_id: { in: records.map((record) => record.suspension_id) } },
-        data: { outcome: plan.to, reviewed_by_staff_id: input.staffId, reviewed_at: reviewedAt, admin_notes: input.notes ?? null },
-      });
-    }
-    if (plan.patientData) await tx.patient.update({ where: { patient_id: patientId }, data: plan.patientData });
-    await tx.moderationAction.create({
-      data: {
-        patient_id: patientId,
-        suspension_id: latestId,
-        action: plan.action,
-        staff_id: input.staffId,
-        notes: input.notes ?? input.reason ?? null,
-        created_at: reviewedAt,
-      },
-    });
-    const suspension = latestId ? await tx.suspensionRecord.findUnique({ where: { suspension_id: latestId } }) : null;
-    return { kind: "ok" as const, action: plan.action, suspension };
+    await lockModeration(tx, patientId);
+    // Read before the action, which changes the facts the summary was based on.
+    const summaryId = input.summaryId ? await openSummary(tx, patientId, input.summaryId, clinicNow()) : null;
+    const result = await applyAction(tx, patientId, action, input);
+    if (summaryId && result.kind === "ok") await decideSummary(tx, summaryId, result.action, input.staffId, clinicNow());
+    return result;
   });
 }

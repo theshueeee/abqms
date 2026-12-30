@@ -4,7 +4,7 @@ title: API — Accounts / Moderation
 status: active
 parent: docs/SPEC.md
 related: [api/_conventions.md, index/business-rules.md, data-model/moderation.md, features/F-12-flagging-and-suspension.md]
-last_verified: 2026-12-21
+last_verified: 2026-12-30
 ---
 
 # API — Accounts / Moderation
@@ -21,6 +21,7 @@ last_verified: 2026-12-21
 | `PATCH` | `/accounts/:id/keep-suspended` | **admin only** | Record a review that keeps the suspension | `F-19` |
 | `PATCH` | `/accounts/:id/flag` | **admin only** | Flag an active account | `F-20` |
 | `PATCH` | `/accounts/:id/dismiss-suggestion` | **admin only** | Dismiss a suggested review | `F-20` |
+| `POST` | `/accounts/:id/ai-summary` | **admin only** | Summarise one account with AI | `F-20` |
 
 Access follows `index/roles-and-rbac.md`: the review lists and suspend/reinstate are all
 admin-only (`OQ-26`, decided 2026-12-17).
@@ -139,3 +140,34 @@ admin's notes are returned only to admins.
 |---|---|---|
 | `PATCH /accounts/:id/flag { reason, expected_status? }` | New pending `SuspensionRecord` (`staff`); account `flagged`; `action = flagged` | `400` reason missing or over 500 characters · `409 { error: "Only an active account can be flagged" }` |
 | `PATCH /accounts/:id/dismiss-suggestion { admin_notes?, expected_status? }` | `ModerationAction(suggestion_dismissed)`; `suspension` is `null` | `409 { error: "Account is not suggested for review" }` |
+
+## F-20 AI summary (part 2, built 2026-12-30)
+
+- `GET /accounts/review` also returns `ai: { enabled, decided, followed }`. `decided` counts the summaries an
+  admin acted on, and `followed` those where the action matched the suggestion.
+- `GET /accounts/:id/timeline` also returns `ai_summary`: the saved summary while it is current, or `null`.
+
+### `POST /accounts/:id/ai-summary` (no body)
+
+`200 { ai_summary: { summary_id, summary, suggested_action, created_at } }`. A current summary is returned
+again without a new AI call, even when the service is off. `suggested_action` is one of:
+
+| Account | Allowed |
+|---|---|
+| suggested | `flag`, `dismiss` |
+| flagged | `suspend`, `warn`, `clear_flag` |
+| suspended | `reinstate`, `warn`, `keep_suspended` |
+
+| Error | When |
+|---|---|
+| `404` | Unknown patient |
+| `409` | Nothing to review, or the account changed during the AI call (nothing is saved) |
+| `429` | The AI service's limit is reached |
+| `502` | The service failed, took over 15 seconds, or sent an invalid reply |
+| `503` | The service is not set up |
+
+- The request sends only the `FR-AIR-06` facts. Its events are the timeline's, from the last 90 days,
+  including earlier reviews by type only (for example `warned`), never their notes or who made them.
+- Every review action also accepts `summary_id`, the summary on screen. It is saved with the action, in the
+  same transaction. One that is malformed, another patient's, already decided or out of date is ignored.
+- Each new summary writes an `account.ai_summary` audit row, without the summary text.

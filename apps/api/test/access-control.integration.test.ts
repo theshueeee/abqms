@@ -73,6 +73,7 @@ const routes: Record<Access, string[]> = {
     "PATCH /accounts/:id/keep-suspended",
     "PATCH /accounts/:id/flag",
     "PATCH /accounts/:id/dismiss-suggestion",
+    "POST /accounts/:id/ai-summary",
     "POST /timeblocks",
     "DELETE /timeblocks/:id",
     "POST /doctors",

@@ -4,7 +4,7 @@ title: Staff Compliance — Suspension Mediation Portal
 status: implemented
 parent: docs/frontend/_overview.md
 related: [features/F-19-suspension-mediation-portal.md, features/F-12-flagging-and-suspension.md, api/accounts.md]
-last_verified: 2026-12-29
+last_verified: 2026-12-30
 ---
 
 # Staff Compliance — Suspension Mediation Portal
@@ -79,6 +79,18 @@ A chip, "High concern" (red), "Medium concern" (amber) or "Low concern" (grey), 
 each row and beside the status chip in the panel. The panel also lists every count, for example "3 no-shows,
 1 late cancellation in 90 days".
 
+### AI summary (`F-20`)
+
+- **Card:** between the patient card and the timeline, for suggested, flagged and suspended patients. It starts as
+  a **Summarise with AI** button. The result shows the summary as plain text, "Suggested action: <action>" and
+  "AI-generated. Check the timeline before deciding." The counts and concern level sit just above, in the patient card.
+- **Loading:** the button reads "Summarising..." and is disabled. Every review action stays usable.
+- **Error:** the API's message with **Try again**.
+- **Not set up:** the button is hidden. A saved summary still shows.
+- **Agreement:** under the page subtitle, "Admins followed 14 of 17 AI suggestions (82%)" or "No AI suggestions
+  reviewed yet". It is hidden when the service is off and nothing was ever reviewed.
+- The suggestion presses, preselects and prefills nothing. An answer for a patient who is no longer open is dropped.
+
 ## States and behavior
 
 - **Loading:** table skeleton rows, and a timeline skeleton in the panel.
@@ -113,6 +125,7 @@ each row and beside the status chip in the panel. The panel also lists every cou
 | Keep Suspended | `PATCH /api/accounts/:id/keep-suspended { admin_notes }` |
 | Flag account | `PATCH /api/accounts/:id/flag { reason }` |
 | Dismiss | `PATCH /api/accounts/:id/dismiss-suggestion { admin_notes? }` |
+| AI summary | `POST /api/accounts/:id/ai-summary`; every action also sends `summary_id` when a summary is on screen |
 | Reinstate / Clear flag | `PATCH /api/accounts/:id/reinstate { admin_notes? }` |
 
 The role is read from `GET /auth/me`, and nothing loads until it is confirmed as `admin`.

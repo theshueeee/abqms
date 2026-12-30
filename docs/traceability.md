@@ -39,7 +39,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-17` | Doctor & Room Management (Admin Settings) | complete | shipped | — | 12 | `feat(F-17)` |
 | `F-18` | Staff Schedule Calendar | complete | shipped | — | 22 | `feat(F-18)` |
 | `F-19` | Suspension Mediation Portal | complete | shipped | — | 18 | `feat(F-19)` |
-| `F-20` | AI-Assisted Account Review | complete | specified (part 1 of 2 tested) | — | 13 | `feat(F-20)` |
+| `F-20` | AI-Assisted Account Review | complete | tested | — | 13 | `feat(F-20)` |
 
 **Suggested build order** (respecting dependencies):
 `F-01` → `F-02`, `F-03` → `F-11` → `F-04` → `F-05`, `F-06` → `F-12` → `F-07` → `F-08`, `F-09` →
@@ -464,15 +464,15 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-AIR-02` | `GET /accounts/review?status=suggested` | suggested integration; Cypress | tested |
 | `FR-AIR-03` | `PATCH /accounts/:id/dismiss-suggestion` | action integration; Cypress | tested |
 | `FR-AIR-04` | `PATCH /accounts/:id/flag` | action integration; Cypress | tested |
-| `FR-AIR-05` | `POST /accounts/:id/ai-summary` | summary integration; Cypress | specified |
-| `FR-AIR-06` | allow-listed facts only | unit; captured-request integration | specified |
-| `FR-AIR-07` | reply validation | unit; `502` integration | specified |
-| `FR-AIR-08` | AI changes nothing | integration; Cypress | specified |
-| `FR-AIR-09` | summary reuse | summary integration | specified |
-| `FR-AIR-10` | decision saved on the summary | action integration | specified |
-| `FR-AIR-11` | agreement figure | review integration; Cypress | specified |
-| `FR-AIR-12` | AI off or failing | `429`/`502`/`503` integration; Cypress | specified |
-| `FR-AIR-13` | role guard; audit | patient `403` and audit integration | tested for part 1 |
+| `FR-AIR-05` | `POST /accounts/:id/ai-summary` | summary integration; Cypress | tested |
+| `FR-AIR-06` | allow-listed facts only | unit; captured-request integration | tested |
+| `FR-AIR-07` | reply validation | unit; `502` integration | tested |
+| `FR-AIR-08` | AI changes nothing | integration; Cypress | tested |
+| `FR-AIR-09` | summary reuse | summary integration | tested |
+| `FR-AIR-10` | decision saved on the summary | action integration | tested |
+| `FR-AIR-11` | agreement figure | review integration; Cypress | tested |
+| `FR-AIR-12` | AI off or failing | `429`/`502`/`503` integration; Cypress | tested |
+| `FR-AIR-13` | role guard; audit | patient `403` and audit integration | tested |
 
 ---
 

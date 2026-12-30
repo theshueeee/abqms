@@ -170,7 +170,7 @@ function matchesQuery(patient: PatientRow, q: string): boolean {
 // counts from the end of its check-in window (FR-AIR-02).
 type Behaviour = { counts: SignalCounts; latestIncident: Date | null };
 
-async function behaviourOf(client: Prisma.TransactionClient, patientIds: string[], now: Date): Promise<Map<string, Behaviour>> {
+export async function behaviourOf(client: Prisma.TransactionClient, patientIds: string[], now: Date): Promise<Map<string, Behaviour>> {
   const windowStart = signalWindowStart(now);
   const behaviour = new Map<string, Behaviour>(
     patientIds.map((id) => [id, { counts: { late_cancellations: 0, no_shows: 0, reschedules: 0 }, latestIncident: null }]),

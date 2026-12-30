@@ -2,13 +2,13 @@
 id: F-20
 title: AI-Assisted Account Review
 spec_status: complete
-delivery_status: specified  # part 1 of 2 built
+delivery_status: tested
 blocked_by: []
 parent: docs/SPEC.md
 related: [api/accounts.md, data-model/moderation.md, frontend/pages/staff-compliance.md, features/F-12-flagging-and-suspension.md, features/F-19-suspension-mediation-portal.md]
 rules: [BR-02, BR-06, BR-07]
 depends_on: [F-12, F-19]
-last_verified: 2026-12-29
+last_verified: 2026-12-30
 ---
 
 # F-20 — AI-Assisted Account Review
@@ -70,7 +70,7 @@ On the existing Account review page (`/staff/compliance`): a concern level, a **
 
 ## API contract
 
-To be moved to `api/accounts.md` when built.
+As built: `api/accounts.md`.
 
 | Request | Success | Errors |
 |---|---|---|
@@ -87,7 +87,7 @@ To be moved to `api/accounts.md` when built.
 
 ## Data model
 
-To be moved to `data-model/moderation.md` when built. One migration, tested locally first:
+As built: `data-model/moderation.md`.
 
 - **New table `AiReviewSummary`:** `summary_id`, `patient_id`, `requested_by_staff_id`, `facts` (JSON, exactly
   what was sent), `facts_key` (a hash of the account status, level and event IDs, for `FR-AIR-09`), `summary`,
@@ -152,8 +152,10 @@ Built in two parts.
 - **Part 1 (built and tested 2026-12-29):** `FR-AIR-01`…`FR-AIR-04`, and `FR-AIR-13` for flag and dismiss. The
   contract is in `api/accounts.md`. Its migration only adds the `suggestion_dismissed` enum value. Tests:
   `moderation-signals.test.ts`, `mediation.integration.test.ts` and `f20-suggested-ui.cy.ts`.
-- **Part 2 (not built):** the AI summary and agreement record (`FR-AIR-05`…`FR-AIR-12`), with the
-  `AiReviewSummary` table in its own migration. `ai`, `ai_summary` and `summary_id` arrive with it.
+- **Part 2 (built and tested 2026-12-30):** `FR-AIR-05`…`FR-AIR-12`, and `FR-AIR-13` for summaries, with the
+  `AiReviewSummary` table in its own migration. Tests: `ai-summary.integration.test.ts`,
+  `ai-summary.migration.test.ts` and `f20-ai-summary-ui.cy.ts`.
+- **Still to do:** the manual check in the test plan, with a real service and made-up patients.
 
 ## Commit scope
 

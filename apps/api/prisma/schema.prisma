@@ -66,6 +66,17 @@ enum ModerationActionType {
   suggestion_dismissed
 }
 
+// F-20: what the AI may suggest, and what the admin then did.
+enum AiReviewAction {
+  flag
+  dismiss
+  suspend
+  warn
+  clear_flag
+  reinstate
+  keep_suspended
+}
+
 enum SessionActorType {
   patient
   staff
@@ -128,6 +139,7 @@ model Patient {
   reschedule_logs            RescheduleLog[]
   suspension_records         SuspensionRecord[]
   moderation_actions         ModerationAction[]
+  ai_review_summaries        AiReviewSummary[]
   queue_tickets              QueueTicket[]
   next_of_kin                PatientNextOfKin?
 }
@@ -162,6 +174,8 @@ model Staff {
   cancelled_appointments Appointment[] @relation("AppointmentCancelledByStaff")
   reviewed_suspensions   SuspensionRecord[] @relation("SuspensionReviewer")
   moderation_actions     ModerationAction[]
+  requested_ai_summaries AiReviewSummary[] @relation("AiSummaryRequester")
+  decided_ai_summaries   AiReviewSummary[] @relation("AiSummaryDecider")
   overridden_queue_tickets QueueTicket[] @relation("QueueTicketOverride")
 }
 
@@ -393,6 +407,27 @@ model SuspensionRecord {
   moderation_actions   ModerationAction[]
 
   @@index([patient_id, outcome])
+}
+
+// F-20: an AI summary of one account. `facts` is exactly what was sent; `facts_key` tells whether it is still current.
+model AiReviewSummary {
+  summary_id            String          @id @default(uuid()) @db.Uuid
+  patient_id            String          @db.Uuid
+  requested_by_staff_id String          @db.Uuid
+  facts                 Json
+  facts_key             String
+  summary               String
+  suggested_action      AiReviewAction
+  model                 String
+  created_at            DateTime        @default(now())
+  admin_action          AiReviewAction?
+  decided_by_staff_id   String?         @db.Uuid
+  decided_at            DateTime?
+  patient               Patient         @relation(fields: [patient_id], references: [patient_id], onDelete: Cascade)
+  requested_by          Staff           @relation("AiSummaryRequester", fields: [requested_by_staff_id], references: [staff_id])
+  decided_by            Staff?          @relation("AiSummaryDecider", fields: [decided_by_staff_id], references: [staff_id])
+
+  @@index([patient_id, facts_key])
 }
 
 // F-19: one row per review action, the incident timeline's source.

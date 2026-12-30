@@ -4,12 +4,12 @@ title: Data Model — Moderation
 status: active
 parent: docs/SPEC.md
 related: [data-model/_overview.md, index/business-rules.md, features/F-12-flagging-and-suspension.md, features/F-19-suspension-mediation-portal.md]
-last_verified: 2026-12-21
+last_verified: 2026-12-30
 ---
 
 # Data Model — Moderation
 
-Entities: `SuspensionRecord`, `ModerationAction`, `CancellationReason`.
+Entities: `SuspensionRecord`, `ModerationAction`, `AiReviewSummary`, `CancellationReason`.
 
 ## `SuspensionRecord`
 
@@ -54,6 +54,25 @@ One row per review action, so the incident timeline does not depend on overwriti
 
 The action and its `SuspensionRecord`/`Patient` change commit in one transaction (`FR-MED-16`). No
 backfill is needed. Earlier reviews still show in the timeline from `SuspensionRecord.reviewed_at`.
+
+## `AiReviewSummary` (`F-20`, migration `20261230000000_f20_ai_review_summary`)
+
+One row per AI summary. Deleted with the patient.
+
+| Field | Type | Notes |
+|---|---|---|
+| `summary_id` | UUID (PK) | |
+| `patient_id` | FK → `Patient` | Indexed with `facts_key` |
+| `requested_by_staff_id` | FK → `Staff` | |
+| `facts` | JSON | Exactly what was sent to the AI (`FR-AIR-06`) |
+| `facts_key` | String | Hash of the account status, concern level and event ids. The summary is current while it matches (`FR-AIR-09`) |
+| `summary` | String | 1–600 characters, plain text |
+| `suggested_action` | Enum(`flag`, `dismiss`, `suspend`, `warn`, `clear_flag`, `reinstate`, `keep_suspended`) | |
+| `model` | String | The `AI_MODEL` used |
+| `created_at` | DateTime | |
+| `admin_action` | Same enum, nullable | What the admin then did. Agreement is `admin_action = suggested_action` |
+| `decided_by_staff_id` | FK → `Staff` (nullable) | |
+| `decided_at` | DateTime? | |
 
 ## `CancellationReason`
 

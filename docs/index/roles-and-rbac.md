@@ -55,6 +55,7 @@ managed by admins (`F-17`).
 | Suspension review lists (flagged / suspended) | ❌ | ✅ | `api/accounts.md` |
 | Suspend / reinstate an account | ❌ | ✅ | `PATCH /accounts/:id/suspend`, `PATCH /accounts/:id/reinstate` |
 | Flag an account / dismiss a suggested review (`F-20`) | ❌ | ✅ | `PATCH /accounts/:id/flag`, `PATCH /accounts/:id/dismiss-suggestion` |
+| Summarise an account with AI (`F-20`) | ❌ | ✅ | `POST /accounts/:id/ai-summary` |
 | Analytics dashboard | ❌ | ✅ | `GET /analytics/dashboard` |
 | Audit logs | ❌ | ✅ | `GET /audit-logs` |
 

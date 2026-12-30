@@ -35,6 +35,10 @@ const configSchema = z.object({
   MAIL_FROM: optionalText,
   // The web app's public address, used to build the password-reset link.
   WEB_APP_URL: z.string().url().default("http://localhost:3000"),
+  // F-20: any service with an OpenAI-compatible chat endpoint. Optional: without all three, AI summaries are off.
+  AI_BASE_URL: z.preprocess((value) => (value === "" ? undefined : value), z.string().url().optional()),
+  AI_API_KEY: optionalText,
+  AI_MODEL: optionalText,
 });
 // Closes the Zod object schema used to validate all application configuration.
 
@@ -63,5 +67,8 @@ export const config = configSchema.parse({
   SMTP_PASS: process.env.SMTP_PASS,
   MAIL_FROM: process.env.MAIL_FROM,
   WEB_APP_URL: process.env.WEB_APP_URL,
+  AI_BASE_URL: process.env.AI_BASE_URL,
+  AI_API_KEY: process.env.AI_API_KEY,
+  AI_MODEL: process.env.AI_MODEL,
 });
 // Ends configuration parsing and exports immutable runtime settings inferred by Zod.

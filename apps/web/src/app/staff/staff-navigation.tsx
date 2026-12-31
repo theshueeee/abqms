@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { ApiError, apiRequest } from "@/lib/api";
+import { useSignOut } from "@/lib/use-sign-out";
 
 const staffLinks = [
   { section: "walk-ins", label: "Walk-ins", href: "/staff/walk-ins" },
@@ -17,24 +16,7 @@ const staffLinks = [
 type StaffSection = (typeof staffLinks)[number]["section"];
 
 export function StaffNavigation({ active }: { active: StaffSection }) {
-  const [signingOut, setSigningOut] = useState(false);
-  const [error, setError] = useState("");
-
-  async function signOut() {
-    setSigningOut(true);
-    setError("");
-    try {
-      await apiRequest("/auth/logout", { method: "POST" });
-    } catch (requestError) {
-      // A 401 means the session has already ended, so there is nothing left to sign out of.
-      if (!(requestError instanceof ApiError && requestError.status === 401)) {
-        setError("Unable to sign out. You are still signed in, so try again.");
-        setSigningOut(false);
-        return;
-      }
-    }
-    window.location.assign("/login");
-  }
+  const { signOut, signingOut, error } = useSignOut();
 
   function navLink(link: (typeof staffLinks)[number]) {
     const isActive = link.section === active;

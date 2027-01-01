@@ -122,6 +122,8 @@ model Patient {
   privacy_consent_at         DateTime?
   consent_guardian_name      String?
   ai_consent_at              DateTime?
+  // F-23: set when the personal data was deleted. The row stays so visit counts still work.
+  erased_at                  DateTime?
   created_at                 DateTime            @default(now())
   updated_at                 DateTime            @updatedAt
   sessions                   Session[]

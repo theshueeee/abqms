@@ -145,7 +145,10 @@ async function dismissSuggestion(tx: Tx, patientId: string, input: ActionInput):
 }
 
 async function applyAction(tx: Tx, patientId: string, action: ReviewAction, input: ActionInput): Promise<ActionResult> {
-  const patient = await tx.patient.findUnique({ where: { patient_id: patientId }, select: { account_status: true } });
+  const patient = await tx.patient.findUnique({
+    where: { patient_id: patientId, erased_at: null },
+    select: { account_status: true },
+  });
   if (!patient) return { kind: "not_found" as const };
   if (input.expectedStatus && input.expectedStatus !== patient.account_status) return { kind: "changed" as const };
 

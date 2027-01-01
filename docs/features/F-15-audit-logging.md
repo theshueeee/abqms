@@ -59,8 +59,8 @@ These close `OQ-08` and the audit part of `OQ-22`.
 | Authentication | `auth.signup`, `auth.login`, `auth.logout`, `auth.password_reset_requested`, `auth.password_reset` |
 | User Management | `staff.create`, `staff.activate`, `staff.deactivate` |
 | Appointments | `appointment.book`, `appointment.follow_up`, `appointment.checkin`, `appointment.no_show`, `appointment.reschedule`, `appointment.cancel` |
-| Account Review | `account.system_flag` (actor `system`), `account.suspend`, `account.reinstate`, `account.warn`, `account.keep_suspended`, `account.flag`, `account.dismiss_suggestion`, `account.ai_summary` |
-| Patient Data | `privacy.consent` |
+| Account Review | `account.system_flag` (actor `system`), `account.suspend`, `account.reinstate`, `account.warn`, `account.keep_suspended`, `account.flag`, `account.dismiss_suggestion`, `account.ai_summary`, `account.erase` |
+| Patient Data | `privacy.consent`, `privacy.update`, `privacy.ai_consent` |
 | Clinic Settings | `timeblock.create`, `timeblock.release`, `doctor.create/update/delete`, `room.create/update/delete`, `service.create`, `service.update` |
 | Queue Master | `queue.call_next`, `queue.emergency_override` |
 | Walk-in | `walkin.register` |
@@ -79,7 +79,7 @@ event that isn't on it.
 | `FR-AUDIT-05` | `details` records enough context to reconstruct what changed, with no secrets or password material. Keys matching `password`, `token`, `secret` or `hash` are dropped before the write. | all |
 | `FR-AUDIT-06` | `GET /audit-logs` is admin only (`BR-07`) | `GET /audit-logs` |
 | `FR-AUDIT-07` | Supports filtering by date (a clinic calendar day) or range, role, module, event and actor | `GET /audit-logs` |
-| `FR-AUDIT-08` | Entries are immutable: no update or delete route exists | — |
+| `FR-AUDIT-08` | Entries are immutable: no update or delete route exists. The one exception is that deleting a patient's data clears their IP addresses and registration number (`F-23`) | — |
 
 ## Acceptance criteria
 

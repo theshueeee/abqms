@@ -13,7 +13,8 @@ last_verified: 2026-12-21
 |---|---|---|---|---|
 | `GET` | `/audit-logs` | **admin only** | Read the audit trail | `F-15` |
 
-No route writes, updates or deletes entries (`FR-AUDIT-08`). Rows are written only by `recordAudit`
+No route writes, updates or deletes entries (`FR-AUDIT-08`), except that deleting
+a patient's data clears their IP addresses and registration number (`F-23`). Rows are written only by `recordAudit`
 on the server.
 
 ## `GET /audit-logs`

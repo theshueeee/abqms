@@ -30,6 +30,7 @@ export const AUDIT_EVENTS = [
   "account.flag",
   "account.dismiss_suggestion",
   "account.ai_summary",
+  "account.erase",
   "timeblock.create",
   "timeblock.release",
   "doctor.create",
@@ -44,6 +45,8 @@ export const AUDIT_EVENTS = [
   "queue.emergency_override",
   "walkin.register",
   "privacy.consent",
+  "privacy.update",
+  "privacy.ai_consent",
 ] as const;
 
 export type AuditEvent = (typeof AUDIT_EVENTS)[number];

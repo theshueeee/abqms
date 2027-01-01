@@ -35,6 +35,7 @@ The 15-patient-per-doctor/day cap is removed (`OQ-15`).** Details: `index/busine
 | AI summaries and suggested account flags | `features/F-20-ai-assisted-account-review.md` | Built and tested 2026-12-30; the AI summary stays off for real patients until `OQ-29` |
 | Privacy notice, patient consent, AI consent | `features/F-21-privacy-notice-and-consent.md` | Built and tested 2027-01-01; first part of the PDPA work |
 | Walk-in fields removed for data minimisation | `features/F-22-remove-walkin-fields.md` | Built and tested 2027-01-01 |
+| Patients see, correct and delete their own data | `features/F-23-my-data-and-deletion.md` | Built and tested 2027-01-01 |
 | Notifications: confirmations, reminders, reset email | `features/F-14-notifications.md` → `api/notifications.md` → `data-model/audit-notification.md` | Built and tested 2026-12-25 (Web Push; reset email by SMTP) |
 | Doctors, rooms, admin Settings | `features/F-17-doctor-room-management.md` → `data-model/clinic-resources.md` → `api/clinic-resources.md` | API, walk-in selectors and Settings page built |
 | End-to-end user behaviour | `workflows/patient-journey.md`, `workflows/admin-journey.md` | Narrative only; deep-links to features |
@@ -72,7 +73,7 @@ visibility. DentaQueue provides both in one system.
 
 ## Spec status
 
-- 62 files; 22 are feature delivery units (`F-01`…`F-22`).
+- 63 files; 23 are feature delivery units (`F-01`…`F-23`).
 - 25 open questions (`OQ-01`…`OQ-25`) and 6 stack decisions (`D-01`…`D-06`) are listed in
   `requirements/open-questions.md`; several block their feature, none block the whole spec.
 - Superseded monolith kept verbatim at `archive/SPEC-v1-monolith.md` for reference only.

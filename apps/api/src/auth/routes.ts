@@ -8,6 +8,7 @@ import { deliverPasswordResetToken } from "./delivery";
 import { AuthenticatedRequest, requireAuth } from "./middleware";
 import { consentAudit, consentData, consentFields, consentStatus, GUARDIAN_REQUIRED, guardianMissing } from "../privacy/consent";
 import { clinicNow } from "../queue/routes";
+import { attemptKey, clearFailures, isBlocked, recordFailure } from "./throttle";
 import { createToken, hashPassword, hashToken, MIN_PASSWORD_LENGTH, verifyPassword } from "./security";
 
 const credentialsSchema = z.object({
@@ -51,10 +52,6 @@ const resetSchema = z.object({
 });
 // Completes password-reset validation.
 
-const maxFailures = 5;
-// Sets the number of login failures that triggers temporary account/IP blocking.
-const blockDurationMs = 15 * 60 * 1000;
-// Defines a 15-minute lockout period in milliseconds.
 
 function setSessionCookie(response: Response, token: string): void {
   // Writes a browser session cookie containing the raw token while keeping it inaccessible to JavaScript.
@@ -195,10 +192,8 @@ export function createAuthRouter(): Router {
   router.post("/login", async (request, response) => {
     const input = parse(credentialsSchema, request.body, response);
     if (!input) return;
-    const key = `${request.ip}:${input.email.toLowerCase()}`;
-    const now = new Date();
-    const attempt = await prisma.loginAttempt.findUnique({ where: { attempt_key: key } });
-    if (attempt?.blocked_until && attempt.blocked_until > now) {
+    const key = attemptKey(request.ip, input.email);
+    if (await isBlocked(key)) {
       response.status(429).json({ error: "Too many login attempts" });
       return;
     }
@@ -210,25 +205,11 @@ export function createAuthRouter(): Router {
         ? staff.is_active && await verifyPassword(staff.password_hash, input.password)
         : false;
     if (!valid) {
-      const failures = (attempt?.failures ?? 0) + 1;
-      await prisma.loginAttempt.upsert({
-        where: { attempt_key: key },
-        create: {
-          attempt_key: key,
-          failures,
-          blocked_until: failures >= maxFailures ? new Date(Date.now() + blockDurationMs) : null,
-        },
-        update: {
-          failures,
-          blocked_until: failures >= maxFailures ? new Date(Date.now() + blockDurationMs) : null,
-        },
-      });
+      await recordFailure(key);
       response.status(401).json({ error: "Invalid email or password" });
       return;
     }
-    if (attempt) {
-      await prisma.loginAttempt.delete({ where: { attempt_key: key } });
-    }
+    await clearFailures(key);
     await createSession(response, patient ? "patient" : "staff", patient?.patient_id ?? staff!.staff_id);
     await recordAudit(
       patient

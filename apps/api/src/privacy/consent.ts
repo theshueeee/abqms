@@ -64,7 +64,7 @@ export async function saveConsent(
 ): Promise<void> {
   const { patient_id } = patient;
   await lockModeration(tx, patient_id);
-  await tx.patient.update({ where: { patient_id }, data: consentData(input, patient.date_of_birth, now) });
+  await tx.patient.update({ where: { patient_id, erased_at: null }, data: consentData(input, patient.date_of_birth, now) });
   if (!input.ai_consent) await tx.aiReviewSummary.deleteMany({ where: { patient_id } });
 }
 

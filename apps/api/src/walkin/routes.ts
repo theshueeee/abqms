@@ -198,7 +198,7 @@ async function findOrCreateGuestPatient(
   now: Date,
 ) {
   if (input.patient_id) {
-    const existing = await transaction.patient.findUnique({ where: { patient_id: input.patient_id } });
+    const existing = await transaction.patient.findUnique({ where: { patient_id: input.patient_id, erased_at: null } });
     if (!existing) return null;
     return existing;
   }

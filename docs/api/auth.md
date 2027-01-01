@@ -24,6 +24,10 @@ admin patient search.
 | `PATCH` | `/auth/staff/:id` | **admin only** | Activate or deactivate an account | `F-03` |
 | `GET` | `/patients/me/records` | **patient only** | The signed-in patient's own visits | `F-02` |
 | `POST` | `/patients/me/consent` | **patient only** | Agree to the current privacy notice | `F-21` |
+| `GET` | `/patients/me` | **patient only** | Everything held about the signed-in patient | `F-23` |
+| `PATCH` | `/patients/me` | **patient only** | Correct own details | `F-23` |
+| `PUT` | `/patients/me/ai-consent` | **patient only** | Turn AI consent on or off | `F-23` |
+| `POST` | `/patients/me/erase` | **patient only** | Delete own account and data | `F-23` |
 | `GET` | `/patients/search?q=` | **admin only** | Find a patient to book for | `F-18` |
 
 ## Requirements
@@ -57,6 +61,25 @@ A missing or outdated consent is `400 { error: "Invalid request", details }`. A 
 
 `POST /patients/me/consent` returns `204`, or `403` for an admin. For a patient, `GET /auth/me` also returns
 `consent_required` and `guardian_required`, which the portal uses to ask (`FR-PRIV-06`).
+
+## My data contract (`F-23`)
+
+All four take the patient from the session and refuse an admin with `403`.
+
+- `GET /patients/me` returns `200 { patient }` with the profile, `next_of_kin` (or `null`), account status and consent
+  fields. It is the only route that returns the full ID number. The password hash is never sent.
+- `PATCH /patients/me` takes any of `full_name`, `email`, `phone_number`, `date_of_birth` (`YYYY-MM-DD`),
+  `home_address`, `home_postcode`, `home_city`, `home_state` and `next_of_kin`, and returns `200 { patient }`. Any
+  other field is a `400`. An empty optional field is cleared, and `next_of_kin: null` removes it. A new `email`
+  also needs `current_password`.
+- `PUT /patients/me/ai-consent` takes `{ ai_consent }` and returns `204`.
+- `POST /patients/me/erase` takes `{ password }`, returns `204` and ends the session.
+
+| Error | When |
+|---|---|
+| `403 { error: "Your current password is not correct" }` | The password is missing or wrong |
+| `409` | The email is used by a patient or an admin; or, for a deletion, the patient is in today's queue |
+| `429` | Five wrong passwords, counted together with failed sign-ins, block further tries for 15 minutes |
 
 ## Patient search contract (`F-18`)
 

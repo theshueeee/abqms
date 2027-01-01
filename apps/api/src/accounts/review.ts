@@ -269,6 +269,7 @@ async function suggestedRows(now: Date): Promise<ListRow[]> {
   const candidates = await prisma.patient.findMany({
     where: {
       account_status: "active",
+      erased_at: null,
       appointments: {
         some: {
           OR: [
@@ -360,7 +361,7 @@ const SOURCES = { late_cancellation: "Late Cancellation", cancellation: "Cancell
 export async function patientTimeline(patientId: string, now: Date) {
   const windowStart = signalWindowStart(now);
   const patient = await prisma.patient.findUnique({
-    where: { patient_id: patientId },
+    where: { patient_id: patientId, erased_at: null },
     select: {
       ...patientFields,
       ai_consent_at: true,

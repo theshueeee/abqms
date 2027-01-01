@@ -50,6 +50,7 @@ before(async () => {
       gender: "Female", nationality: "Malaysian", referred_by: "Clinic", home_address: "10 Jalan Mawar",
       next_of_kin: { create: { name: "Next of Kin", contact: "0198765432" } },
     },
+    select: { patient_id: true }, // Later columns do not exist in this schema yet.
   });
   await scratch.$executeRawUnsafe(
     `UPDATE "${schema}"."Patient" SET ${REMOVED.map((column) => `"${column}" = 'x'`).join(", ")}`,

@@ -172,3 +172,10 @@ again without a new AI call, even when the service is off. `suggested_action` is
 - Every review action also accepts `summary_id`, the summary on screen. It is saved with the action, in the
   same transaction. One that is malformed, another patient's, already decided or out of date is ignored.
 - Each new summary writes an `account.ai_summary` audit row, without the summary text.
+
+## F-23 Deleting a patient's data
+
+`POST /accounts/:id/erase` (admin only, no body) permanently deletes a patient's personal data and returns `204`.
+What is removed is in `features/F-23-my-data-and-deletion.md`. It returns `400` for a malformed id, `404` for an
+unknown or already deleted patient, and `409` while the patient is in today's queue. Every other route here returns
+`404` for a deleted patient.

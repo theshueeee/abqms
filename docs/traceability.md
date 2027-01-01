@@ -21,7 +21,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | ID | Feature | spec | delivery | blocked by | FRs | Commit |
 |---|---|---|---|---|---|---|
 | `F-01` | Scaffold & Tooling | complete | shipped | — | 6 | `chore(F-01)` |
-| `F-02` | Patient Auth & Account Recovery | complete | shipped | — | 9 | `feat(F-02)` |
+| `F-02` | Patient Auth & Account Recovery | complete | shipped | — | 10 | `feat(F-02)` |
 | `F-03` | Staff Provisioning & RBAC | complete | shipped | — | 8 | `feat(F-03)` |
 | `F-04` | Appointment Types & PM Booking | complete | shipped | — | 21 | `feat(F-04)` |
 | `F-05` | Check-in & Late Handling | complete | shipped | — | 7 | `feat(F-05)` |
@@ -153,6 +153,7 @@ whether it is done. `Status` follows the same vocabulary.
 | `FR-AUTH-07` | `POST /auth/login` | rate-limit integration | tested |
 | `FR-AUTH-08` | `GET /patients/me/records`, `/patient/records` | `patient-records.integration.test.ts`, `f02-records-ui.cy.ts` | tested |
 | `FR-AUTH-09` | all patient routes | suspended-login negative | tested |
+| `FR-AUTH-10` | `POST /auth/reset-password` | sessions ended for patient and admin (`auth.integration.test.ts`) | tested |
 
 ### `F-03` Staff Provisioning & RBAC — `features/F-03-staff-provisioning-rbac.md`
 

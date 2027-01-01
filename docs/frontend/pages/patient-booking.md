@@ -78,6 +78,7 @@ Availability and submission use the confirmed F-04 rules:
 - Active time blocks exclude slots
 - Existing occupied appointments exclude slots
 - Slots that have already started are excluded (`FR-BOOK-11`)
+- Saturdays and Sundays are disabled in the calendar; the first selected date is the next weekday (`FR-BOOK-12`)
 - The 15-patient-per-day cap is not enforced
 - Booking requests are not gated by the current clock; the scheduled slot must be in the future
 

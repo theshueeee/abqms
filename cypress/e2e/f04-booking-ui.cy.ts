@@ -173,6 +173,16 @@ describe("F-04 patient booking", () => {
     cy.contains("Confirmed").should("be.visible");
   });
 
+  it("disables weekends and starts on the next weekday", () => {
+    interceptAvailability();
+    cy.clock(new Date(2030, 0, 11, 9).getTime(), ["Date"]); // a Friday
+    cy.visit("http://localhost:3000/patient/book");
+    cy.wait("@availability").its("request.query.date").should("eq", "2030-01-14");
+    cy.contains("button", /^12$/).should("be.disabled");
+    cy.contains("button", /^13$/).should("be.disabled");
+    cy.contains("button", /^14$/).should("be.enabled").and("have.attr", "aria-pressed", "true");
+  });
+
   it("shows conflict errors without leaving the booking page", () => {
     interceptAvailability();
     cy.intercept("POST", "/api/appointments", {

@@ -36,6 +36,8 @@ reschedule, cancel and follow-up creation.
 - `FR-BOOK-10` The patient flow omits service/doctor; the API resolves the active default
   appointment type and doctor resource when ids are omitted.
 - `FR-BOOK-11` Availability excludes PM slots that have already started in `Asia/Kuala_Lumpur`.
+- `FR-BOOK-12` Patients cannot book or reschedule onto a Saturday or Sunday (`Asia/Kuala_Lumpur`): `409`.
+  Their availability for those dates has no slots. Staff requests are not restricted.
 - `FR-CHKIN-01` Check-in is accepted only inside the 15-minute window (`BR-03`).
 - `FR-CHKIN-02` Missing the window moves the appointment to `no_show` and prompts a reschedule.
 - `FR-CHKIN-03` Declining the reschedule cancels the appointment.

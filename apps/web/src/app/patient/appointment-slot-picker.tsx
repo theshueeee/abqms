@@ -24,6 +24,10 @@ function parseLocalDate(key: string): Date {
   return new Date(year, month - 1, day);
 }
 
+function isWeekend(date: Date): boolean {
+  return date.getDay() === 0 || date.getDay() === 6;
+}
+
 function formatDate(value: Date): string {
   return new Intl.DateTimeFormat("en-MY", {
     timeZone: "Asia/Kuala_Lumpur",
@@ -51,7 +55,8 @@ export function AppointmentSlotPicker({
   }, []);
   const defaultDate = useMemo(() => {
     const value = new Date(today);
-    value.setDate(value.getDate() + 1);
+    do value.setDate(value.getDate() + 1);
+    while (isWeekend(value));
     return value;
   }, [today]);
 
@@ -162,20 +167,20 @@ export function AppointmentSlotPicker({
         {calendarDays.map((date, index) => {
           if (!date) return <span key={`empty-${index}`} />;
           const key = localDateKey(date);
-          const past = date < today;
+          const unavailable = date < today || isWeekend(date);
           const selected = key === selectedDate;
           return (
             <button
               key={key}
               type="button"
-              disabled={past}
+              disabled={unavailable}
               aria-label={formatDate(date)}
               aria-pressed={selected}
               onClick={() => setSelectedDate(key)}
               className={`mx-auto flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold ${
                 selected
                   ? "bg-[#087b78] text-white"
-                  : past
+                  : unavailable
                     ? "text-slate-300"
                     : "text-slate-700 hover:bg-slate-100"
               }`}

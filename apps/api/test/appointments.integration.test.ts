@@ -313,7 +313,7 @@ test("booking resolves defaults and is not gated by the current PM clock", async
     const booking = await request("/api/appointments", {
       method: "POST",
       headers: { "content-type": "application/json", cookie: patientCookie },
-      body: JSON.stringify({ scheduled_datetime: "2030-01-12T04:00:00.000Z" }),
+      body: JSON.stringify({ scheduled_datetime: "2030-01-14T04:00:00.000Z" }),
     });
     if (booking.status !== 201) {
       throw new Error(`default booking failed: ${booking.status} ${await booking.text()}`);
@@ -328,7 +328,7 @@ test("booking resolves defaults and is not gated by the current PM clock", async
     };
     assert.equal(payload.appointment.appointment_type_id, DEFAULT_APPOINTMENT_TYPE_ID);
     assert.equal(payload.appointment.doctor_id, DEFAULT_DOCTOR_ID);
-    assert.equal(payload.appointment.scheduled_datetime, "2030-01-12T04:00:00.000Z");
+    assert.equal(payload.appointment.scheduled_datetime, "2030-01-14T04:00:00.000Z");
     assert.equal(payload.appointment.status, "confirmed");
   } finally {
     if (previousMockNow === undefined) {
@@ -337,6 +337,49 @@ test("booking resolves defaults and is not gated by the current PM clock", async
       process.env.CLINIC_MOCK_NOW = previousMockNow;
     }
   }
+});
+
+test("patients cannot book, move to, or see slots on a weekend; staff still can", async () => {
+  const headers = (cookie: string) => ({ "content-type": "application/json", cookie });
+  const book = (cookie: string, scheduled: string, extra = {}) =>
+    request("/api/appointments", {
+      method: "POST",
+      headers: headers(cookie),
+      body: JSON.stringify({
+        appointment_type_id: appointmentTypeId, doctor_id: doctorId, scheduled_datetime: scheduled, ...extra,
+      }),
+    });
+  const slotsOn = async (cookie: string, date: string) => {
+    const response = await request(`/api/appointments/availability?date=${date}&doctor_id=${doctorId}`, {
+      headers: { cookie },
+    });
+    assert.equal(response.status, 200);
+    return ((await response.json()) as { slots: unknown[] }).slots.length;
+  };
+  const saturday = "2030-01-19";
+  const sunday = "2030-01-20";
+  const visitId = await createAppointment("2030-01-18T05:00:00.000Z", patientId);
+
+  for (const day of [saturday, sunday]) {
+    assert.equal(await slotsOn(patientCookie, day), 0);
+    assert.ok((await slotsOn(staffCookie, day)) > 0);
+
+    const moved = await request(`/api/appointments/${visitId}/reschedule`, {
+      method: "PATCH",
+      headers: headers(patientCookie),
+      body: JSON.stringify({ scheduled_datetime: `${day}T05:00:00.000Z` }),
+    });
+    for (const refused of [await book(patientCookie, `${day}T05:00:00.000Z`), moved]) {
+      assert.equal(refused.status, 409);
+      assert.deepEqual(await refused.json(), { error: "Appointments cannot be booked on weekends" });
+    }
+  }
+  const visit = await prisma.appointment.findUniqueOrThrow({ where: { appointment_id: visitId } });
+  assert.equal(visit.scheduled_datetime.toISOString(), "2030-01-18T05:00:00.000Z");
+
+  assert.ok((await slotsOn(patientCookie, "2030-01-21")) > 0);
+  assert.equal((await book(patientCookie, "2030-01-21T05:00:00.000Z")).status, 201);
+  assert.equal((await book(staffCookie, `${saturday}T05:00:00.000Z`, { patient_id: patientId })).status, 201);
 });
 
 test("check-in succeeds inside the window and records the transition", async () => {

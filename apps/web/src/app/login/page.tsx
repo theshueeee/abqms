@@ -73,7 +73,7 @@ export default function LoginPage() {
       <section className="w-full max-w-[500px] overflow-hidden rounded-2xl border border-[#dfe8e4] bg-white shadow-[0_12px_35px_rgba(24,33,31,0.06)]">
         <header className="flex flex-col items-center border-b border-[#e4ebe8] bg-[#fbfcfb] px-6 py-8 text-center">
           <ToothMark />
-          <h1 className="mt-4 text-2xl font-bold tracking-tight text-[#087b78]">UM Dentistry</h1>
+          <h1 className="mt-4 text-2xl font-bold tracking-tight text-[#087b78]">Dental Clinic UM</h1>
           <p className="mt-1 text-sm text-slate-600">Fakulti Pergigian Patient Portal</p>
         </header>
 

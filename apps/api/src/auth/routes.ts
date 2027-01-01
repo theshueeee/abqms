@@ -241,9 +241,9 @@ export function createAuthRouter(): Router {
     }
     const patient = await prisma.patient.findUniqueOrThrow({
       where: { patient_id: patientId },
-      select: { date_of_birth: true, privacy_notice_version: true, consent_guardian_name: true },
+      select: { full_name: true, date_of_birth: true, privacy_notice_version: true, consent_guardian_name: true },
     });
-    response.json({ user: { id: patientId, role: "patient", ...consentStatus(patient, clinicNow()) } });
+    response.json({ user: { id: patientId, role: "patient", full_name: patient.full_name, ...consentStatus(patient, clinicNow()) } });
   });
 
   router.post("/staff/create", requireAuth([StaffRole.admin]), async (request: AuthenticatedRequest, response) => {

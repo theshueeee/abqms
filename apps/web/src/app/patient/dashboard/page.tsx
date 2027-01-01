@@ -289,6 +289,7 @@ function QueueCard() {
 }
 
 export default function PatientDashboardPage() {
+  const [name, setName] = useState("");
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loadingAppointments, setLoadingAppointments] = useState(true);
   const [appointmentError, setAppointmentError] = useState("");
@@ -297,6 +298,17 @@ export default function PatientDashboardPage() {
   const [loadingLimits, setLoadingLimits] = useState(true);
   const [limitsError, setLimitsError] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+
+  // Read on every visit, so a name changed on My Data shows here. Without it the greeting has no name.
+  useEffect(() => {
+    let cancelled = false;
+    apiRequest<{ user: { full_name?: string } }>("/auth/me", { method: "GET" })
+      .then(({ user }) => {
+        if (!cancelled) setName(user.full_name ?? "");
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -355,18 +367,15 @@ export default function PatientDashboardPage() {
     <PatientShell active="home">
       <div className="mx-auto max-w-5xl px-5 py-8 sm:px-8 lg:px-12 lg:py-10">
         <header className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold text-slate-500">UM Dentistry</p>
-            <h1 className="mt-1 text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">
-              Good morning
-            </h1>
-          </div>
+          <h1 className="min-w-0 break-words text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">
+            Hello{name && `, ${name}`}
+          </h1>
           <button
             type="button"
             aria-label="Notification settings"
             aria-expanded={notificationsOpen}
             onClick={() => setNotificationsOpen((value) => !value)}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700"
           >
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
               <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
@@ -383,7 +392,7 @@ export default function PatientDashboardPage() {
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <QuickActionTile
               href="/patient/book"
-              label="Book Appt"
+              label="Book Appointment"
               icon={
                 <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                   <rect x="3" y="5" width="18" height="16" rx="2" />

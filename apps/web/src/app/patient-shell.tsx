@@ -42,7 +42,7 @@ export function PatientShell({
       <aside className="hidden border-r border-slate-200 bg-white lg:block print:hidden">
         <div className="sticky top-0 flex h-screen flex-col overflow-y-auto px-6 py-8">
           <Link href="/patient/dashboard" className="text-xl font-black tracking-tight text-[#087b78]">
-            UM Dentistry
+            Dental Clinic UM
           </Link>
           <nav className="mt-12 space-y-2" aria-label="Patient navigation">
             {navItems.map((item) => {
@@ -76,7 +76,7 @@ export function PatientShell({
 
       <section className="min-w-0">
         <nav className="flex items-center justify-between border-b border-slate-200 bg-white px-3 py-3 sm:px-5 lg:hidden print:hidden" aria-label="Mobile patient navigation">
-          <Link href="/patient/dashboard" className="font-black text-[#087b78]">UM Dentistry</Link>
+          <Link href="/patient/dashboard" className="font-black text-[#087b78]">Dental Clinic UM</Link>
           <div className="flex sm:gap-1">
             {navItems.map((item) => (
               <Link

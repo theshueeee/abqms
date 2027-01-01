@@ -72,12 +72,12 @@ export default function PatientBookingPage() {
       <div className="mx-auto min-h-[calc(100vh-64px)] max-w-5xl px-5 py-6 sm:px-8 lg:min-h-screen lg:px-12 lg:py-10">
         <header className="hidden items-center justify-between border-b border-slate-200 pb-5 lg:flex">
           <Link href="/patient/dashboard" className="text-sm font-bold text-slate-600">× Cancel</Link>
-          <p className="text-xl font-black text-[#087b78]">UM Dentistry</p>
+          <p className="text-xl font-black text-[#087b78]">Dental Clinic UM</p>
           <span className="w-16" />
         </header>
         <header className="flex items-center justify-between lg:hidden">
           <Link href="/patient/dashboard" className="text-sm font-bold text-slate-700">× Cancel</Link>
-          <p className="font-black text-[#087b78]">UM Dentistry</p>
+          <p className="font-black text-[#087b78]">Dental Clinic UM</p>
         </header>
 
         {success ? (

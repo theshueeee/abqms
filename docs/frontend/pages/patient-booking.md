@@ -29,7 +29,7 @@ parent: docs/frontend/_overview.md
 
 The verified frame is a centered booking page on a desktop canvas:
 
-- Header: `UM Dentistry`
+- Header: `Dental Clinic UM`
 - Left control: `Cancel`
 - Three-step indicator:
   - `Service` — completed

@@ -61,7 +61,7 @@ describe("F-06 reschedule and cancellation", () => {
 
   it("renders the four quick actions and the policy limits panel", () => {
     cy.visit("http://localhost:3000/patient/dashboard");
-    cy.contains("a", "Book Appt").should("be.visible");
+    cy.contains("a", "Book Appointment").should("be.visible");
     cy.contains("a", "Reschedule").should("be.visible");
     cy.contains("a", "Cancel Visit").should("be.visible");
     cy.contains("a", "My Records").should("be.visible");

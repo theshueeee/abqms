@@ -4,7 +4,7 @@ import type { MetadataRoute } from "next";
 // to a portal opened from the home screen.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "DentaQueue — UM Dentistry",
+    name: "DentaQueue — Dental Clinic UM",
     short_name: "DentaQueue",
     description: "Appointments and live queue updates for the General Dental Clinic, Universiti Malaya.",
     start_url: "/patient/dashboard",

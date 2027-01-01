@@ -27,10 +27,10 @@ parent: docs/frontend/_overview.md
 
 ## Layout and components
 
-- Desktop shell has a left navigation rail with `UM Dentistry`, active `Home`, `Book`, `Queue`, and `Records`.
-- Main content begins with `Good morning, Faradiena`, notification indicator, and patient avatar.
+- Desktop shell has a left navigation rail with `Dental Clinic UM`, active `Home`, `Book`, `Queue`, and `Records`.
+- Main content begins with `Hello, Faradiena`, notification indicator, and patient avatar.
 - Active queue card shows `General Outpatient Clinic`, `Waiting` status, queue number `B-014`, `3 patients ahead of you`, approximately `25 mins wait`, a waiting message, and `View Live Queue`.
-- `Quick Actions` is a four-tile grid — `Book Appt`, `Reschedule`, `Cancel Visit`, `My Records` — each tile showing an icon inside a rounded square above its label. `Reschedule` maps to `/patient/reschedule` and `Cancel Visit` to `/patient/cancel` (`F-06`).
+- `Quick Actions` is a four-tile grid — `Book Appointment`, `Reschedule`, `Cancel Visit`, `My Records` — each tile showing an icon inside a rounded square above its label. `Reschedule` maps to `/patient/reschedule` and `Cancel Visit` to `/patient/cancel` (`F-06`).
 - `Upcoming Appointments` follows quick actions, with a `View All` link. Each card shows a month/day badge, the service name, a status chip (`Confirmed` green, `Pending` grey), the weekday and start time in `Asia/Kuala_Lumpur`, and the assigned doctor.
 - `Policy Limits` is a right-hand panel beside the upcoming list, titled `Policy Limits`, holding a `Reschedule allowance` card: the copy `You have used N of M reschedules in the last 30 days.`, a usage bar, and the remaining count beside the label `remaining`.
 - As built (`F-08`), the queue card is titled `Dental Clinic` and shows status, queue number, patients
@@ -109,7 +109,7 @@ parent: docs/frontend/_overview.md
    today's `confirmed` visits awaiting check-in and today's missed visits with the new-booking prompt.
 7. An appointment created through `/patient/book` appears on the dashboard after returning there.
 8. The empty, loading, and retryable error states of the upcoming list are implemented.
-9. Quick actions render `Book Appt`, `Reschedule`, `Cancel Visit`, and `My Records`, and the reschedule
+9. Quick actions render `Book Appointment`, `Reschedule`, `Cancel Visit`, and `My Records`, and the reschedule
    and cancel tiles navigate to their pages.
 10. The `Policy Limits` panel shows the used count, the limit, the window in days, the remaining count,
     and a usage bar, with loading and error states.

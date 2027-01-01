@@ -90,7 +90,7 @@ export default function PatientQueuePage() {
           <header className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
             <h1 className="flex items-center gap-2 text-base font-bold sm:text-lg">
               <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${outOfDate ? "bg-amber-400" : "bg-emerald-400"}`} />
-              Live Queue — Dental Clinic
+              Live Queue — Dental Clinic UM
             </h1>
             <Link href="/patient/dashboard" aria-label="Close live queue" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-2xl leading-none hover:bg-white/20">
               ×

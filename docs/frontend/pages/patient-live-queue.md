@@ -26,7 +26,7 @@ ends there by decision.
 
 Inside `PatientShell`, a teal panel with:
 
-- a status dot and the title `Live Queue — Dental Clinic` (the screenshot's clinic name was replaced);
+- a status dot and the title `Live Queue — Dental Clinic UM` (the screenshot's clinic name was replaced);
 - `Now Serving` with the queue number, or `No one is being served right now` (replaced a dash, 2026-12-29);
 - `Your Ticket`: queue number, the patient's own name (added 2026-12-29), patients ahead, estimated wait, and the room when the ticket has one
   (added to the screenshot by decision);

@@ -60,7 +60,7 @@ describe("F-08 live queue page", () => {
     cy.intercept("GET", "/api/queue/live/doctor-1", { delay: 500, body: queue() });
     visit();
     cy.contains('[role="status"]', "Loading your queue...").should("be.visible");
-    cy.contains("h1", "Live Queue — Dental Clinic").should("be.visible");
+    cy.contains("h1", "Live Queue — Dental Clinic UM").should("be.visible");
     cy.contains("section", "Now serving").should("contain", "B-011");
     cy.contains("section", "Your Ticket")
       .should("contain", "B-014")
@@ -219,14 +219,22 @@ describe("F-08 live queue page", () => {
   it("shows live data on the dashboard card with a link to the queue", () => {
     cy.intercept("GET", "/api/queue/live/doctor-1", { body: queue() });
     visit("/patient/dashboard");
-    cy.contains("section", "Queue status")
+    cy.contains("section", "Active queue")
       .should("contain", "Waiting")
       .and("contain", "B-014")
       .and("contain", "3 patients ahead of you")
-      .and("contain", "~90 min wait")
+      .and("not.contain", "min wait")
       .and("contain", "Room: Room 2");
     cy.contains("a", "View Live Queue").click();
     cy.location("pathname").should("eq", "/patient/queue");
+  });
+
+  it("says the patient is next on the dashboard card, and fits a phone", () => {
+    cy.viewport(375, 740);
+    cy.intercept("GET", "/api/queue/live/doctor-1", { body: queue("waiting", 0) });
+    visit("/patient/dashboard");
+    cy.contains("section", "Active queue").contains("p", /^You're next$/).should("be.visible");
+    cy.document().then((doc) => expect(doc.documentElement.scrollWidth).to.be.at.most(375));
   });
 
   it("greets the patient by name on the dashboard", () => {

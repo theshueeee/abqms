@@ -10,7 +10,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
               <path d="M10.2 7.4c-2.7-1.6-5.8.2-5.1 3.5l2.4 11.4c.5 2.4 3.1 2.8 4 .5l2.5-6.5 2.5 6.5c.9 2.3 3.5 1.9 4-.5l2.4-11.4c.7-3.3-2.4-5.1-5.1-3.5-2.1 1.3-3.4 1.3-5.6 0Z" />
             </svg>
           </span>
-          <h1 className="mt-4 text-2xl font-bold tracking-tight text-[#087b78]">UM Dentistry</h1>
+          <h1 className="mt-4 text-2xl font-bold tracking-tight text-[#087b78]">Dental Clinic UM</h1>
           <p className="mt-1 text-sm text-slate-600">Fakulti Pergigian Patient Portal</p>
         </header>
         <div className="px-6 py-7 sm:px-8">{children}</div>

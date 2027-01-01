@@ -133,7 +133,7 @@ describe("F-14 notification banner", () => {
     banner().should("not.exist");
     cy.reload();
     cy.wait("@key");
-    cy.contains("h1", "Good morning").should("be.visible");
+    cy.contains("h1", "Hello").should("be.visible");
     banner().should("not.exist");
   });
 
@@ -141,7 +141,7 @@ describe("F-14 notification banner", () => {
     cy.intercept("GET", "/api/notifications/vapid-public-key", { body: { public_key: null } }).as("noKey");
     visitDashboard();
     cy.wait("@noKey");
-    cy.contains("h1", "Good morning").should("be.visible");
+    cy.contains("h1", "Hello").should("be.visible");
     banner().should("not.exist");
   });
 

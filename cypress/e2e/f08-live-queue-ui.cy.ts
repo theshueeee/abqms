@@ -229,6 +229,13 @@ describe("F-08 live queue page", () => {
     cy.location("pathname").should("eq", "/patient/queue");
   });
 
+  it("greets the patient by name on the dashboard", () => {
+    cy.intercept("GET", "/api/auth/me", { body: { user: { id: "patient-id", role: "patient", full_name: "Nur Aisyah" } } });
+    mockAppointments([]);
+    visit("/patient/dashboard");
+    cy.contains("h1", "Hello, Nur Aisyah").should("be.visible");
+  });
+
   it("offers booking on the dashboard card when there is no ticket", () => {
     mockAppointments([]);
     visit("/patient/dashboard");

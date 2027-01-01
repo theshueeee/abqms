@@ -18,7 +18,7 @@ admin patient search.
 | `POST` | `/auth/login` | public (patient \| staff) | Authenticate; **role resolved server-side** | `F-02`, `F-03` |
 | `POST` | `/auth/forgot-password` | public | Start password reset | `F-02` |
 | `POST` | `/auth/reset-password` | public (token) | Complete password reset | `F-02` |
-| `GET` | `/auth/me` | authenticated (patient \\| staff) | Current actor id + role; used by patient portal role gate | `F-12` (`OQ-19` partial) |
+| `GET` | `/auth/me` | authenticated (patient \\| staff) | Current actor id + role, plus `full_name` for a patient (dashboard greeting); used by patient portal role gate | `F-12` (`OQ-19` partial) |
 | `POST` | `/auth/staff/create` | **admin only** (`BR-07`) | Provision a staff account | `F-03` |
 | `GET` | `/auth/staff` | **admin only** | List admin accounts | `F-03` |
 | `PATCH` | `/auth/staff/:id` | **admin only** | Activate or deactivate an account | `F-03` |

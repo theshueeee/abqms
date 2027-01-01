@@ -31,7 +31,7 @@ those frames are inspected individually.
 ## Layout and components
 
 - Page background is a pale neutral surface with a centered bordered card.
-- Card header contains a circular tooth mark, `UM Dentistry`, and `Fakulti Pergigian Patient Portal`.
+- Card header contains a circular tooth mark, `Dental Clinic UM`, and `Fakulti Pergigian Patient Portal`.
 - Form content contains `Welcome Back`, IC / Matric Number, password with visibility control, remember-me checkbox, forgot-password link, primary `Log In` button, and secondary `Create Account` button.
 - Mobile behavior keeps the single-column form and preserves the large touch targets; desktop centers the card without stretching the form controls.
 - Shared components: `AuthCard`, `TextField`, `PasswordField`, `Checkbox`, `PrimaryButton`, `OutlineButton`, `AuthDivider`, `FormAlert`.

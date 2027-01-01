@@ -141,7 +141,7 @@ test("an existing patient is asked until they agree, and only they can answer", 
   });
   const { cookie } = await call("/auth/login", { email, password });
   const me = async () => (await call("/auth/me", undefined, cookie)).body.user;
-  assert.deepEqual(await me(), { id: patient.patient_id, role: "patient", consent_required: true, guardian_required: true });
+  assert.deepEqual(await me(), { id: patient.patient_id, role: "patient", full_name: "Earlier Patient", consent_required: true, guardian_required: true });
 
   assert.equal((await call("/patients/me/consent", consent)).status, 401);
   assert.equal((await call("/patients/me/consent", consent, adminCookie)).status, 403);

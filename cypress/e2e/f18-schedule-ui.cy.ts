@@ -334,19 +334,25 @@ describe("F-18 schedule polling (FR-SCHED-09)", () => {
 
   it("polls every 30 seconds while the tab is visible, and not while it is hidden", () => {
     cy.clock(now, ["Date", "setTimeout", "clearTimeout"]);
-    stubPage();
+    // Each answer names itself. The page sets its next timer as it shows an answer, so the clock may move only
+    // once that answer is on screen.
+    let answers = 0;
+    stubPage(() => schedule(DAY, { doctors: [{ doctor_id: limId, full_name: `Dr Load ${(answers += 1)}`, status: "available", appointments: [confirmedCard], blocks: [] }] }));
+    const shows = (load: number) => cy.contains(`Dr Load ${load}`).should("exist");
     cy.visit(page);
     cy.wait("@schedule").its("request.query.date").should("eq", DAY);
-    cy.get('[data-cy="appointment-card"]').should("exist");
+    shows(1);
 
     // Nothing before the 30 seconds are up, then exactly one reload.
     cy.tick(29_999);
     cy.get("@schedule.all").should("have.length", 1);
     cy.tick(1);
     cy.wait("@schedule");
+    shows(2);
     cy.get("@schedule.all").should("have.length", 2);
     cy.tick(30_000);
     cy.wait("@schedule");
+    shows(3);
     cy.get("@schedule.all").should("have.length", 3);
 
     // A hidden tab stops polling; showing it again reloads at once and resumes.
@@ -355,9 +361,11 @@ describe("F-18 schedule polling (FR-SCHED-09)", () => {
     cy.get("@schedule.all").should("have.length", 3);
     setHidden(false);
     cy.wait("@schedule");
+    shows(4);
     cy.get("@schedule.all").should("have.length", 4);
     cy.tick(30_000);
     cy.wait("@schedule");
+    shows(5);
     cy.get("@schedule.all").should("have.length", 5);
   });
 });

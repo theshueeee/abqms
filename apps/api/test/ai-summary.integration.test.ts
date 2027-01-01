@@ -174,8 +174,8 @@ test("FR-AIR-07: only a valid reply for the account's status is accepted", () =>
 
 test("FR-AIR-06: the request holds only the allowed facts", async () => {
   const patient = await createPatient("suspended", 1, {
-    full_name: `SECRET-NAME ${marker}`, last_known_id_number: "SECRET-IC", race: "SECRET-RACE", religion: "SECRET-RELIGION", gender: "SECRET-GENDER",
-    nationality: "SECRET-NATION", oku_no: "SECRET-OKU", suspension_reason: "SECRET-SUSPENSION", home_address: "SECRET-ADDRESS",
+    full_name: `SECRET-NAME ${marker}`, last_known_id_number: "SECRET-IC", gender: "SECRET-GENDER",
+    nationality: "SECRET-NATION", suspension_reason: "SECRET-SUSPENSION", home_address: "SECRET-ADDRESS",
   });
   const late = await visit(patient.id, 3, AppointmentStatus.cancelled, 15);
   await visit(patient.id, 10, AppointmentStatus.completed);

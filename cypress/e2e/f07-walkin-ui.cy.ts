@@ -40,24 +40,12 @@ function fillWalkinDetails(enterIdNumber = true, autoRn = false) {
   cy.get("#title").type("Mr");
   cy.get("#gender").type("Male");
   cy.get("#date-of-birth").type("1995-04-10");
-  cy.get("#race").type("Malay");
   cy.get("#nationality").type("Malaysian");
-  cy.get("#marital-status").type("Single");
-  cy.get("#religion").type("Islam");
-  cy.get("#educational-level").type("Tertiary");
-  cy.get("#occupation-status").type("Employed");
-  cy.get("#occupation").type("Engineer");
   cy.get("#referred-by").type("Clinic");
-  cy.get("#oku-no").type("OKU-123");
-  cy.get("#pensioner-no").type("PEN-123");
   cy.get("#home-address").type("10 Jalan Mawar");
   cy.get("#home-postcode").type("43000");
   cy.get("#home-city").type("Kajang");
   cy.get("#home-state").type("Selangor");
-  cy.get("#office-address").type("20 Jalan Office");
-  cy.get("#office-postcode").type("43000");
-  cy.get("#office-city").type("Kajang");
-  cy.get("#office-state").type("Selangor");
   cy.get("#home-office-phone").type("0387654321");
   cy.get("#mobile-phone").type("0123456789");
   cy.get("#patient-email").type("ahmad@example.com");
@@ -88,6 +76,10 @@ describe("F-07 staff walk-in registration", () => {
 
     cy.visit("http://localhost:3000/staff/walk-ins");
     cy.contains("h1", "Walk-In Registration").should("be.visible");
+    // FR-WALKIN-21: not needed for a dental visit, so not asked.
+    for (const label of ["Race", "Religion", "Marital Status", "Occupation", "OKU No", "Office Address"]) {
+      cy.contains("label", label).should("not.exist");
+    }
     fillWalkinDetails();
     cy.contains("button", "Save & Add to Queue").click();
 
@@ -102,24 +94,12 @@ describe("F-07 staff walk-in registration", () => {
       date_of_birth: "1995-04-10",
       title: "Mr",
       gender: "Male",
-      race: "Malay",
       nationality: "Malaysian",
-      marital_status: "Single",
-      religion: "Islam",
-      educational_level: "Tertiary",
-      occupation_status: "Employed",
-      occupation: "Engineer",
       referred_by: "Clinic",
-      oku_no: "OKU-123",
-      pensioner_no: "PEN-123",
       home_address: "10 Jalan Mawar",
       home_postcode: "43000",
       home_city: "Kajang",
       home_state: "Selangor",
-      office_address: "20 Jalan Office",
-      office_postcode: "43000",
-      office_city: "Kajang",
-      office_state: "Selangor",
       home_office_phone: "0387654321",
       mobile_phone: "0123456789",
       email: "ahmad@example.com",

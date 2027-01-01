@@ -147,12 +147,13 @@ profile. The expanded request requires `full_name`, `date_of_birth`, `gender`, `
 `auto_rn` is true, in which case the server generates it. `registration_date` defaults to the
 current clinic-local date.
 
-Optional profile fields include `email`, `title`, `race`, `nationality`, `marital_status`,
-`religion`, `educational_level`, `occupation_status`, `occupation`, `referred_by`, `oku_no`,
-`pensioner_no`, the remaining home/office address fields, next-of-kin relationship/email/address,
-and `matric_no`, `matric_year`, and `faculty`. Age is derived from date of birth and is returned in
+Optional profile fields include `email`, `title`, `nationality`, `referred_by`, `home_postcode`, `home_city`,
+next-of-kin relationship/email/address, and `matric_no`, `matric_year`, and `faculty`. Age is derived from date of birth and is returned in
 the response; it is not stored separately. Patient Category and photo upload are not part of this
 contract.
+
+Race, religion, marital status, education, occupation, OKU and pensioner numbers, and the office address are no
+longer collected or stored (`FR-WALKIN-21`, `F-22`). A request that still sends them succeeds and they are ignored.
 
 Legacy requests using the original registration fields remain supported, but must also send `doctor_id`
 and `room_id` (`FR-WALKIN-15`). On success, the response

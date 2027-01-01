@@ -102,24 +102,12 @@ model Patient {
   is_external_patient        Boolean             @default(false)
   title                      String?
   gender                     String?
-  race                       String?
   nationality                String?
-  marital_status             String?
-  religion                   String?
-  educational_level          String?
-  occupation_status          String?
-  occupation                 String?
   referred_by                String?
-  oku_no                     String?
-  pensioner_no               String?
   home_address               String?
   home_postcode              String?
   home_city                  String?
   home_state                 String?
-  office_address             String?
-  office_postcode            String?
-  office_city                String?
-  office_state               String?
   home_office_phone          String?
   mobile_phone               String?
   matric_no                  String?

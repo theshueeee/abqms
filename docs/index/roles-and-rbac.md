@@ -37,6 +37,7 @@ managed by admins (`F-17`).
 | Agree to the privacy notice | ✅ own | ❌ (records it at a walk-in) | `POST /patients/me/consent` — `api/auth.md` |
 | See, correct and delete own data (`F-23`) | ✅ own | ❌ | `/patients/me` — `api/auth.md` |
 | Delete a patient's data (`F-23`) | ❌ | ✅ | `POST /accounts/:id/erase` — `api/accounts.md` |
+| List inactive patients (`F-24`) | ❌ | ✅ | `GET /patients/inactive` — `api/auth.md` |
 | Save or remove own push subscriptions | ✅ own | ❌ | `POST`/`DELETE /notifications/subscriptions` — `api/notifications.md` |
 | Create staff account | ❌ | ✅ | `POST /auth/staff/create` |
 | List, deactivate, reactivate admin accounts | ❌ | ✅ | `GET /auth/staff`, `PATCH /auth/staff/:id` — `api/auth.md` |

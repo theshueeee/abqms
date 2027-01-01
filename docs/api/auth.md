@@ -29,6 +29,7 @@ admin patient search.
 | `PUT` | `/patients/me/ai-consent` | **patient only** | Turn AI consent on or off | `F-23` |
 | `POST` | `/patients/me/erase` | **patient only** | Delete own account and data | `F-23` |
 | `GET` | `/patients/search?q=` | **admin only** | Find a patient to book for | `F-18` |
+| `GET` | `/patients/inactive` | **admin only** | Patients with nothing in 24 months | `F-24` |
 
 ## Requirements
 
@@ -94,7 +95,14 @@ case-insensitive substring on `full_name`, `email`, `phone_number` or `last_know
 ```
 
 `password_hash`, `suspension_reason` and the full ID number are never returned. Suspended patients are
-included so the admin sees why one cannot be booked (`FR-SBOOK-03`). Read only, so no audit row.
+included so the admin sees why one cannot be booked (`FR-SBOOK-03`). Each search writes a `patient.search`
+audit row with the ids returned, never the search text (`FR-RET-03`).
+
+## Inactive patients contract (`F-24`)
+
+`GET /patients/inactive` takes no parameters and returns `200 { patients, total }`, the longest inactive first and at
+most 50. Each patient is `{ patient_id, full_name, email, phone_number, created_at, last_visit }`, where `last_visit`
+is `null` for someone who never had one. It writes a `patient.search` row too.
 
 ## Admin account contracts
 

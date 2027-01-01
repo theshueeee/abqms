@@ -47,6 +47,8 @@ export const AUDIT_EVENTS = [
   "privacy.consent",
   "privacy.update",
   "privacy.ai_consent",
+  "patient.search",
+  "patient.view",
 ] as const;
 
 export type AuditEvent = (typeof AUDIT_EVENTS)[number];
@@ -59,7 +61,7 @@ export const AUDIT_MODULES = {
   authentication: { label: "Authentication", prefixes: ["auth"] },
   user_management: { label: "User Management", prefixes: ["staff"] },
   account_review: { label: "Account Review", prefixes: ["account"] },
-  patient_data: { label: "Patient Data", prefixes: ["privacy"] },
+  patient_data: { label: "Patient Data", prefixes: ["privacy", "patient"] },
   clinic_settings: { label: "Clinic Settings", prefixes: ["doctor", "room", "service", "timeblock"] },
 } as const;
 

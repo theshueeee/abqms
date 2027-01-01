@@ -95,6 +95,7 @@ describe("F-23 staff deletion", () => {
 
   it("finds a patient and deletes their data after confirmation", () => {
     cy.intercept("GET", "/api/auth/me", { body: { user: { id: "s", role: "admin" } } });
+    cy.intercept("GET", "/api/patients/inactive", { body: { patients: [], total: 0 } });
     cy.intercept("GET", "/api/patients/search*", { body: { patients: [patient] } }).as("search");
     cy.visit(`${web}/staff/settings/privacy`);
     cy.contains('nav[aria-label="Settings sections"] a', "Patient privacy").should("have.attr", "aria-current", "page");

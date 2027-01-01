@@ -94,6 +94,7 @@ const routes: Record<Access, string[]> = {
     "POST /queue/emergency-override",
     "GET /appointments/schedule",
     "GET /patients/search",
+    "GET /patients/inactive",
     "POST /appointments/:id/follow-up",
     "GET /audit-logs",
     "GET /analytics/dashboard",

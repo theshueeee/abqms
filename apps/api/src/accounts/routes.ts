@@ -366,6 +366,7 @@ export function createAccountsRouter(): Router {
         response.status(404).json({ error: "Patient not found" });
         return;
       }
+      await recordAudit(actorFrom(request), "patient.view", "GET", `/accounts/${patientId}/timeline`, { patient_id: patientId });
       response.json({ ...timeline, ai_summary: await currentSummary(patientId, clinicNow()) });
     } catch (error) {
       console.error("Account timeline failed", error);

@@ -54,4 +54,17 @@ export const myDataApi = {
   erase: (password: string) => apiRequest("/patients/me/erase", json("POST", { password })),
 };
 
+/** F-24: nothing from the patient in 24 months. `last_visit` is null when they never had one. */
+export type InactivePatient = {
+  patient_id: string;
+  full_name: string;
+  email: string;
+  phone_number: string;
+  created_at: string;
+  last_visit: string | null;
+};
+
+export const listInactivePatients = () =>
+  apiRequest<{ patients: InactivePatient[]; total: number }>("/patients/inactive", { method: "GET" });
+
 export const erasePatient = (patientId: string) => apiRequest(`/accounts/${patientId}/erase`, { method: "POST" });

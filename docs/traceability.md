@@ -43,6 +43,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-21` | Privacy Notice and Consent | complete | tested | — | 7 | `feat(F-21)` |
 | `F-22` | Remove Unneeded Walk-in Fields | complete | tested | — | 1 | `feat(F-22)` |
 | `F-23` | My Data and Deletion | complete | tested | — | 5 | `feat(F-23)` |
+| `F-24` | Retention and Access Log | complete | tested | — | 3 | `feat(F-24)` |
 
 **Suggested build order** (respecting dependencies):
 `F-01` → `F-02`, `F-03` → `F-11` → `F-04` → `F-05`, `F-06` → `F-12` → `F-07` → `F-08`, `F-09` →
@@ -505,6 +506,14 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-DATA-03` | `PUT /patients/me/ai-consent` | same | tested |
 | `FR-DATA-04` | `POST /patients/me/erase` | same | tested |
 | `FR-DATA-05` | `POST /accounts/:id/erase`, `/staff/settings/privacy` | same | tested |
+
+### `F-24` Retention and Access Log — `features/F-24-retention-and-access-log.md`
+
+| ID | API / artifact | Test | Status |
+|---|---|---|---|
+| `FR-RET-01` | `GET /patients/inactive`, `/staff/settings/privacy` | `retention.integration.test.ts`, `f24-retention-ui.cy.ts` | tested |
+| `FR-RET-02` | hourly cleanup job | `retention.integration.test.ts` | tested |
+| `FR-RET-03` | `patient.search`, `patient.view` | `retention.integration.test.ts` | tested |
 
 ---
 

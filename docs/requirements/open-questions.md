@@ -424,6 +424,11 @@ open for the features that need them.
 **Status: audit retention decided 2026-12-21 (`F-15`).** Audit entries are kept indefinitely and never
 purged; revisit only if table size becomes a problem. The other NFR targets remain open.
 
+**Status: personal data retention decided 2027-01-01 (`F-24`).** Admins review patients with no visit or sign-in for
+24 months; nobody is deleted automatically. Ended sessions, used reset tokens and old login attempts are deleted
+hourly, and audit IP addresses are cleared after 24 months. How long the law requires dental records to be kept is
+for the clinic to confirm.
+
 **Status: analytics bound decided 2026-12-22 (`F-13`).** `GET /analytics/dashboard` runs aggregate queries
 only, in parallel, never loads per-patient rows, and bounds every query (28-day window, 4 baseline days, a
 28-day look-back for the wait comparison). There is no caching. No latency number is set; `NFR-PERF-01`

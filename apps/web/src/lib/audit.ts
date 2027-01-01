@@ -93,6 +93,8 @@ const ACTION_LABELS: Record<string, { label: string; tone: ActionTone }> = {
   "privacy.consent": { label: "Consent Recorded", tone: "plain" },
   "privacy.update": { label: "Details Updated", tone: "plain" },
   "privacy.ai_consent": { label: "AI Consent Changed", tone: "plain" },
+  "patient.search": { label: "Patients Searched", tone: "plain" },
+  "patient.view": { label: "Patient Viewed", tone: "plain" },
 };
 
 export function actionOf(event: string): { label: string; tone: ActionTone } {

@@ -274,22 +274,10 @@ test("expanded walk-in details are persisted and parent ID matching reuses the p
       use_parent_id_number: true,
       email: `${marker}-expanded@example.com`,
       title: "Ms",
-      race: "Malay",
       nationality: "Malaysian",
-      marital_status: "Single",
-      religion: "Islam",
-      educational_level: "Tertiary",
-      occupation_status: "Employed",
-      occupation: "Engineer",
       referred_by: "Clinic",
-      oku_no: "OKU-123",
-      pensioner_no: "PEN-123",
       home_postcode: "43000",
       home_city: "Kajang",
-      office_address: "20 Jalan Office",
-      office_postcode: "43000",
-      office_city: "Kajang",
-      office_state: "Selangor",
       next_of_kin_relationship: "Parent",
       next_of_kin_email: "kin@example.com",
       next_of_kin_address: "10 Jalan Mawar",
@@ -340,6 +328,19 @@ test("expanded walk-in details are persisted and parent ID matching reuses the p
   });
   assert.equal(updatedPatient.full_name, "Same Parent ID Patient");
   assert.equal(updatedPatient.is_external_patient, true);
+});
+
+test("details the clinic does not need are ignored, not stored (FR-WALKIN-21)", async () => {
+  const response = await request("/api/walkin/register", {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie: staffCookie },
+    // An older copy of the form, still open in a browser, sends these.
+    body: JSON.stringify(expandedWalkinInput({ religion: "REMOVED-FIELD", office_address: "REMOVED-FIELD" })),
+  });
+  assert.equal(response.status, 201);
+  const { patient } = (await response.json()) as { patient: { patient_id: string } };
+  const stored = await prisma.patient.findUniqueOrThrow({ where: { patient_id: patient.patient_id } });
+  assert.doesNotMatch(JSON.stringify(stored), /REMOVED-FIELD/);
 });
 
 test("manual registration numbers are required and must be unique", async () => {

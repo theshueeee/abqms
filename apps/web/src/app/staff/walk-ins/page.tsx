@@ -30,24 +30,12 @@ type WalkinPatientDetails = {
   isExternalPatient: boolean;
   title: string;
   gender: string;
-  race: string;
   nationality: string;
-  maritalStatus: string;
-  religion: string;
-  educationalLevel: string;
-  occupationStatus: string;
-  occupation: string;
   referredBy: string;
-  okuNo: string;
-  pensionerNo: string;
   homeAddress: string;
   homePostcode: string;
   homeCity: string;
   homeState: string;
-  officeAddress: string;
-  officePostcode: string;
-  officeCity: string;
-  officeState: string;
   homeOfficePhone: string;
   mobilePhone: string;
   email: string;
@@ -70,24 +58,12 @@ function emptyWalkinPatientDetails(): WalkinPatientDetails {
     isExternalPatient: false,
     title: "",
     gender: "",
-    race: "",
     nationality: "",
-    maritalStatus: "",
-    religion: "",
-    educationalLevel: "",
-    occupationStatus: "",
-    occupation: "",
     referredBy: "",
-    okuNo: "",
-    pensionerNo: "",
     homeAddress: "",
     homePostcode: "",
     homeCity: "",
     homeState: "",
-    officeAddress: "",
-    officePostcode: "",
-    officeCity: "",
-    officeState: "",
     homeOfficePhone: "",
     mobilePhone: "",
     email: "",
@@ -453,24 +429,12 @@ export default function WalkinRegistrationPage() {
         email: patientDetails.email,
         title: patientDetails.title,
         gender: patientDetails.gender.trim(),
-        race: patientDetails.race,
         nationality: patientDetails.nationality,
-        marital_status: patientDetails.maritalStatus,
-        religion: patientDetails.religion,
-        educational_level: patientDetails.educationalLevel,
-        occupation_status: patientDetails.occupationStatus,
-        occupation: patientDetails.occupation,
         referred_by: patientDetails.referredBy,
-        oku_no: patientDetails.okuNo,
-        pensioner_no: patientDetails.pensionerNo,
         home_address: patientDetails.homeAddress.trim(),
         home_postcode: patientDetails.homePostcode,
         home_city: patientDetails.homeCity,
         home_state: patientDetails.homeState.trim(),
-        office_address: patientDetails.officeAddress,
-        office_postcode: patientDetails.officePostcode,
-        office_city: patientDetails.officeCity,
-        office_state: patientDetails.officeState,
         home_office_phone: patientDetails.homeOfficePhone.trim(),
         mobile_phone: patientDetails.mobilePhone.trim(),
         next_of_kin_name: patientDetails.nextOfKinName.trim(),
@@ -700,13 +664,6 @@ export default function WalkinRegistrationPage() {
                   </div>
                   <div className="mt-4 grid gap-4 sm:grid-cols-2">
                     <TextField
-                      id="race"
-                      label="Race"
-                      value={patientDetails.race}
-                      onChange={(value) => updatePatientDetails("race", value)}
-                      maxLength={80}
-                    />
-                    <TextField
                       id="nationality"
                       label="Nationality"
                       value={patientDetails.nationality}
@@ -714,60 +671,11 @@ export default function WalkinRegistrationPage() {
                       maxLength={80}
                     />
                     <TextField
-                      id="marital-status"
-                      label="Marital Status"
-                      value={patientDetails.maritalStatus}
-                      onChange={(value) => updatePatientDetails("maritalStatus", value)}
-                      maxLength={40}
-                    />
-                    <TextField
-                      id="religion"
-                      label="Religion"
-                      value={patientDetails.religion}
-                      onChange={(value) => updatePatientDetails("religion", value)}
-                      maxLength={80}
-                    />
-                    <TextField
-                      id="educational-level"
-                      label="Educational Level"
-                      value={patientDetails.educationalLevel}
-                      onChange={(value) => updatePatientDetails("educationalLevel", value)}
-                      maxLength={80}
-                    />
-                    <TextField
-                      id="occupation-status"
-                      label="Occupation Status"
-                      value={patientDetails.occupationStatus}
-                      onChange={(value) => updatePatientDetails("occupationStatus", value)}
-                      maxLength={80}
-                    />
-                    <TextField
-                      id="occupation"
-                      label="Occupation"
-                      value={patientDetails.occupation}
-                      onChange={(value) => updatePatientDetails("occupation", value)}
-                      maxLength={120}
-                    />
-                    <TextField
                       id="referred-by"
                       label="Referred By"
                       value={patientDetails.referredBy}
                       onChange={(value) => updatePatientDetails("referredBy", value)}
                       maxLength={120}
-                    />
-                    <TextField
-                      id="oku-no"
-                      label="OKU No"
-                      value={patientDetails.okuNo}
-                      onChange={(value) => updatePatientDetails("okuNo", value)}
-                      maxLength={64}
-                    />
-                    <TextField
-                      id="pensioner-no"
-                      label="Pensioner No"
-                      value={patientDetails.pensionerNo}
-                      onChange={(value) => updatePatientDetails("pensionerNo", value)}
-                      maxLength={64}
                     />
                   </div>
                 </SectionCard>
@@ -810,34 +718,6 @@ export default function WalkinRegistrationPage() {
                     required
                     maxLength={100}
                     autoComplete="address-level1"
-                  />
-                  <TextField
-                    id="office-address"
-                    label="Office Address"
-                    value={patientDetails.officeAddress}
-                    onChange={(value) => updatePatientDetails("officeAddress", value)}
-                    maxLength={500}
-                  />
-                  <TextField
-                    id="office-postcode"
-                    label="Office Postcode"
-                    value={patientDetails.officePostcode}
-                    onChange={(value) => updatePatientDetails("officePostcode", value)}
-                    maxLength={20}
-                  />
-                  <TextField
-                    id="office-city"
-                    label="Office City"
-                    value={patientDetails.officeCity}
-                    onChange={(value) => updatePatientDetails("officeCity", value)}
-                    maxLength={100}
-                  />
-                  <TextField
-                    id="office-state"
-                    label="Office State"
-                    value={patientDetails.officeState}
-                    onChange={(value) => updatePatientDetails("officeState", value)}
-                    maxLength={100}
                   />
                   <TextField
                     id="home-office-phone"

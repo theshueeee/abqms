@@ -41,6 +41,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-19` | Suspension Mediation Portal | complete | shipped | — | 18 | `feat(F-19)` |
 | `F-20` | AI-Assisted Account Review | complete | tested | — | 13 | `feat(F-20)` |
 | `F-21` | Privacy Notice and Consent | complete | tested | — | 7 | `feat(F-21)` |
+| `F-22` | Remove Unneeded Walk-in Fields | complete | tested | — | 1 | `feat(F-22)` |
 
 **Suggested build order** (respecting dependencies):
 `F-01` → `F-02`, `F-03` → `F-11` → `F-04` → `F-05`, `F-06` → `F-12` → `F-07` → `F-08`, `F-09` →
@@ -487,6 +488,12 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-PRIV-05` | `POST /walkin/register` | privacy integration; Cypress | tested |
 | `FR-PRIV-06` | `POST /patients/me/consent` | privacy integration; Cypress | tested |
 | `FR-PRIV-07` | AI consent gate | AI summary integration; Cypress | tested |
+
+### `F-22` Remove Unneeded Walk-in Fields — `features/F-22-remove-walkin-fields.md`
+
+| ID | API / artifact | Test | Status |
+|---|---|---|---|
+| `FR-WALKIN-21` | 12 columns, form fields and request fields removed | migration; walk-in integration; Cypress | tested |
 
 ---
 

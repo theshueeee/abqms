@@ -32,6 +32,10 @@ last_verified: 2026-12-17
 `Patient.reschedule_credits` was **dropped** by `OQ-03` (2026-11-22). The reschedule budget is
 counted from `RescheduleLog` rows instead — see `data-model/scheduling.md`.
 
+`F-22` (2027-01-01) **dropped** twelve walk-in columns the clinic does not need: `race`, `religion`,
+`marital_status`, `educational_level`, `occupation_status`, `occupation`, `oku_no`, `pensioner_no`,
+`office_address`, `office_postcode`, `office_city` and `office_state`.
+
 Patient login uses the unique email address plus password (`OQ-01`, decided 2026-10-29).
 
 ## `Staff`

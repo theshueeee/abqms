@@ -51,6 +51,7 @@ Check-in and late handling (`F-05`), reschedule/cancel (`F-06`), walk-ins (`F-07
 | `FR-BOOK-09` | Available slots are exposed to the booking UI | `GET /appointments/availability` (`OQ-19`) |
 | `FR-BOOK-10` | The patient flow omits service/doctor; the API resolves the active default appointment type and doctor resource when ids are omitted | `GET /appointments/availability`, `POST /appointments` |
 | `FR-BOOK-11` | Availability excludes PM slots that have already started in `Asia/Kuala_Lumpur` | `GET /appointments/availability` |
+| `FR-BOOK-12` | Patients cannot book or reschedule onto a Saturday or Sunday in `Asia/Kuala_Lumpur`, and are offered no slots on those days; staff bookings are not restricted | `GET /appointments/availability`, `POST /appointments`, `PATCH /appointments/:id/reschedule` |
 
 ### Service management (Settings)
 

@@ -15,6 +15,7 @@ import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
 // Imports authentication types and middleware for ownership and permission checks.
 import { lockActiveDoctor } from "../clinic-resources/locks";
 import { doctorSelection } from "../clinic-resources/service";
+import { isWeekend } from "./weekend";
 import { prisma } from "../db";
 // Imports the shared Prisma database client used by every appointment query.
 import {
@@ -638,6 +639,8 @@ function sendBookingRefusal(kind: BookingRefusal, response: Response): void {
   response.status(status).json({ error });
 }
 
+const WEEKEND_REFUSAL = "Appointments cannot be booked on weekends";
+
 // F-16 follow-up body: the patient comes from the visit, so only the slot can be chosen.
 const followUpSchema = z.object({
   appointment_type_id: z.string().uuid().optional(),
@@ -731,6 +734,12 @@ export function createAppointmentsRouter(): Router {
           include: { appointment_type: true },
         }),
       ]);
+
+      // FR-BOOK-12: patients are offered nothing at the weekend; staff still see the day.
+      if (request.auth!.actorType === "patient" && isWeekend(dayStart)) {
+        response.json({ slots: [], appointment_type: appointmentType, doctor });
+        return;
+      }
 
       const now = clinicNow();
       const slots: Array<{ scheduled_datetime: string }> = [];
@@ -948,6 +957,10 @@ export function createAppointmentsRouter(): Router {
       // Returns HTTP 403 because only a patient or authorized staff booking can proceed.
       return;
       // Stops the route after ownership validation.
+    }
+    if (request.auth!.actorType === "patient" && isWeekend(input.scheduled_datetime)) {
+      response.status(409).json({ error: WEEKEND_REFUSAL });
+      return;
     }
 
     try {
@@ -1204,6 +1217,11 @@ export function createAppointmentsRouter(): Router {
           error: `Appointment cannot be rescheduled from status ${appointment.status}`,
           appointment,
         });
+        return;
+      }
+      // FR-BOOK-12: a patient cannot reach a weekend by moving a weekday visit either.
+      if (request.auth!.actorType === "patient" && isWeekend(input.scheduled_datetime)) {
+        response.status(409).json({ error: WEEKEND_REFUSAL });
         return;
       }
 

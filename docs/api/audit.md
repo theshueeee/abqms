@@ -63,4 +63,4 @@ when the read fails.
   never reaches the caller (`BR-06`, `NFR-AUD-01`).
 - `FR-AUDIT-05`: before the write, `details` loses any key that matches `password`, `token`,
   `secret` or `hash`.
-- Retention is indefinite (`OQ-22`, decided 2026-12-21).
+- Retention is indefinite (`OQ-22`, decided 2026-12-21), but IP addresses are cleared after 24 months (`F-24`).

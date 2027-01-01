@@ -147,6 +147,7 @@ admin's notes are returned only to admins.
   admin acted on, and `followed` those where the action matched the suggestion.
 - `GET /accounts/:id/timeline` also returns `ai_summary`: the saved summary while it is current, or `null`.
   `ai_consent` says whether the patient agreed to AI summaries (`FR-PRIV-07`).
+  Opening the timeline writes a `patient.view` audit row (`FR-RET-03`).
 
 ### `POST /accounts/:id/ai-summary` (no body)
 

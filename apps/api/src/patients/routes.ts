@@ -5,6 +5,7 @@ import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
 import { prisma } from "../db";
 import { consentAudit, consentSchema, GUARDIAN_REQUIRED, guardianMissing, saveConsent } from "../privacy/consent";
 import { clinicNow } from "../queue/routes";
+import { listInactivePatients } from "../retention/inactive";
 import { addMyDataRoutes } from "./my-data";
 
 // An allow-list, so new columns (ID numbers, staff ids, notes) are never returned by default.
@@ -34,6 +35,14 @@ const recordSelection = {
     },
   },
 } as const;
+
+/** FR-RET-03: who was shown, never what was typed. */
+function logPatientsSeen(request: AuthenticatedRequest, resource: string, patients: { patient_id: string }[]): Promise<void> {
+  return recordAudit(actorFrom(request), "patient.search", "GET", resource, {
+    results: patients.length,
+    patient_ids: patients.map((patient) => patient.patient_id).join(", "),
+  });
+}
 
 export function createPatientsRouter(): Router {
   const router = Router();
@@ -94,7 +103,7 @@ export function createPatientsRouter(): Router {
   });
 
   // F-18: find a patient to book for. An allow-list again, so the full ID number never leaves.
-  router.get("/search", requireAuth([StaffRole.admin]), async (request, response) => {
+  router.get("/search", requireAuth([StaffRole.admin]), async (request: AuthenticatedRequest, response) => {
     response.setHeader("Cache-Control", "no-store");
     const q = typeof request.query.q === "string" ? request.query.q.trim() : "";
     if (q.length < 2 || q.length > 100) {
@@ -127,6 +136,7 @@ export function createPatientsRouter(): Router {
           last_known_id_number: true,
         },
       });
+      await logPatientsSeen(request, "/patients/search", patients);
       response.json({
         patients: patients.map(({ last_known_id_type, last_known_id_number, ...patient }) => ({
           ...patient,
@@ -137,6 +147,19 @@ export function createPatientsRouter(): Router {
     } catch (error) {
       console.error("Patient search failed", error);
       response.status(500).json({ error: "Unable to search patients" });
+    }
+  });
+
+  // FR-RET-01: a list for the clinic to review. Nobody is deleted automatically.
+  router.get("/inactive", requireAuth([StaffRole.admin]), async (request: AuthenticatedRequest, response) => {
+    response.setHeader("Cache-Control", "no-store");
+    try {
+      const inactive = await listInactivePatients(clinicNow());
+      await logPatientsSeen(request, "/patients/inactive", inactive.patients);
+      response.json(inactive);
+    } catch (error) {
+      console.error("Inactive patient listing failed", error);
+      response.status(500).json({ error: "Unable to list inactive patients" });
     }
   });
 

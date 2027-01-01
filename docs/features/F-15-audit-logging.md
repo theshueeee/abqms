@@ -42,7 +42,8 @@ These close `OQ-08` and the audit part of `OQ-22`.
    password-reset request for a known account, and a completed reset. Failed logins are not audited:
    the `LoginAttempt` throttle (`F-02`) already covers them. A reset request writes a row only for a
    known account, and the response stays identical either way, so accounts can't be enumerated.
-3. **Retention: indefinite.** The system never purges entries. Revisit this only if table size
+3. **Retention: indefinite.** The system never purges entries. Since 2027-01-01 their IP addresses are cleared
+   after 24 months (`F-24`). Revisit this only if table size
    becomes a problem.
 4. **IP address.** Each row stores the client IP (`ip_address`). A `system` row and any row written
    before F-15 have none. `TRUST_PROXY` (default `0`; `1` on Render) tells Express how many proxies
@@ -60,7 +61,7 @@ These close `OQ-08` and the audit part of `OQ-22`.
 | User Management | `staff.create`, `staff.activate`, `staff.deactivate` |
 | Appointments | `appointment.book`, `appointment.follow_up`, `appointment.checkin`, `appointment.no_show`, `appointment.reschedule`, `appointment.cancel` |
 | Account Review | `account.system_flag` (actor `system`), `account.suspend`, `account.reinstate`, `account.warn`, `account.keep_suspended`, `account.flag`, `account.dismiss_suggestion`, `account.ai_summary`, `account.erase` |
-| Patient Data | `privacy.consent`, `privacy.update`, `privacy.ai_consent` |
+| Patient Data | `privacy.consent`, `privacy.update`, `privacy.ai_consent`, `patient.search`, `patient.view` |
 | Clinic Settings | `timeblock.create`, `timeblock.release`, `doctor.create/update/delete`, `room.create/update/delete`, `service.create`, `service.update` |
 | Queue Master | `queue.call_next`, `queue.emergency_override` |
 | Walk-in | `walkin.register` |

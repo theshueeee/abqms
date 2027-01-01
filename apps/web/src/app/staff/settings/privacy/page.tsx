@@ -1,13 +1,20 @@
 "use client";
 
-import { FormEvent, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
-import { erasePatient } from "@/lib/my-data";
+import { erasePatient, listInactivePatients } from "@/lib/my-data";
+import type { InactivePatient } from "@/lib/my-data";
 import { searchPatients } from "@/lib/schedule";
 import type { PatientMatch } from "@/lib/schedule";
 import { dangerButtonClass, primaryButtonClass, secondaryButtonClass, SettingsDialog } from "../settings-dialog";
 
 // F-23: deletes the data of a patient who asked the clinic, such as a walk-in or suspended patient.
+// F-24: lists patients with nothing in 24 months, for the clinic to review.
+
+type Target = { patient_id: string; full_name: string };
+
+const day = (value: string) =>
+  new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "short", year: "numeric" }).format(new Date(value));
 
 function failureMessage(error: unknown, fallback: string): string {
   if (error instanceof ApiError && error.status === 401) window.location.assign("/login");
@@ -20,10 +27,29 @@ export default function PatientPrivacyPage() {
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState("");
   const [announcement, setAnnouncement] = useState("");
-  const [target, setTarget] = useState<PatientMatch | null>(null);
+  const [target, setTarget] = useState<Target | null>(null);
+  const [inactive, setInactive] = useState<{ patients: InactivePatient[]; total: number } | null>(null);
+  const [inactiveError, setInactiveError] = useState("");
   const [dialogError, setDialogError] = useState("");
   const [busy, setBusy] = useState(false);
   const searchBox = useRef<HTMLInputElement>(null);
+
+  const loadInactive = useCallback(async () => {
+    setInactiveError("");
+    try {
+      setInactive(await listInactivePatients());
+    } catch (failure) {
+      setInactiveError(failureMessage(failure, "Unable to list inactive patients."));
+    }
+  }, []);
+
+  useEffect(() => { void loadInactive(); }, [loadInactive]);
+
+  function ask(patient: Target) {
+    setDialogError("");
+    setAnnouncement("");
+    setTarget(patient);
+  }
 
   async function search(event: FormEvent) {
     event.preventDefault();
@@ -40,13 +66,14 @@ export default function PatientPrivacyPage() {
     }
   }
 
-  async function erase(patient: PatientMatch) {
+  async function erase(patient: Target) {
     setBusy(true);
     setDialogError("");
     try {
       await erasePatient(patient.patient_id);
       setResults((current) => current?.filter((row) => row.patient_id !== patient.patient_id) ?? null);
       setTarget(null);
+      void loadInactive();
       setAnnouncement("The patient’s personal data was deleted.");
     } catch (failure) {
       setDialogError(failureMessage(failure, "Unable to delete the patient’s data."));
@@ -102,7 +129,7 @@ export default function PatientPrivacyPage() {
                 <button
                   type="button"
                   aria-label={`Delete data of ${patient.full_name}`}
-                  onClick={() => { setDialogError(""); setAnnouncement(""); setTarget(patient); }}
+                  onClick={() => ask(patient)}
                   className={secondaryButtonClass}
                 >
                   Delete data
@@ -111,6 +138,44 @@ export default function PatientPrivacyPage() {
             ))}
           </ul>
         ) : null}
+      </section>
+
+      <section aria-labelledby="inactive-heading" className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_8px_24px_rgba(24,33,31,0.04)]">
+        <h2 id="inactive-heading" className="text-base font-black">Inactive patients{inactive ? ` (${inactive.total})` : ""}</h2>
+        <p className="mt-1 text-sm text-slate-600">
+          No visit or sign-in for 24 months. Delete the ones the clinic no longer needs to keep. Nobody is deleted automatically.
+        </p>
+        {inactiveError ? (
+          <div role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+            <p>{inactiveError}</p>
+            <button type="button" onClick={() => void loadInactive()} className={`${secondaryButtonClass} mt-3 bg-white`}>Try again</button>
+          </div>
+        ) : inactive === null ? (
+          <p role="status" className="mt-4 text-sm text-slate-500">Loading inactive patients…</p>
+        ) : inactive.patients.length === 0 ? (
+          <p className="mt-4 text-sm text-slate-600">No inactive patients</p>
+        ) : (
+          <>
+            <ul aria-label="Inactive patients" className="mt-3 divide-y divide-slate-100">
+              {inactive.patients.map((patient) => (
+                <li key={patient.patient_id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div className="min-w-0 [overflow-wrap:anywhere]">
+                    <p className="text-sm font-bold">{patient.full_name}</p>
+                    <p className="text-sm text-slate-600">
+                      {patient.email} · {patient.last_visit ? `Last visit ${day(patient.last_visit)}` : `No visits, registered ${day(patient.created_at)}`}
+                    </p>
+                  </div>
+                  <button type="button" aria-label={`Delete data of inactive patient ${patient.full_name}`} onClick={() => ask(patient)} className={secondaryButtonClass}>
+                    Delete data
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {inactive.total > inactive.patients.length ? (
+              <p className="mt-3 text-sm text-slate-600">Showing the {inactive.patients.length} inactive the longest.</p>
+            ) : null}
+          </>
+        )}
       </section>
 
       {target ? (

@@ -26,7 +26,7 @@ last_verified: 2026-12-23
 Indexes: `(created_at)`, `(event, created_at)`, `(actor_type, created_at)`, `(user_id, created_at)`,
 `(resource, created_at)`. Rows are kept indefinitely and are never updated or deleted by the
 application (`OQ-22`, `FR-AUDIT-08`), except that deleting a patient's data clears their IP addresses and
-registration number (`F-23`).
+registration number (`F-23`), and IP addresses are cleared after 24 months (`F-24`).
 
 ## Proposed but unspecified tables
 

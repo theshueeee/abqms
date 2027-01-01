@@ -129,6 +129,11 @@ model Patient {
   suspension_reason          String?
   last_known_id_type         String?
   last_known_id_number       String?
+  // F-21: null until the patient, their guardian or staff on their behalf records consent.
+  privacy_notice_version     String?
+  privacy_consent_at         DateTime?
+  consent_guardian_name      String?
+  ai_consent_at              DateTime?
   created_at                 DateTime            @default(now())
   updated_at                 DateTime            @updatedAt
   sessions                   Session[]

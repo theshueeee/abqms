@@ -1,4 +1,5 @@
 import {
+  consent,
   adminEmail,
   adminPassword,
   fillRequiredFields,
@@ -94,7 +95,7 @@ function expectTicketShownAndStored(expected: Partial<Ticket>) {
     const password = "correct horse battery staple";
     cy.clearCookies();
     cy.request("POST", `${web}/api/auth/signup`, {
-      full_name: "Portal Patient", email, phone_number: "0123456789", date_of_birth: "1998-01-01", password,
+      ...consent, full_name: "Portal Patient", email, phone_number: "0123456789", date_of_birth: "1998-01-01", password,
     });
     cy.request("POST", `${web}/api/auth/login`, { email, password });
     cy.request({ method: "POST", url: `${web}/api/walkin/register`, body: {}, failOnStatusCode: false })

@@ -5,7 +5,7 @@ import { after, before, beforeEach, test } from "node:test";
 import { SuspensionOutcome, SuspensionTrigger, StaffRole } from "@prisma/client";
 import { createApp } from "../src/app";
 import { prisma } from "../src/db";
-import { createDoctorWithId } from "./fixtures";
+import { consent, createDoctorWithId } from "./fixtures";
 import { hashPassword } from "../src/auth/security";
 import { OUTCOME_TO_STATUS, mapStatusFromOutcome } from "../src/moderation/mapping";
 
@@ -81,7 +81,7 @@ async function createPatient(label: string): Promise<string> {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
-      full_name: `${label} Patient`,
+      ...consent, full_name: `${label} Patient`,
       email: emailAddress,
       phone_number: "0123456789",
       date_of_birth: "1992-06-15",
@@ -191,7 +191,7 @@ test("the flagged queue is inaccessible to patients and unauthenticated callers"
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
-      full_name: "Probe Patient",
+      ...consent, full_name: "Probe Patient",
       email: email("probe"),
       phone_number: "0123456789",
       date_of_birth: "1992-06-15",

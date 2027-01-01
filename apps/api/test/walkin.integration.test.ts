@@ -5,7 +5,7 @@ import { after, before, test } from "node:test";
 import { Prisma, StaffRole } from "@prisma/client";
 import { createApp } from "../src/app";
 import { prisma } from "../src/db";
-import { createDoctorWithId } from "./fixtures";
+import { consent, createDoctorWithId } from "./fixtures";
 import { hashPassword } from "../src/auth/security";
 
 const marker = `walkin-test-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -32,6 +32,7 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
 
 function expandedWalkinInput(overrides: Record<string, unknown> = {}) {
   return {
+    ...consent,
     doctor_id: doctorId,
     room_id: roomId,
     appointment_type_id: appointmentTypeId,
@@ -197,7 +198,7 @@ test("staff can register a guest walk-in atomically", async () => {
     method: "POST",
     headers: { "content-type": "application/json", cookie: staffCookie },
     body: JSON.stringify({
-      doctor_id: doctorId,
+      ...consent, doctor_id: doctorId,
       room_id: roomId,
       appointment_type_id: appointmentTypeId,
       full_name: "Walk-in Guest",
@@ -249,7 +250,7 @@ test("walk-in registration is refused in PM mode", async () => {
       method: "POST",
       headers: { "content-type": "application/json", cookie: staffCookie },
       body: JSON.stringify({
-        doctor_id: doctorId,
+        ...consent, doctor_id: doctorId,
         room_id: roomId,
         appointment_type_id: appointmentTypeId,
         full_name: "PM Guest",
@@ -385,7 +386,7 @@ test("expanded walk-in requests require marked patient and next-of-kin fields", 
     method: "POST",
     headers: { "content-type": "application/json", cookie: staffCookie },
     body: JSON.stringify({
-      doctor_id: doctorId,
+      ...consent, doctor_id: doctorId,
       room_id: roomId,
       appointment_type_id: appointmentTypeId,
       full_name: "Incomplete Patient",

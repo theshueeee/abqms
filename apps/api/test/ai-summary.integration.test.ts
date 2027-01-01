@@ -6,6 +6,7 @@ import { ALLOWED_ACTIONS, parseReply, setAiSettingsForTest } from "../src/accoun
 import { createApp } from "../src/app";
 import { hashPassword } from "../src/auth/security";
 import { prisma } from "../src/db";
+import { consent } from "./fixtures";
 
 // F-20 part 2: the AI summary and agreement record. A local stub stands in for the AI service.
 // Runs on its own (see package.json): the agreement figure covers every summary in the database.
@@ -65,13 +66,20 @@ async function login(email: string): Promise<string> {
   return cookie;
 }
 
+/** What the portal sends when the patient changes their answer. */
+async function answerAiConsent(email: string, ai_consent: boolean) {
+  const { status } = await call("/patients/me/consent", { method: "POST", cookie: await login(email), body: { ...consent, ai_consent } });
+  assert.equal(status, 204);
+}
+
 let seq = 0;
 async function createPatient(status: Status = "active", noShows = 2, extra: Json = {}) {
   seq += 1;
   const patient = await prisma.patient.create({
     data: {
       full_name: `Summary Patient ${seq} ${marker}`, email: `${marker}-p${seq}@example.com`, phone_number: "+60 12-345 6789",
-      password_hash: await hashPassword(password), date_of_birth: new Date("1990-01-01"), account_status: status, ...extra,
+      password_hash: await hashPassword(password), date_of_birth: new Date("1990-01-01"), account_status: status,
+      ai_consent_at: new Date(NOW.getTime() - DAY), ...extra,
     },
   });
   const id = patient.patient_id;
@@ -365,4 +373,36 @@ test("an account reviewed during the AI call gets no summary, and two requests s
   assert.deepEqual(both.map((result) => result.status), [200, 200]);
   assert.equal(both[0].body.ai_summary.summary_id, both[1].body.ai_summary.summary_id);
   assert.equal((await stored(shared.id)).length, 1);
+});
+
+test("without AI consent nothing is sent, and the review still works (FR-PRIV-07)", async () => {
+  const { id } = await createPatient("active", 2, { ai_consent_at: null });
+  const refused = await summarise(id);
+  assert.equal(refused.status, 409);
+  assert.equal(refused.body.error, "This patient has not agreed to AI summaries");
+  assert.equal(captured.length, 0);
+  assert.equal((await stored(id)).length, 0);
+  assert.equal((await timeline(id)).ai_consent, false);
+  assert.equal((await act(id, "flag", { reason: "2 no-shows", expected_status: "active" })).status, 200);
+});
+
+test("withdrawing AI consent deletes saved summaries; agreeing again allows a new one", async () => {
+  const { id, email } = await createPatient();
+  assert.equal((await summarise(id)).status, 200);
+  assert.equal((await timeline(id)).ai_consent, true);
+  await answerAiConsent(email, false);
+  assert.equal((await stored(id)).length, 0);
+  const shown = await timeline(id);
+  assert.equal(shown.ai_consent, false);
+  assert.equal(shown.ai_summary, null);
+  await answerAiConsent(email, true);
+  assert.equal((await summarise(id)).status, 200);
+  assert.equal(captured.length, 2);
+});
+
+test("consent withdrawn while the AI is answering saves nothing", async () => {
+  const { id, email } = await createPatient();
+  reply = { ...good("flag"), during: () => answerAiConsent(email, false) };
+  assert.equal((await summarise(id)).status, 409);
+  assert.equal((await stored(id)).length, 0);
 });

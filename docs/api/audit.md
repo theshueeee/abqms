@@ -25,7 +25,7 @@ on the server.
 | `date` | `YYYY-MM-DD` | One clinic calendar day (`Asia/Kuala_Lumpur`, UTC+8). Can't be combined with `from`/`to`. |
 | `from`, `to` | ISO 8601 with offset | Half-open range `[from, to)` |
 | `actor_type` | `patient` · `staff` · `system` | The role filter |
-| `module` | `appointments` · `queue` · `walkin` · `authentication` · `user_management` · `account_review` · `clinic_settings` | Events grouped by prefix (`features/F-15-audit-logging.md`) |
+| `module` | `appointments` · `queue` · `walkin` · `authentication` · `user_management` · `account_review` · `patient_data` · `clinic_settings` | Events grouped by prefix (`features/F-15-audit-logging.md`) |
 | `event` | one event name | Takes precedence over `module` |
 | `actor_id` | UUID | One patient or staff member |
 | `page` | integer ≥ 1, default `1` | |

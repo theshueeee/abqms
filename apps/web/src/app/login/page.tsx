@@ -170,6 +170,9 @@ export default function LoginPage() {
           >
             Create Account <span aria-hidden="true">→</span>
           </Link>
+          <p className="mt-5 text-center text-sm">
+            <Link href="/privacy" className="font-semibold text-[#087b78] hover:underline">Privacy Notice / Notis Privasi</Link>
+          </p>
         </div>
       </section>
     </main>

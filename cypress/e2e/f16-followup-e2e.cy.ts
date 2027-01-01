@@ -1,4 +1,4 @@
-import { adminEmail, adminPassword, signInAsAdmin, uniqueIc, web } from "../support/staff";
+import { consent, adminEmail, adminPassword, signInAsAdmin, uniqueIc, web } from "../support/staff";
 
 // Runs against the real web app, API and database: nothing here is mocked.
 // Needs a disposable database; see "Walk-in end-to-end tests" in readme.md.
@@ -17,7 +17,7 @@ import { adminEmail, adminPassword, signInAsAdmin, uniqueIc, web } from "../supp
         const doctorId: string = doctor.doctor.doctor_id;
         cy.request("POST", `${web}/api/rooms`, { name: `Follow Room ${unique}` }).then(({ body: room }) => {
           cy.request("POST", `${web}/api/walkin/register`, {
-            full_name: patientName,
+            ...consent, full_name: patientName,
             date_of_birth: "1994-03-02",
             gender: "Male",
             home_address: "5 Jalan Kenanga",

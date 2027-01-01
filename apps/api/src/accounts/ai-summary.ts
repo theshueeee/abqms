@@ -67,6 +67,7 @@ const ADMIN_ACTIONS: Record<ModerationActionType | "flagged", AiReviewAction> = 
 type FactState =
   | { kind: "not_found" }
   | { kind: "nothing" }
+  | { kind: "no_consent" }
   | { kind: "ok"; facts: ReviewFacts; key: string };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -81,12 +82,15 @@ async function reviewFacts(client: Client, patientId: string, now: Date): Promis
     where: { patient_id: patientId },
     select: {
       account_status: true,
+      ai_consent_at: true,
       suspension_records: { select: { suspension_id: true, flagged_at: true, reviewed_at: true, outcome: true } },
       moderation_actions: { select: { action_id: true, action: true, created_at: true } },
     },
   });
   if (!patient) return { kind: "not_found" };
   if (patient.account_status === "active" && !(await isSuggested(client, patientId, now))) return { kind: "nothing" };
+  // FR-PRIV-07: every path to the AI, and to a saved summary, comes through here.
+  if (!patient.ai_consent_at) return { kind: "no_consent" };
 
   const since = signalWindowStart(now);
   const visit = { appointment_id: true, scheduled_datetime: true, cancelled_at: true, updated_at: true } as const;
@@ -252,6 +256,7 @@ export async function requestSummary(patientId: string, staffId: string): Promis
   const state = await reviewFacts(prisma, patientId, clinicNow());
   if (state.kind === "not_found") return failure(404, "Patient not found");
   if (state.kind === "nothing") return failure(409, "This account has nothing to review");
+  if (state.kind === "no_consent") return failure(409, "This patient has not agreed to AI summaries");
   const saved = await savedSummary(prisma, patientId, state.key);
   if (saved) return { kind: "ok", summary: saved, created: false };
 

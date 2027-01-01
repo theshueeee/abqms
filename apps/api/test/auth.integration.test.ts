@@ -6,6 +6,7 @@ import { AccountStatus, StaffRole } from "@prisma/client";
 import { createApp } from "../src/app";
 import { prisma } from "../src/db";
 import { createToken, hashPassword, hashToken } from "../src/auth/security";
+import { consent } from "./fixtures";
 
 const marker = `auth-test-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const password = "correct horse battery staple";
@@ -70,7 +71,7 @@ test("patient signup, logout, and login create a server-resolved session", async
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
-      full_name: "Integration Patient",
+      ...consent, full_name: "Integration Patient",
       email: patientEmail,
       phone_number: "0123456789",
       date_of_birth: "1998-01-01",
@@ -293,7 +294,7 @@ test("admin provisioning enforces roles and inactive staff cannot log in", async
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
-      full_name: "Refused Patient",
+      ...consent, full_name: "Refused Patient",
       email: email("refused-patient"),
       phone_number: "0123456789",
       date_of_birth: "1990-01-01",
@@ -355,7 +356,7 @@ test("patient signup cannot take an admin's email and lock them out", async () =
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
-      full_name: "Email Taker",
+      ...consent, full_name: "Email Taker",
       email: adminEmail.toUpperCase(),
       phone_number: "0123456789",
       date_of_birth: "1998-01-01",

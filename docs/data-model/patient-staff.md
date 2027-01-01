@@ -23,6 +23,10 @@ last_verified: 2026-12-17
 | `suspension_reason` | String? | |
 | `last_known_id_type` | String? | For OCR-reused ID (MyKad / Passport) |
 | `last_known_id_number` | String? | |
+| `privacy_notice_version` | String? | The notice the patient agreed to (`F-21`); null before `F-21` |
+| `privacy_consent_at` | DateTime? | When they agreed |
+| `consent_guardian_name` | String? | Who agreed for a patient under 18 |
+| `ai_consent_at` | DateTime? | When they agreed to AI summaries; null means no |
 | `created_at` / `updated_at` | DateTime | |
 
 `Patient.reschedule_credits` was **dropped** by `OQ-03` (2026-11-22). The reschedule budget is

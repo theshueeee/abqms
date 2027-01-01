@@ -76,6 +76,8 @@ export type Timeline = {
   signals: Signals;
   concern: ConcernLevel;
   suggested: boolean;
+  // Optional because the web app and API deploy separately. False hides the AI button (FR-PRIV-07).
+  ai_consent?: boolean;
   // Null when there is no summary, or the account changed since it was made (FR-AIR-09).
   ai_summary?: AiSummary | null;
   events: TimelineEvent[];

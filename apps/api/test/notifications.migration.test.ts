@@ -63,6 +63,6 @@ test("an endpoint is saved once, and a patient's subscriptions go with the patie
   await scratch.pushSubscription.create({ data: subscription });
   await assert.rejects(scratch.pushSubscription.create({ data: subscription }), /Unique constraint/);
   await scratch.appointment.deleteMany({ where: { patient_id: PATIENT } });
-  await scratch.patient.delete({ where: { patient_id: PATIENT } });
+  await scratch.patient.deleteMany({ where: { patient_id: PATIENT } });
   assert.equal(await scratch.pushSubscription.count(), 0);
 });

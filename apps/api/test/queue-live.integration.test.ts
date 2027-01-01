@@ -6,7 +6,7 @@ import { QueueStatus, StaffRole } from "@prisma/client";
 import { createApp } from "../src/app";
 import { hashPassword } from "../src/auth/security";
 import { prisma } from "../src/db";
-import { createDoctorWithId } from "./fixtures";
+import { consent, createDoctorWithId } from "./fixtures";
 
 const marker = `queue-live-test-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const password = "correct horse battery staple";
@@ -41,7 +41,7 @@ async function createPatient(label: string): Promise<{ id: string; cookie: strin
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
-      full_name: `${marker} ${label}`,
+      ...consent, full_name: `${marker} ${label}`,
       email,
       phone_number: `012${label === "ahead" ? "111" : label === "owner" ? "222" : "333"}4567`,
       date_of_birth: "1990-01-01",

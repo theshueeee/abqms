@@ -8,6 +8,7 @@ import { prisma } from "../src/db";
 import type { PushAdapter, PushMessage } from "../src/notifications/adapters";
 import { remindersDue, sendDueReminders, startReminderJob } from "../src/notifications/reminder-job";
 import { setNotificationAdaptersForTest } from "../src/notifications/service";
+import { consent } from "./fixtures";
 
 // F-14 FR-NOTIF-02/04/07, OQ-14: the day-before reminder from 08:00 clinic time (00:00 UTC). Every run is
 // scoped to this file's patient, so the far-future clock can't touch the rest of a shared database.
@@ -68,7 +69,7 @@ before(async () => {
   const signup = await fetch(`${baseUrl}/api/auth/signup`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ full_name: `${marker} Patient`, email, phone_number: "0129998887", date_of_birth: "1990-01-01", password }),
+    body: JSON.stringify({ ...consent, full_name: `${marker} Patient`, email, phone_number: "0129998887", date_of_birth: "1990-01-01", password }),
   });
   patientCookie = signup.headers.get("set-cookie")!.split(";", 1)[0];
   patientId = (await prisma.patient.findUniqueOrThrow({ where: { email } })).patient_id;

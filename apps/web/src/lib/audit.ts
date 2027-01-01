@@ -11,6 +11,7 @@ export const AUDIT_MODULES = [
   { id: "authentication", label: "Authentication" },
   { id: "user_management", label: "User Management" },
   { id: "account_review", label: "Account Review" },
+  { id: "patient_data", label: "Patient Data" },
   { id: "clinic_settings", label: "Clinic Settings" },
 ] as const;
 
@@ -88,6 +89,7 @@ const ACTION_LABELS: Record<string, { label: string; tone: ActionTone }> = {
   "queue.call_next": { label: "Called Next", tone: "plain" },
   "queue.emergency_override": { label: "Override", tone: "override" },
   "walkin.register": { label: "Created", tone: "created" },
+  "privacy.consent": { label: "Consent Recorded", tone: "plain" },
 };
 
 export function actionOf(event: string): { label: string; tone: ActionTone } {

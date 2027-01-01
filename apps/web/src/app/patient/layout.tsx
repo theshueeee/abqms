@@ -2,17 +2,20 @@
 
 import { ReactNode, useEffect, useState } from "react";
 import { ApiError, apiRequest } from "@/lib/api";
+import { ConsentScreen } from "./consent-screen";
 
 export default function PatientLayout({ children }: { children: ReactNode }) {
   const [authorized, setAuthorized] = useState(false);
+  const [consent, setConsent] = useState({ required: false, minor: false });
   const [authError, setAuthError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
-    apiRequest<{ user: { role?: string } }>("/auth/me", { method: "GET" })
+    apiRequest<{ user: { role?: string; consent_required?: boolean; guardian_required?: boolean } }>("/auth/me", { method: "GET" })
       .then(({ user }) => {
         if (cancelled) return;
         if (user?.role === "patient") {
+          setConsent({ required: user.consent_required ?? false, minor: user.guardian_required ?? false });
           setAuthorized(true);
         } else {
           window.location.assign("/staff/compliance");
@@ -39,6 +42,10 @@ export default function PatientLayout({ children }: { children: ReactNode }) {
         )}
       </main>
     );
+  }
+
+  if (consent.required) {
+    return <ConsentScreen minor={consent.minor} onDone={() => setConsent({ ...consent, required: false })} />;
   }
 
   return children;

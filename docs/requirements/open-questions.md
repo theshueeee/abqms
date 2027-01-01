@@ -572,6 +572,10 @@ or use it to improve their products, and their limits and terms change.
 service's data terms are read and recorded here, and the privacy notice is checked. Building it, and a demo with
 made-up patients, can go ahead.
 
+**2027-01-01:** the privacy notice names the service and its country, and nothing is sent for a patient who has
+not agreed to AI summaries (`F-21`). The clinic's approval and the record of the service's data terms are still
+needed.
+
 ---
 
 ## Resolving an entry

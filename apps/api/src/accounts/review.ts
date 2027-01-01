@@ -363,12 +363,13 @@ export async function patientTimeline(patientId: string, now: Date) {
     where: { patient_id: patientId },
     select: {
       ...patientFields,
+      ai_consent_at: true,
       suspension_records: { select: recordFields },
       moderation_actions: { select: actionFields },
     },
   });
   if (!patient) return null;
-  const { suspension_records, moderation_actions, ...base } = patient;
+  const { suspension_records, moderation_actions, ai_consent_at, ...base } = patient;
 
   const [behaviour, suggested, cancelled, noShows, reschedules] = await Promise.all([
     behaviourOf(prisma, [patientId], now),
@@ -454,6 +455,7 @@ export async function patientTimeline(patientId: string, now: Date) {
   const { counts } = behaviour.get(patientId)!;
   return {
     patient: publicPatient(base),
+    ai_consent: ai_consent_at !== null,
     review_status: reviewStatusOf(base, suspension_records, windowStart),
     signals: publicSignals(counts),
     concern: concernLevel(counts),

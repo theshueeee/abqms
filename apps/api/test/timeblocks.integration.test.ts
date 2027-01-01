@@ -5,7 +5,7 @@ import { after, before, test } from "node:test";
 import { StaffRole } from "@prisma/client";
 import { createApp } from "../src/app";
 import { prisma } from "../src/db";
-import { createDoctorWithId } from "./fixtures";
+import { consent, createDoctorWithId } from "./fixtures";
 import { hashPassword } from "../src/auth/security";
 
 const marker = `timeblock-test-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -95,7 +95,7 @@ before(async () => {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
-      full_name: "Time Block Patient",
+      ...consent, full_name: "Time Block Patient",
       email: email("patient"),
       phone_number: "0123456789",
       date_of_birth: "1998-01-01",

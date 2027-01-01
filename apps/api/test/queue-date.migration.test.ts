@@ -47,6 +47,8 @@ before(async () => {
       date_of_birth: new Date("1990-01-01T00:00:00.000Z"),
       password_hash: "x",
     },
+    // Only the id, as below: later migrations add Patient columns too.
+    select: { patient_id: true },
   });
   const doctor = await scratch.doctor.create({ data: { full_name: "Migration Doctor" } });
   const type = await scratch.appointmentType.create({

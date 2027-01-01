@@ -1,4 +1,4 @@
-import { adminEmail, adminPassword, signInAsAdmin, uniqueIc, web } from "../support/staff";
+import { consent, adminEmail, adminPassword, signInAsAdmin, uniqueIc, web } from "../support/staff";
 
 // Runs against the real web app, API and database: nothing here is mocked.
 // Needs a disposable database and the API clock at CLINIC_MOCK_NOW=2030-02-10T03:00:00.000Z
@@ -30,7 +30,7 @@ const sundayVisits = (body: Dashboard) => body.daily_volume.find((day) => day.we
 
     function register(doctorId: string, roomId: string, serviceId: string, idNumber: string, name: string) {
       return cy.request("POST", `${web}/api/walkin/register`, {
-        full_name: name,
+        ...consent, full_name: name,
         date_of_birth: "1991-07-21",
         gender: "Female",
         home_address: "7 Jalan Melur",

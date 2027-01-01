@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ApiError, apiRequest } from "@/lib/api";
 import { formatClinicTime } from "@/lib/datetime";
-import { patientsAhead, QUEUE_STATUS_LABELS, useLiveQueue } from "@/lib/use-live-queue";
+import { patientsAhead, QUEUE_STATUS_LABELS, useLiveQueue, type LiveQueue, type QueueStatus } from "@/lib/use-live-queue";
 import { PatientShell } from "../../patient-shell";
 import { CheckInPanel, MissedVisitPrompt, type CheckInResult } from "./check-in-panel";
 import { NotificationBanner } from "./notification-banner";
@@ -230,20 +230,87 @@ function PolicyLimitsPanel({
   );
 }
 
+const TICKET_CHIP_STYLES: Record<QueueStatus, { chip: string; dot: string }> = {
+  waiting: { chip: "bg-amber-200/70 text-amber-950", dot: "bg-amber-500" },
+  called: { chip: "bg-emerald-100 text-emerald-900", dot: "bg-emerald-600" },
+  in_progress: { chip: "bg-teal-100 text-teal-900", dot: "bg-teal-600" },
+};
+
+const TICKET_HINTS: Record<QueueStatus, string> = {
+  waiting: "Please stay nearby while you wait.",
+  called: "The dentist is ready for you.",
+  in_progress: "You are with the dentist now.",
+};
+
+function ActiveTicketCard({ ticket, outOfDate }: { ticket: LiveQueue["ticket"]; outOfDate: boolean }) {
+  const style = TICKET_CHIP_STYLES[ticket.status];
+  const ahead = ticket.distance_to_turn > 0
+    ? `${patientsAhead(ticket.distance_to_turn)} of you`
+    : "You're next";
+
+  return (
+    <section
+      id="queue"
+      aria-labelledby="queue-heading"
+      className="mt-8 rounded-3xl border border-slate-300/70 bg-gradient-to-br from-[#fbe9cb] via-[#e6e9df] to-[#dceae9] p-5 shadow-[0_18px_50px_rgba(24,33,31,0.08)] sm:p-6"
+    >
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="text-xs font-black uppercase tracking-[0.12em] text-amber-800">Active queue</p>
+          <h2 id="queue-heading" className="mt-2 text-xl font-black text-slate-900 sm:text-2xl">Dental Clinic UM</h2>
+        </div>
+        <span aria-live="polite" className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-1 text-sm font-bold ${style.chip}`}>
+          <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${style.dot}`} />
+          {QUEUE_STATUS_LABELS[ticket.status]}
+        </span>
+      </div>
+
+      <div className="py-8 text-center">
+        {outOfDate && (
+          <p role="status" className="mb-4 text-sm font-semibold text-amber-900">This may be out of date.</p>
+        )}
+        <p className="text-base text-slate-600">Your Queue Number</p>
+        <p className="mt-1 text-6xl font-black tracking-tight text-[#045a57]">{ticket.queue_number}</p>
+        <p className="mx-auto mt-5 flex w-fit max-w-full items-center gap-3 rounded-xl border border-slate-300/70 bg-white/50 px-5 py-3 text-base font-bold text-slate-900 sm:text-lg">
+          <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0 text-amber-800" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="9" cy="8" r="3" />
+            <path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5.5a3 3 0 0 1 0 5.8M17 14a5 5 0 0 1 4 4.9V20" />
+          </svg>
+          {ticket.status === "waiting" ? ahead
+            : ticket.status === "called" ? "It's your turn. Please go in now." : "Your visit is in progress."}
+        </p>
+        {ticket.room && <p className="mt-3 text-sm font-semibold text-slate-600">Room: {ticket.room}</p>}
+      </div>
+
+      <div className="flex flex-col gap-4 border-t border-slate-300/80 pt-5 sm:flex-row sm:items-center sm:justify-between">
+        <p className="flex items-center gap-2 text-sm text-slate-600">
+          <ClockIcon />
+          {TICKET_HINTS[ticket.status]}
+        </p>
+        <Link href="/patient/queue" className="inline-flex h-12 shrink-0 items-center justify-center gap-3 rounded-full bg-[#045a57] px-7 text-sm font-black text-white hover:bg-[#034543]">
+          View Live Queue
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </Link>
+      </div>
+    </section>
+  );
+}
+
 function QueueCard() {
   const { state, retry } = useLiveQueue();
-  const ticket = state.view === "ticket" ? state.queue.ticket : null;
-  const outOfDate = (state.view === "ticket" || state.view === "empty") && state.outOfDate;
-  const chip = ticket ? QUEUE_STATUS_LABELS[ticket.status]
-    : state.view === "empty" ? "No ticket"
-      : state.view === "loading" ? "Loading" : "Unavailable";
+  if (state.view === "ticket") return <ActiveTicketCard ticket={state.queue.ticket} outOfDate={state.outOfDate} />;
+
+  const outOfDate = state.view === "empty" && state.outOfDate;
+  const chip = state.view === "empty" ? "No ticket" : state.view === "loading" ? "Loading" : "Unavailable";
 
   return (
     <section id="queue" className="mt-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_18px_50px_rgba(24,33,31,0.08)]" aria-labelledby="queue-heading">
       <div className="flex items-center justify-between gap-4">
         <div>
           <p className="text-xs font-black uppercase tracking-[0.12em] text-[#087b78]">Queue status</p>
-          <h2 id="queue-heading" className="mt-2 text-xl font-black text-slate-900">Dental Clinic</h2>
+          <h2 id="queue-heading" className="mt-2 text-xl font-black text-slate-900">Dental Clinic UM</h2>
         </div>
         <span aria-live="polite" className="rounded-full border border-slate-200 px-3 py-1 text-xs font-bold text-slate-500">{chip}</span>
       </div>
@@ -251,38 +318,21 @@ function QueueCard() {
         {outOfDate && (
           <p role="status" className="mb-4 text-sm font-semibold text-amber-700">This may be out of date.</p>
         )}
-        {ticket ? (
-          <>
-            <p className="text-4xl font-black text-slate-900">{ticket.queue_number}</p>
-            <p className="mt-2 text-sm text-slate-600">
-              {ticket.status === "waiting"
-                ? `${patientsAhead(ticket.distance_to_turn)} of you · ~${ticket.estimated_wait_minutes} min wait`
-                : ticket.status === "called" ? "It's your turn. Please go in now." : "Your visit is in progress."}
-            </p>
-            {ticket.room && <p className="mt-1 text-sm text-slate-500">Room: {ticket.room}</p>}
-            <Link href="/patient/queue" className="mt-5 inline-flex h-12 items-center justify-center rounded-full bg-[#087b78] px-6 text-sm font-black text-white hover:bg-[#066764]">
-              View Live Queue
-            </Link>
-          </>
+        {state.view === "loading" ? (
+          <p role="status" className="text-sm text-slate-500">Loading your queue...</p>
+        ) : state.view === "error" ? (
+          <div role="alert" className="text-sm text-red-700">
+            <p>{state.message}</p>
+            <button type="button" onClick={retry} className="mt-3 inline-flex h-10 items-center justify-center rounded-full border border-red-300 px-4 font-bold">
+              Retry queue
+            </button>
+          </div>
         ) : (
-          <>
-            {state.view === "loading" ? (
-              <p role="status" className="text-sm text-slate-500">Loading your queue...</p>
-            ) : state.view === "error" ? (
-              <div role="alert" className="text-sm text-red-700">
-                <p>{state.message}</p>
-                <button type="button" onClick={retry} className="mt-3 inline-flex h-10 items-center justify-center rounded-full border border-red-300 px-4 font-bold">
-                  Retry queue
-                </button>
-              </div>
-            ) : (
-              <p className="text-sm text-slate-500">You have no active queue ticket today.</p>
-            )}
-            <Link href="/patient/book" className="mt-5 inline-flex h-12 items-center justify-center rounded-full bg-[#087b78] px-6 text-sm font-black text-white hover:bg-[#066764]">
-              Book an appointment
-            </Link>
-          </>
+          <p className="text-sm text-slate-500">You have no active queue ticket today.</p>
         )}
+        <Link href="/patient/book" className="mt-5 inline-flex h-12 items-center justify-center rounded-full bg-[#087b78] px-6 text-sm font-black text-white hover:bg-[#066764]">
+          Book an appointment
+        </Link>
       </div>
     </section>
   );

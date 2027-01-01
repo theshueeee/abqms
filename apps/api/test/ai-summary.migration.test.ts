@@ -60,6 +60,6 @@ test("earlier review actions are kept, and a patient's summaries go with the pat
     },
   });
   assert.deepEqual([saved.admin_action, saved.decided_by_staff_id, saved.decided_at], [null, null, null]);
-  await scratch.patient.delete({ where: { patient_id: PATIENT } });
+  await scratch.patient.deleteMany({ where: { patient_id: PATIENT } });
   assert.equal(await scratch.aiReviewSummary.count(), 0);
 });

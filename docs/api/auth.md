@@ -23,6 +23,7 @@ admin patient search.
 | `GET` | `/auth/staff` | **admin only** | List admin accounts | `F-03` |
 | `PATCH` | `/auth/staff/:id` | **admin only** | Activate or deactivate an account | `F-03` |
 | `GET` | `/patients/me/records` | **patient only** | The signed-in patient's own visits | `F-02` |
+| `POST` | `/patients/me/consent` | **patient only** | Agree to the current privacy notice | `F-21` |
 | `GET` | `/patients/search?q=` | **admin only** | Find a patient to book for | `F-18` |
 
 ## Requirements
@@ -39,6 +40,23 @@ admin patient search.
 - `FR-AUTH-07` Rate limiting on login attempts — `OQ-19`.
 - `FR-AUTH-08` Patient can read their own records ("view records" capability,
   `index/roles-and-rbac.md`) through `GET /patients/me/records` (`OQ-19`, decided 2026-12-21).
+
+## Consent contract (`F-21`)
+
+`POST /auth/signup`, `POST /walkin/register` and `POST /patients/me/consent` take the same fields:
+
+| Field | Rule |
+|---|---|
+| `privacy_consent` | required, must be `true` |
+| `privacy_notice_version` | required, must be the version in force |
+| `ai_consent` | optional, default `false` |
+| `consent_guardian_name` | 2–120 characters; required when the patient is under 18, otherwise not stored |
+
+A missing or outdated consent is `400 { error: "Invalid request", details }`. A missing guardian is
+`400 { error: "A parent or guardian must agree for a patient under 18. Enter their name." }`.
+
+`POST /patients/me/consent` returns `204`, or `403` for an admin. For a patient, `GET /auth/me` also returns
+`consent_required` and `guardian_required`, which the portal uses to ask (`FR-PRIV-06`).
 
 ## Patient search contract (`F-18`)
 

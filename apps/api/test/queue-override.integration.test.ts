@@ -7,6 +7,7 @@ import { createApp } from "../src/app";
 import { hashPassword } from "../src/auth/security";
 import { prisma } from "../src/db";
 import { planOverride, renumber } from "../src/queue/override";
+import { consent } from "./fixtures";
 
 const marker = `queue-override-test-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const password = "correct horse battery staple";
@@ -159,7 +160,7 @@ before(async () => {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
-      full_name: `${marker} Patient`,
+      ...consent, full_name: `${marker} Patient`,
       email,
       phone_number: "0129998887",
       date_of_birth: "1990-01-01",

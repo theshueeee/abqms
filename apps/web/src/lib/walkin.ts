@@ -31,6 +31,10 @@ type WalkinRegistrationCommon = {
   id_number: string;
   checkin_method: "ocr" | "manual";
   is_checkin_verified: boolean;
+  privacy_consent: boolean;
+  privacy_notice_version: string;
+  ai_consent: boolean;
+  consent_guardian_name?: string;
 };
 
 type LegacyWalkinRegistrationInput = WalkinRegistrationCommon & {

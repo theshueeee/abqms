@@ -6,6 +6,8 @@ import { prisma } from "../db";
 import { config } from "../config";
 import { deliverPasswordResetToken } from "./delivery";
 import { AuthenticatedRequest, requireAuth } from "./middleware";
+import { consentAudit, consentData, consentFields, consentStatus, GUARDIAN_REQUIRED, guardianMissing } from "../privacy/consent";
+import { clinicNow } from "../queue/routes";
 import { createToken, hashPassword, hashToken, MIN_PASSWORD_LENGTH, verifyPassword } from "./security";
 
 const credentialsSchema = z.object({
@@ -25,6 +27,7 @@ const signupSchema = credentialsSchema.extend({
   // Removes surrounding whitespace and requires a non-empty phone number.
   date_of_birth: z.coerce.date(),
   // Converts the submitted date value into a JavaScript Date for Prisma.
+  ...consentFields,
 });
 // Completes patient-signup validation.
 
@@ -62,7 +65,7 @@ function setSessionCookie(response: Response, token: string): void {
 }
 // Completes session-cookie creation.
 
-function parse<T>(schema: z.ZodType<T>, value: unknown, response: Response): T | undefined {
+function parse<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, value: unknown, response: Response): T | undefined {
   // Validates untrusted request input and sends the standard bad-request response on failure.
   const result = schema.safeParse(value);
   // Parses without throwing so validation failures can be converted into HTTP responses.
@@ -159,7 +162,12 @@ export function createAuthRouter(): Router {
   router.post("/signup", async (request, response) => {
     const input = parse(signupSchema, request.body, response);
     if (!input) return;
-    const { password, ...patientInput } = input;
+    const { password, full_name, phone_number, date_of_birth } = input;
+    const now = clinicNow();
+    if (guardianMissing(input, date_of_birth, now)) {
+      response.status(400).json({ error: GUARDIAN_REQUIRED });
+      return;
+    }
     const email = input.email.toLowerCase();
     // Login looks for patients first, so a patient sharing an admin's email would lock the admin out.
     const existing =
@@ -170,10 +178,17 @@ export function createAuthRouter(): Router {
       return;
     }
     const patient = await prisma.patient.create({
-      data: { ...patientInput, email, password_hash: await hashPassword(password) },
+      data: {
+        full_name,
+        phone_number,
+        date_of_birth,
+        email,
+        password_hash: await hashPassword(password),
+        ...consentData(input, date_of_birth, now),
+      },
     });
     await createSession(response, "patient", patient.patient_id);
-    await recordAudit({ type: "patient", id: patient.patient_id, ip: request.ip }, "auth.signup", "POST", "/auth/signup", {});
+    await recordAudit({ type: "patient", id: patient.patient_id, ip: request.ip }, "auth.signup", "POST", "/auth/signup", consentAudit(input));
     response.status(201).json({ user: { id: patient.patient_id, role: "patient" } });
   });
 
@@ -238,12 +253,16 @@ export function createAuthRouter(): Router {
   router.get("/me", requireAuth(), async (request: AuthenticatedRequest, response) => {
     // OQ-19 (partial): the client needs the current actor identity/role so it
     // can gate admin-only actions; ownership is still enforced server-side.
-    response.json({
-      user: {
-        id: request.auth!.staffId ?? request.auth!.patientId!,
-        role: request.auth!.actorType === "patient" ? "patient" : request.auth!.role,
-      },
+    const { patientId, staffId, role } = request.auth!;
+    if (!patientId) {
+      response.json({ user: { id: staffId, role } });
+      return;
+    }
+    const patient = await prisma.patient.findUniqueOrThrow({
+      where: { patient_id: patientId },
+      select: { date_of_birth: true, privacy_notice_version: true, consent_guardian_name: true },
     });
+    response.json({ user: { id: patientId, role: "patient", ...consentStatus(patient, clinicNow()) } });
   });
 
   router.post("/staff/create", requireAuth([StaffRole.admin]), async (request: AuthenticatedRequest, response) => {

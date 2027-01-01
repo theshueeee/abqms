@@ -51,6 +51,7 @@ const routes: Record<Access, string[]> = {
   patient: [
     "GET /queue/live/:doctor_id",
     "GET /patients/me/records",
+    "POST /patients/me/consent",
     "POST /notifications/subscriptions",
     "DELETE /notifications/subscriptions",
   ],

@@ -143,6 +143,8 @@ function AiCard({ timeline, enabled, summarising, error, saving, onSummarise }: 
           </p>
           <p className="mt-2 text-xs text-slate-500">AI-generated. Check the timeline before deciding.</p>
         </div>
+      ) : timeline.ai_consent === false ? (
+        <p className="text-sm text-slate-600">Patient has not agreed to AI summaries</p>
       ) : (
         <>
           {error ? (

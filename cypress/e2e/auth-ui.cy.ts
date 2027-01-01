@@ -35,6 +35,7 @@ describe("authentication pages", () => {
     cy.get("#dateOfBirth").type("1998-01-01");
     cy.get("#password").type("correct horse battery staple");
     cy.get("#confirmPassword").type("correct horse battery staple");
+    cy.get("#privacy-consent").check();
     cy.get("button[type=submit]").click();
     cy.wait("@signup").its("request.body").should("deep.include", {
       full_name: "Cypress Patient",

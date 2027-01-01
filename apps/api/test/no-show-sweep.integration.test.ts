@@ -6,6 +6,7 @@ import { AppointmentStatus } from "@prisma/client";
 import { createApp } from "../src/app";
 import { prisma } from "../src/db";
 import { startNoShowSweep, sweepMissedCheckins } from "../src/appointments/no-show-sweep";
+import { consent } from "./fixtures";
 
 // OQ-24 / FR-CHKIN-07. Every sweep here is scoped to this file's patient, so the far-future clock
 // can't touch the rest of a shared database.
@@ -57,7 +58,7 @@ before(async () => {
   patientCookie = cookieFrom(await fetch(`${baseUrl}/api/auth/signup`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ full_name: `${marker} Patient`, email, phone_number: "0129998887", date_of_birth: "1990-01-01", password }),
+    body: JSON.stringify({ ...consent, full_name: `${marker} Patient`, email, phone_number: "0129998887", date_of_birth: "1990-01-01", password }),
   }));
   patientId = (await prisma.patient.findUniqueOrThrow({ where: { email } })).patient_id;
   doctorId = (await prisma.doctor.create({ data: { full_name: `${marker} Doctor` } })).doctor_id;

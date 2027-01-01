@@ -1,3 +1,5 @@
+import { consent } from "../support/staff";
+
 describe("authentication API flows", () => {
   const password = "correct horse battery staple";
   const email = `cypress-${Date.now()}@example.com`;
@@ -7,7 +9,7 @@ describe("authentication API flows", () => {
       method: "POST",
       url: "/api/auth/signup",
       body: {
-        full_name: "Cypress Patient",
+        ...consent, full_name: "Cypress Patient",
         email,
         phone_number: "0123456789",
         date_of_birth: "1998-01-01",

@@ -1,7 +1,10 @@
 import { StaffRole } from "@prisma/client";
 import { Router } from "express";
+import { actorFrom, recordAudit } from "../audit";
 import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
 import { prisma } from "../db";
+import { consentAudit, consentSchema, GUARDIAN_REQUIRED, guardianMissing, saveConsent } from "../privacy/consent";
+import { clinicNow } from "../queue/routes";
 
 // An allow-list, so new columns (ID numbers, staff ids, notes) are never returned by default.
 // A deleted doctor's row is kept, so their name still comes through.
@@ -54,6 +57,37 @@ export function createPatientsRouter(): Router {
     } catch (error) {
       console.error("Patient records lookup failed", error);
       response.status(500).json({ error: "Unable to load your records" });
+    }
+  });
+
+  // FR-PRIV-06: a patient from before F-21, or before the current notice, agrees in the portal.
+  router.post("/me/consent", requireAuth(), async (request: AuthenticatedRequest, response) => {
+    const patientId = request.auth?.patientId;
+    if (!patientId) {
+      response.status(403).json({ error: "Patient access required" });
+      return;
+    }
+    const input = consentSchema.safeParse(request.body);
+    if (!input.success) {
+      response.status(400).json({ error: "Invalid request", details: input.error.flatten() });
+      return;
+    }
+    try {
+      const now = clinicNow();
+      const patient = await prisma.patient.findUniqueOrThrow({
+        where: { patient_id: patientId },
+        select: { patient_id: true, date_of_birth: true },
+      });
+      if (guardianMissing(input.data, patient.date_of_birth, now)) {
+        response.status(400).json({ error: GUARDIAN_REQUIRED });
+        return;
+      }
+      await prisma.$transaction((tx) => saveConsent(tx, patient, input.data, now));
+      await recordAudit(actorFrom(request), "privacy.consent", "POST", "/patients/me/consent", consentAudit(input.data));
+      response.status(204).send();
+    } catch (error) {
+      console.error("Saving consent failed", error);
+      response.status(500).json({ error: "Unable to save your consent" });
     }
   });
 

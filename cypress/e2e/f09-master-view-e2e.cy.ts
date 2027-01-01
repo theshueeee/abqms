@@ -1,4 +1,4 @@
-import { adminEmail, adminPassword, signInAsAdmin, uniqueIc, web } from "../support/staff";
+import { consent, adminEmail, adminPassword, signInAsAdmin, uniqueIc, web } from "../support/staff";
 
 // Runs against the real web app, API and database: nothing here is mocked.
 // Needs a disposable database; see "Walk-in end-to-end tests" in readme.md.
@@ -9,7 +9,7 @@ import { adminEmail, adminPassword, signInAsAdmin, uniqueIc, web } from "../supp
 
     function register(doctorId: string, roomId: string, serviceId: string, idNumber: string, name: string) {
       return cy.request("POST", `${web}/api/walkin/register`, {
-        full_name: name,
+        ...consent, full_name: name,
         date_of_birth: "1994-03-02",
         gender: "Male",
         home_address: "5 Jalan Kenanga",

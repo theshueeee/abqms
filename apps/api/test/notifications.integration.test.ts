@@ -8,6 +8,7 @@ import { prisma } from "../src/db";
 import { hashPassword } from "../src/auth/security";
 import type { EmailAdapter, EmailMessage, PushAdapter, PushMessage, PushResult } from "../src/notifications/adapters";
 import { setNotificationAdaptersForTest, settleNotificationsForTest } from "../src/notifications/service";
+import { consent } from "./fixtures";
 
 // F-14: booking confirmations, the account warning, push subscriptions and the password-reset email.
 // The push and email adapters are stubbed; nothing leaves the machine.
@@ -71,7 +72,7 @@ async function signup(name: string) {
   const email = `${marker}-${name}@example.com`;
   const response = await call("/auth/signup", {
     method: "POST",
-    body: { full_name: `${marker} ${name}`, email, phone_number: "0129998887", date_of_birth: "1990-01-01", password },
+    body: { ...consent, full_name: `${marker} ${name}`, email, phone_number: "0129998887", date_of_birth: "1990-01-01", password },
   });
   assert.equal(response.status, 201, JSON.stringify(response.body));
   const id = (await prisma.patient.findUniqueOrThrow({ where: { email } })).patient_id;

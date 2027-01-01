@@ -3,6 +3,9 @@ export const web = "http://localhost:3000";
 export const adminEmail = Cypress.env("ADMIN_EMAIL") as string | undefined;
 export const adminPassword = Cypress.env("ADMIN_PASSWORD") as string | undefined;
 
+/** F-21: every signup and walk-in registration must carry consent to the current notice. */
+export const consent = { privacy_consent: true, privacy_notice_version: "2027-01-01" };
+
 export function signInAsAdmin() {
   cy.visit(`${web}/login`);
   cy.get("#email").type(adminEmail!);
@@ -29,6 +32,7 @@ export function fillRequiredFields(fullName: string) {
   cy.get("#mobile-phone").type("0112345678");
   cy.get("#next-of-kin-name").type("Siti Abdullah");
   cy.get("#next-of-kin-contact").type("0198765432");
+  cy.get("#privacy-consent").check();
   for (const field of ["#doctor", "#room", "#appointment-type"]) {
     cy.get(`${field} option`).eq(1).then((option) => cy.get(field).select(String(option.val())));
   }

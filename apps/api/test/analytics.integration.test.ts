@@ -6,6 +6,7 @@ import { AppointmentStatus, BookingChannel, StaffRole } from "@prisma/client";
 import { createApp } from "../src/app";
 import { hashPassword } from "../src/auth/security";
 import { prisma } from "../src/db";
+import { consent } from "./fixtures";
 
 // The dashboard reads clinic-wide data, so the seed lives in 2041, which no other test uses, and this
 // file runs on its own (package.json test:unit) so the flagged-account count can't race other files.
@@ -206,7 +207,7 @@ before(async () => {
   patientCookie = cookieFrom(await request("/api/auth/signup", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ full_name: `${marker} Patient`, email, phone_number: "0129998887", date_of_birth: "1990-01-01", password }),
+    body: JSON.stringify({ ...consent, full_name: `${marker} Patient`, email, phone_number: "0129998887", date_of_birth: "1990-01-01", password }),
   }));
   patientId = (await prisma.patient.findUniqueOrThrow({ where: { email } })).patient_id;
 

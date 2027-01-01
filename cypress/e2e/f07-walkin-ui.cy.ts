@@ -71,6 +71,7 @@ function fillWalkinDetails(enterIdNumber = true, autoRn = false) {
   cy.get("#matric-no").type("A12345");
   cy.get("#matric-year").type("2020");
   cy.get("#faculty").type("Dentistry");
+  cy.get("#privacy-consent").check();
   if (enterIdNumber) cy.get("#id-number").clear().type("950101145123");
   cy.get("#doctor").select(doctor.doctor_id);
   cy.get("#room").select(room.room_id);
@@ -132,6 +133,9 @@ describe("F-07 staff walk-in registration", () => {
       matric_no: "A12345",
       matric_year: 2020,
       faculty: "Dentistry",
+      privacy_consent: true,
+      privacy_notice_version: "2027-01-01",
+      ai_consent: false,
       id_type: "ic",
       id_number: "950101145123",
       checkin_method: "manual",

@@ -1,4 +1,4 @@
-import { adminEmail, adminPassword, web } from "../support/staff";
+import { consent, adminEmail, adminPassword, web } from "../support/staff";
 
 // Runs against the real web app, API and database: nothing here is mocked.
 // Needs a disposable database; see "Walk-in end-to-end tests" in readme.md.
@@ -15,14 +15,17 @@ const password = "correct horse battery staple";
     cy.request("POST", `${web}/api/doctors`, { full_name: `Dr Checkin ${unique}` }).then(({ body }) => {
       cy.clearCookies();
       cy.request("POST", `${web}/api/auth/signup`, {
-        full_name: "Check-in E2E Patient", email, phone_number: "0112345678", date_of_birth: "1996-05-12", password,
-      });
-      cy.clearCookies();
-      cy.request("POST", `${web}/api/auth/login`, { email, password });
-      // 1:00 PM on the test day, booked through the morning API.
-      cy.request("POST", `${web}/api/appointments`, {
-        scheduled_datetime: "2030-02-10T05:00:00.000Z",
-        doctor_id: body.doctor.doctor_id,
+        ...consent, full_name: "Check-in E2E Patient", email, phone_number: "0112345678", date_of_birth: "1996-05-12", password,
+      }).then(({ body: signup }) => {
+        cy.clearCookies();
+        cy.request("POST", `${web}/api/auth/login`, { email: adminEmail, password: adminPassword });
+        // 1:00 PM on the test day, booked through the morning API. That day is a Sunday, which only staff
+        // can book (FR-BOOK-12).
+        cy.request("POST", `${web}/api/appointments`, {
+          scheduled_datetime: "2030-02-10T05:00:00.000Z",
+          doctor_id: body.doctor.doctor_id,
+          patient_id: signup.user.id,
+        });
       });
     });
     cy.clearCookies();

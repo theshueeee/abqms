@@ -8,6 +8,7 @@ import { createApp } from "../src/app";
 import { prisma } from "../src/db";
 import { redactDetails, setAuditWriterForTest } from "../src/audit";
 import { createToken, hashPassword, hashToken } from "../src/auth/security";
+import { consent } from "./fixtures";
 
 const marker = `audit-test-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const password = "correct horse battery staple";
@@ -81,7 +82,7 @@ before(async () => {
   adminCookie = cookieFrom(await post("/api/auth/login", { email: admin.email, password }));
 
   const signup = await post("/api/auth/signup", {
-    full_name: "Audit Patient",
+    ...consent, full_name: "Audit Patient",
     email: email("patient"),
     phone_number: "0123456789",
     date_of_birth: "1998-01-01",

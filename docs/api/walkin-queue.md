@@ -42,6 +42,8 @@ Owns AM walk-in registration (OCR + manual) and the live queue surface.
   otherwise a unique `registration_no` is required.
 - `FR-WALKIN-13` When `use_parent_id_number` is true, the submitted identity is matched as a
   parent's ID and the flag is retained on the Patient record.
+- `FR-PRIV-05` The request needs the consent fields in `api/auth.md` (`F-21`). They replace any consent the
+  patient gave before.
 - `FR-QUEUE-01` `/queue/live/:doctor_id` exposes position and distance-to-turn for the
   requesting patient's own ticket plus aggregate queue info only.
 - `GET /queue/live/:doctor_id` uses the patient identity from the authenticated session and

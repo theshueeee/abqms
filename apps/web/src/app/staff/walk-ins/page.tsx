@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { ApiError, apiRequest } from "@/lib/api";
+import { ageFromDateOfBirth, consentBody, emptyConsent, isMinor } from "@/lib/privacy";
 import { isAway, listTimeOff } from "@/lib/time-off";
 import type { TimeOff } from "@/lib/time-off";
 import {
@@ -16,6 +17,7 @@ import {
   WalkinRoom,
   WalkinRegistrationResult,
 } from "@/lib/walkin";
+import { ConsentFields } from "../../consent-fields";
 import { StaffNavigation } from "../staff-navigation";
 
 type WalkinIdType = "ic" | "matric" | "passport";
@@ -98,30 +100,6 @@ function emptyWalkinPatientDetails(): WalkinPatientDetails {
     matricYear: "",
     faculty: "",
   };
-}
-
-function ageFromDateOfBirth(dateOfBirth: string): string {
-  const birthParts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateOfBirth);
-  if (!birthParts) return "";
-
-  const birthYear = Number(birthParts[1]);
-  const birthMonth = Number(birthParts[2]);
-  const birthDay = Number(birthParts[3]);
-  const todayParts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Kuala_Lumpur",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const value = (type: Intl.DateTimeFormatPartTypes) =>
-    Number(todayParts.find((part) => part.type === type)?.value);
-  const todayYear = value("year");
-  const todayMonth = value("month");
-  const todayDay = value("day");
-  const age = todayYear - birthYear - (
-    todayMonth < birthMonth || (todayMonth === birthMonth && todayDay < birthDay) ? 1 : 0
-  );
-  return age >= 0 ? String(age) : "";
 }
 
 type TextFieldProps = {
@@ -322,6 +300,8 @@ export default function WalkinRegistrationPage() {
   const [idType, setIdType] = useState<WalkinIdType>("ic");
   const [idNumber, setIdNumber] = useState("");
   const [patientDetails, setPatientDetails] = useState<WalkinPatientDetails>(emptyWalkinPatientDetails);
+  const [consent, setConsent] = useState(emptyConsent);
+  const minor = isMinor(dateOfBirth);
   const fileInput = useRef<HTMLInputElement>(null);
 
   function updatePatientDetails<K extends keyof WalkinPatientDetails>(
@@ -407,6 +387,7 @@ export default function WalkinRegistrationPage() {
     setIdType("ic");
     setIdNumber("");
     setPatientDetails(emptyWalkinPatientDetails());
+    setConsent(emptyConsent);
     if (fileInput.current) fileInput.current.value = "";
   }
 
@@ -504,6 +485,7 @@ export default function WalkinRegistrationPage() {
         id_number: idNumber.trim(),
         checkin_method: checkinMethod,
         is_checkin_verified: isCheckinVerified,
+        ...consentBody(consent, minor),
       };
       const result = await registerWalkin(
         patientDetails.autoRn
@@ -691,7 +673,7 @@ export default function WalkinRegistrationPage() {
                     <TextField
                       id="age"
                       label="Age"
-                      value={ageFromDateOfBirth(dateOfBirth)}
+                      value={String(ageFromDateOfBirth(dateOfBirth) ?? "")}
                       readOnly
                       placeholder="Calculated from date of birth"
                     />
@@ -1004,6 +986,9 @@ export default function WalkinRegistrationPage() {
                     }))}
                     required
                   />
+                </div>
+                <div className="mt-5">
+                  <ConsentFields value={consent} onChange={setConsent} minor={minor} audience="staff" />
                 </div>
                 {missingOptions.length > 0 ? (
                   <p role="alert" className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">

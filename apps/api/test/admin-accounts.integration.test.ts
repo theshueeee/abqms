@@ -6,6 +6,7 @@ import { after, before, mock, test } from "node:test";
 import { createApp } from "../src/app";
 import { hashPassword } from "../src/auth/security";
 import { prisma } from "../src/db";
+import { consent } from "./fixtures";
 
 const marker = `admins-test-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const password = "correct horse battery staple";
@@ -76,7 +77,7 @@ before(async () => {
   firstId = first.staff_id;
   firstCookie = (await login(first.email)).cookie!;
   const patient = await call("POST", "/auth/signup", undefined, {
-    full_name: "Admins Patient",
+    ...consent, full_name: "Admins Patient",
     email: email("patient"),
     phone_number: "0123456789",
     date_of_birth: "1998-01-01",

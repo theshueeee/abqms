@@ -43,6 +43,7 @@ export const AUDIT_EVENTS = [
   "queue.call_next",
   "queue.emergency_override",
   "walkin.register",
+  "privacy.consent",
 ] as const;
 
 export type AuditEvent = (typeof AUDIT_EVENTS)[number];
@@ -55,6 +56,7 @@ export const AUDIT_MODULES = {
   authentication: { label: "Authentication", prefixes: ["auth"] },
   user_management: { label: "User Management", prefixes: ["staff"] },
   account_review: { label: "Account Review", prefixes: ["account"] },
+  patient_data: { label: "Patient Data", prefixes: ["privacy"] },
   clinic_settings: { label: "Clinic Settings", prefixes: ["doctor", "room", "service", "timeblock"] },
 } as const;
 

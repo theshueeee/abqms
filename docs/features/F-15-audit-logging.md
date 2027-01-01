@@ -60,6 +60,7 @@ These close `OQ-08` and the audit part of `OQ-22`.
 | User Management | `staff.create`, `staff.activate`, `staff.deactivate` |
 | Appointments | `appointment.book`, `appointment.follow_up`, `appointment.checkin`, `appointment.no_show`, `appointment.reschedule`, `appointment.cancel` |
 | Account Review | `account.system_flag` (actor `system`), `account.suspend`, `account.reinstate`, `account.warn`, `account.keep_suspended`, `account.flag`, `account.dismiss_suggestion`, `account.ai_summary` |
+| Patient Data | `privacy.consent` |
 | Clinic Settings | `timeblock.create`, `timeblock.release`, `doctor.create/update/delete`, `room.create/update/delete`, `service.create`, `service.update` |
 | Queue Master | `queue.call_next`, `queue.emergency_override` |
 | Walk-in | `walkin.register` |

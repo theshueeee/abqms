@@ -6,6 +6,7 @@ import { createApp } from "../src/app";
 import { hashPassword } from "../src/auth/security";
 import { lockActiveDoctor } from "../src/clinic-resources/locks";
 import { prisma } from "../src/db";
+import { consent } from "./fixtures";
 
 const marker = `f17-test-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const password = "correct horse battery staple";
@@ -84,7 +85,7 @@ async function listNames(kind: Kind): Promise<string[]> {
 function register(doctorId: unknown, roomId: unknown): Promise<Result> {
   sequence += 1;
   return call("POST", "/walkin/register", adminCookie, {
-    doctor_id: doctorId,
+    ...consent, doctor_id: doctorId,
     room_id: roomId,
     appointment_type_id: appointmentTypeId,
     full_name: `${marker} guest`,

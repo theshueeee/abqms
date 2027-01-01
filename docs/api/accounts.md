@@ -146,6 +146,7 @@ admin's notes are returned only to admins.
 - `GET /accounts/review` also returns `ai: { enabled, decided, followed }`. `decided` counts the summaries an
   admin acted on, and `followed` those where the action matched the suggestion.
 - `GET /accounts/:id/timeline` also returns `ai_summary`: the saved summary while it is current, or `null`.
+  `ai_consent` says whether the patient agreed to AI summaries (`FR-PRIV-07`).
 
 ### `POST /accounts/:id/ai-summary` (no body)
 
@@ -161,7 +162,7 @@ again without a new AI call, even when the service is off. `suggested_action` is
 | Error | When |
 |---|---|
 | `404` | Unknown patient |
-| `409` | Nothing to review, or the account changed during the AI call (nothing is saved) |
+| `409` | Nothing to review, the patient has not agreed to AI summaries, or the account changed during the AI call (nothing is saved) |
 | `429` | The AI service's limit is reached |
 | `502` | The service failed, took over 15 seconds, or sent an invalid reply |
 | `503` | The service is not set up |

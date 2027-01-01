@@ -9,6 +9,7 @@ import { actorFrom, recordAudit } from "../audit";
 import { lockActiveDoctor, lockActiveRoom } from "../clinic-resources/locks";
 import { lockDoctorDay, queueDateFor } from "../queue/locks";
 import { prisma } from "../db";
+import { calculateAge, consentAudit, consentFields, GUARDIAN_REQUIRED, guardianMissing, saveConsent } from "../privacy/consent";
 import { IdTextRecognizer, parseMyKadNumber, recognizeWithTesseract } from "./ocr";
 
 const TIME_ZONE = "Asia/Kuala_Lumpur";
@@ -66,6 +67,8 @@ const registerBaseSchema = z.object({
   id_number: z.string().trim().min(3).max(64),
   checkin_method: z.enum(["ocr", "manual"]).default("manual"),
   is_checkin_verified: z.boolean().default(false),
+  // FR-PRIV-05: staff confirm the patient was shown the notice and agreed.
+  ...consentFields,
 });
 
 const optionalText = (maxLength: number) =>
@@ -174,16 +177,6 @@ function createRegistrationNumber(date: Date): string {
 
 function isExpandedRegistration(input: RegisterInput): input is ExpandedRegisterInput {
   return "home_address" in input;
-}
-
-function calculateAge(dateOfBirth: Date, now: Date): number {
-  const today = localDateParts(now);
-  const birthYear = dateOfBirth.getUTCFullYear();
-  const birthMonth = dateOfBirth.getUTCMonth() + 1;
-  const birthDay = dateOfBirth.getUTCDate();
-  return today.year - birthYear - (
-    today.month < birthMonth || (today.month === birthMonth && today.day < birthDay) ? 1 : 0
-  );
 }
 
 /** A MyKad number may be stored with or without dashes: OCR returns digits, staff often type dashes. */
@@ -341,6 +334,12 @@ export function createWalkinRouter(
           throw new Error("GUEST_PATIENT_FIELDS_REQUIRED");
         }
 
+        // The short form may leave the date of birth out. Before the update below: a review action takes the
+        // moderation lock and then the patient row, so the same order here avoids a deadlock.
+        const dateOfBirth = input.date_of_birth ?? patient.date_of_birth;
+        if (guardianMissing(input, dateOfBirth, now)) throw new Error("GUARDIAN_REQUIRED");
+        await saveConsent(transaction, { patient_id: patient.patient_id, date_of_birth: dateOfBirth }, input, now);
+
         let registeredPatient = patient;
         if (expanded) {
           const registrationNumber = input.auto_rn
@@ -469,6 +468,7 @@ export function createWalkinRouter(
           checkin_method: input.checkin_method,
           patient_id: registration.patient.patient_id,
           registration_no: registration.patient.registration_no,
+          ...consentAudit(input),
         },
       );
       response.status(201).json({
@@ -491,6 +491,10 @@ export function createWalkinRouter(
       }
       if (error instanceof Error && error.message === "ROOM_NOT_FOUND") {
         response.status(404).json({ error: "Room not found" });
+        return;
+      }
+      if (error instanceof Error && error.message === "GUARDIAN_REQUIRED") {
+        response.status(400).json({ error: GUARDIAN_REQUIRED });
         return;
       }
       if (error instanceof Error && error.message === "GUEST_PATIENT_FIELDS_REQUIRED") {

@@ -1,4 +1,4 @@
-import { adminEmail, adminPassword, signInAsAdmin, web } from "../support/staff";
+import { consent, adminEmail, adminPassword, signInAsAdmin, web } from "../support/staff";
 
 // Runs against the real web app, API and database: nothing here is mocked.
 // Needs a disposable database; see "Walk-in end-to-end tests" in readme.md.
@@ -15,7 +15,7 @@ const at = (hhmm: string) => new Date(`${DAY}T${hhmm}:00+08:00`).toISOString();
 
     // Signing up starts a patient session; signing in as admin below replaces it.
     cy.request("POST", `${web}/api/auth/signup`, {
-      full_name: patientName,
+      ...consent, full_name: patientName,
       email: `schedule-${unique}@example.com`,
       phone_number: "0123456789",
       date_of_birth: "1992-06-01",

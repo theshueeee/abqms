@@ -1,4 +1,4 @@
-import { adminEmail, adminPassword, signInAsAdmin, web } from "../support/staff";
+import { consent, adminEmail, adminPassword, signInAsAdmin, web } from "../support/staff";
 
 // Runs against the real web app, API and database: nothing here is mocked.
 // Needs a disposable database; see "Walk-in end-to-end tests" in readme.md.
@@ -15,7 +15,7 @@ import { adminEmail, adminPassword, signInAsAdmin, web } from "../support/staff"
     cy.request("POST", `${web}/api/doctors`, { full_name: `Dr Mediation ${unique}` }).then(({ body }) => {
       const doctorId: string = body.doctor.doctor_id;
       cy.request("POST", `${web}/api/auth/signup`, {
-        full_name: patientName,
+        ...consent, full_name: patientName,
         email,
         phone_number: "0123456789",
         date_of_birth: "1990-05-05",

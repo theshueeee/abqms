@@ -1,4 +1,4 @@
-import { adminEmail, adminPassword, uniqueIc, web } from "../support/staff";
+import { consent, adminEmail, adminPassword, uniqueIc, web } from "../support/staff";
 
 // Runs against the real web app, API and database: nothing here is mocked.
 // Needs a disposable database; see "Walk-in end-to-end tests" in readme.md.
@@ -13,7 +13,7 @@ const password = "correct horse battery staple";
 
     function register(doctorId: string, roomId: string, patient: Record<string, string>) {
       return cy.request("POST", `${web}/api/walkin/register`, {
-        full_name: "Queue E2E Patient",
+        ...consent, full_name: "Queue E2E Patient",
         date_of_birth: birthDate,
         gender: "Female",
         home_address: "10 Jalan Mawar",
@@ -32,7 +32,7 @@ const password = "correct horse battery staple";
     }
 
     cy.request("POST", `${web}/api/auth/signup`, {
-      full_name: "Queue E2E Patient", email, phone_number: "0112345678", date_of_birth: birthDate, password,
+      ...consent, full_name: "Queue E2E Patient", email, phone_number: "0112345678", date_of_birth: birthDate, password,
     });
     cy.clearCookies();
     cy.request("POST", `${web}/api/auth/login`, { email: adminEmail, password: adminPassword });
@@ -80,7 +80,7 @@ const password = "correct horse battery staple";
 
     function register(doctorId: string, roomId: string, patient: Record<string, string>) {
       return cy.request("POST", `${web}/api/walkin/register`, {
-        full_name: "Queue Override Patient",
+        ...consent, full_name: "Queue Override Patient",
         date_of_birth: birthDate,
         gender: "Female",
         home_address: "10 Jalan Mawar",
@@ -99,7 +99,7 @@ const password = "correct horse battery staple";
     }
 
     cy.request("POST", `${web}/api/auth/signup`, {
-      full_name: "Queue Override Patient", email, phone_number: "0112345678", date_of_birth: birthDate, password,
+      ...consent, full_name: "Queue Override Patient", email, phone_number: "0112345678", date_of_birth: birthDate, password,
     });
     cy.clearCookies();
     cy.request("POST", `${web}/api/auth/login`, { email: adminEmail, password: adminPassword });

@@ -37,6 +37,7 @@ The 15-patient-per-doctor/day cap is removed (`OQ-15`).** Details: `index/busine
 | Walk-in fields removed for data minimisation | `features/F-22-remove-walkin-fields.md` | Built and tested 2027-01-01 |
 | Patients see, correct and delete their own data | `features/F-23-my-data-and-deletion.md` | Built and tested 2027-01-01 |
 | Inactive patients, clean-up job, access log | `features/F-24-retention-and-access-log.md` | Built and tested 2027-01-01 |
+| PDPA compliance: principles, security policy, disclosures, breach steps | `compliance/pdpa.md` | Written 2027-01-01; lists what a clinic must still do |
 | Notifications: confirmations, reminders, reset email | `features/F-14-notifications.md` → `api/notifications.md` → `data-model/audit-notification.md` | Built and tested 2026-12-25 (Web Push; reset email by SMTP) |
 | Doctors, rooms, admin Settings | `features/F-17-doctor-room-management.md` → `data-model/clinic-resources.md` → `api/clinic-resources.md` | API, walk-in selectors and Settings page built |
 | End-to-end user behaviour | `workflows/patient-journey.md`, `workflows/admin-journey.md` | Narrative only; deep-links to features |

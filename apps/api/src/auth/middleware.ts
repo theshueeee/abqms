@@ -53,6 +53,12 @@ export function requireAuth(roles?: StaffRole[]): RequestHandler {
     }
     //If session is absent, revoked or expired then it returns 401
 
+    // A sign-in that raced with the deletion of the account (F-23).
+    if (session.patient?.erased_at) {
+      response.status(401).json({ error: "Authentication required" });
+      return;
+    }
+
     if (session.patient && session.patient.account_status === "suspended") {
       response.status(403).json({ error: "Account is suspended" });
       return;

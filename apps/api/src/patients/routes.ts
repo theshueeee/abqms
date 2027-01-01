@@ -5,6 +5,7 @@ import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
 import { prisma } from "../db";
 import { consentAudit, consentSchema, GUARDIAN_REQUIRED, guardianMissing, saveConsent } from "../privacy/consent";
 import { clinicNow } from "../queue/routes";
+import { addMyDataRoutes } from "./my-data";
 
 // An allow-list, so new columns (ID numbers, staff ids, notes) are never returned by default.
 // A deleted doctor's row is kept, so their name still comes through.
@@ -36,6 +37,7 @@ const recordSelection = {
 
 export function createPatientsRouter(): Router {
   const router = Router();
+  addMyDataRoutes(router);
 
   // FR-AUTH-08: the patient comes from the session only, never from the request.
   router.get("/me/records", requireAuth(), async (request: AuthenticatedRequest, response) => {
@@ -104,6 +106,7 @@ export function createPatientsRouter(): Router {
       const contains = { contains: q, mode: "insensitive" as const };
       const patients = await prisma.patient.findMany({
         where: {
+          erased_at: null,
           OR: [
             { full_name: contains },
             { email: contains },

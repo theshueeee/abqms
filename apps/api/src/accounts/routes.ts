@@ -16,6 +16,7 @@ import { agreement, aiEnabled, currentSummary, requestSummary } from "./ai-summa
 // Imports the F-20 AI summary request, the saved summary and the agreement figure.
 import { CHANGED_ERROR, ReviewAction, runReviewAction } from "./actions";
 // Imports the F-19 review-action transaction shared by suspend, warn, keep-suspended and reinstate.
+import { erasePatient, IN_CLINIC } from "../patients/erase";
 import { listReview, patientTimeline } from "./review";
 // Imports the F-19 mediation portal table and incident timeline queries.
 import { clinicNow } from "../queue/routes";
@@ -449,6 +450,28 @@ export function createAccountsRouter(): Router {
     } catch (error) {
       console.error("AI summary failed", error);
       response.status(500).json({ error: "Unable to create the AI summary" });
+    }
+  });
+
+  // FR-DATA-05: for walk-in and suspended patients, who cannot delete their own data.
+  router.post("/:id/erase", requireAuth(ADMIN_ROLES), async (request: AuthenticatedRequest, response) => {
+    const patientId = parsePatientId(request, response);
+    if (!patientId) return;
+    try {
+      const result = await erasePatient(patientId, request.auth!.staffId!, clinicNow());
+      if (result === "not_found") {
+        response.status(404).json({ error: "Patient not found" });
+        return;
+      }
+      if (result === "in_clinic") {
+        response.status(409).json({ error: IN_CLINIC });
+        return;
+      }
+      await recordAudit(actorFrom(request), "account.erase", "POST", `/accounts/${patientId}/erase`, { patient_id: patientId });
+      response.status(204).send();
+    } catch (error) {
+      console.error("Deleting patient data failed", error);
+      response.status(500).json({ error: "Unable to delete the patient's data" });
     }
   });
 

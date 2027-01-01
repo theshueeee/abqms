@@ -27,6 +27,7 @@ last_verified: 2026-12-17
 | `privacy_consent_at` | DateTime? | When they agreed |
 | `consent_guardian_name` | String? | Who agreed for a patient under 18 |
 | `ai_consent_at` | DateTime? | When they agreed to AI summaries; null means no |
+| `erased_at` | DateTime? | When the personal data was deleted (`F-23`). The row stays, without an identity |
 | `created_at` / `updated_at` | DateTime | |
 
 `Patient.reschedule_credits` was **dropped** by `OQ-03` (2026-11-22). The reschedule budget is

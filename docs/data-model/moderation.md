@@ -86,8 +86,9 @@ One row per AI summary. Deleted with the patient.
 Read-only reference data — the booking UI needs a list endpoint to pick from (`OQ-19`, decided
 2026-11-22 for `F-06`: `GET /cancellation-reasons` returns the active, non-system reasons).
 
-`is_system = true` marks a reason that only the server may use. `F-06` seeds exactly one
-(`...0099`, "Appointment declined after no-show") for the `FR-CHKIN-03` decline path; it is never
+`is_system = true` marks a reason that only the server may use. `F-06` seeds one
+(`...0099`, "Appointment declined after no-show") for the `FR-CHKIN-03` decline path; `F-23` adds `...0098`,
+"Patient data deleted", for visits cancelled by a deletion. Neither is
 offered to patients, so a patient-supplied system reason id is refused with `404`.
 
 Seeded reasons: `Schedule conflict`, `Feeling unwell`, `No longer needed`, `Other`.

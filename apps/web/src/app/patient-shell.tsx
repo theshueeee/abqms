@@ -9,6 +9,7 @@ const navItems = [
   { label: "Book", href: "/patient/book", icon: "calendar" },
   { label: "Queue", href: "/patient/queue", icon: "users" },
   { label: "Records", href: "/patient/records", icon: "document" },
+  { label: "My Data", href: "/patient/my-data", icon: "person" },
 ];
 
 function NavIcon({ name }: { name: string }) {
@@ -17,6 +18,7 @@ function NavIcon({ name }: { name: string }) {
     calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4M17 3v4M3 10h18M8 14h3M13 14h3M8 17h3" /></>,
     users: <><circle cx="9" cy="8" r="3" /><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5.5a3 3 0 0 1 0 5.8M17 14a5 5 0 0 1 4 4.9V20" /></>,
     document: <><path d="M6 3h9l3 3v15H6zM15 3v4h4M9 12h6M9 16h6" /></>,
+    person: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
     signOut: <path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4" />,
   };
   return (
@@ -31,13 +33,13 @@ export function PatientShell({
   active,
 }: {
   children: ReactNode;
-  active: "home" | "book" | "queue" | "records";
+  active: "home" | "book" | "queue" | "records" | "my data";
 }) {
   const { signOut, signingOut, error } = useSignOut();
 
   return (
-    <main className="min-h-screen bg-[#f7f8f6] lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
-      <aside className="hidden border-r border-slate-200 bg-white lg:block">
+    <main className="min-h-screen bg-[#f7f8f6] lg:grid lg:grid-cols-[260px_minmax(0,1fr)] print:block print:bg-white">
+      <aside className="hidden border-r border-slate-200 bg-white lg:block print:hidden">
         <div className="sticky top-0 flex h-screen flex-col overflow-y-auto px-6 py-8">
           <Link href="/patient/dashboard" className="text-xl font-black tracking-tight text-[#087b78]">
             UM Dentistry
@@ -73,16 +75,16 @@ export function PatientShell({
       </aside>
 
       <section className="min-w-0">
-        <nav className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-3 lg:hidden" aria-label="Mobile patient navigation">
+        <nav className="flex items-center justify-between border-b border-slate-200 bg-white px-3 py-3 sm:px-5 lg:hidden print:hidden" aria-label="Mobile patient navigation">
           <Link href="/patient/dashboard" className="font-black text-[#087b78]">UM Dentistry</Link>
-          <div className="flex gap-1">
+          <div className="flex sm:gap-1">
             {navItems.map((item) => (
               <Link
                 key={item.label}
                 href={item.href}
                 aria-label={item.label}
                 aria-current={item.label.toLowerCase() === active ? "page" : undefined}
-                className={`flex h-10 w-10 items-center justify-center rounded-lg ${
+                className={`flex h-10 w-9 items-center sm:w-10 justify-center rounded-lg ${
                   item.label.toLowerCase() === active ? "bg-[#087b78] text-white" : "text-slate-600"
                 }`}
               >
@@ -94,7 +96,7 @@ export function PatientShell({
               aria-label="Sign out"
               onClick={() => void signOut()}
               disabled={signingOut}
-              className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-600 disabled:opacity-60"
+              className="flex h-10 w-9 items-center sm:w-10 justify-center rounded-lg text-slate-600 disabled:opacity-60"
             >
               <NavIcon name="signOut" />
             </button>

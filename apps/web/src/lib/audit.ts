@@ -76,6 +76,7 @@ const ACTION_LABELS: Record<string, { label: string; tone: ActionTone }> = {
   "account.flag": { label: "Flagged", tone: "override" },
   "account.dismiss_suggestion": { label: "Suggestion Dismissed", tone: "plain" },
   "account.ai_summary": { label: "AI Summary", tone: "plain" },
+  "account.erase": { label: "Data Deleted", tone: "override" },
   "timeblock.create": { label: "Created", tone: "created" },
   "timeblock.release": { label: "Deleted", tone: "plain" },
   "doctor.create": { label: "Created", tone: "created" },
@@ -90,6 +91,8 @@ const ACTION_LABELS: Record<string, { label: string; tone: ActionTone }> = {
   "queue.emergency_override": { label: "Override", tone: "override" },
   "walkin.register": { label: "Created", tone: "created" },
   "privacy.consent": { label: "Consent Recorded", tone: "plain" },
+  "privacy.update": { label: "Details Updated", tone: "plain" },
+  "privacy.ai_consent": { label: "AI Consent Changed", tone: "plain" },
 };
 
 export function actionOf(event: string): { label: string; tone: ActionTone } {

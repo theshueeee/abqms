@@ -79,7 +79,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  */
 async function reviewFacts(client: Client, patientId: string, now: Date): Promise<FactState> {
   const patient = await client.patient.findUnique({
-    where: { patient_id: patientId },
+    where: { patient_id: patientId, erased_at: null },
     select: {
       account_status: true,
       ai_consent_at: true,

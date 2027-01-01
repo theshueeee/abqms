@@ -15,6 +15,7 @@ import { AuthenticatedRequest, requireAuth } from "../auth/middleware";
 // Imports authentication types and middleware for ownership and permission checks.
 import { lockActiveDoctor } from "../clinic-resources/locks";
 import { doctorSelection } from "../clinic-resources/service";
+import { holdPatient } from "../patients/erase";
 import { isWeekend } from "./weekend";
 import { prisma } from "../db";
 // Imports the shared Prisma database client used by every appointment query.
@@ -591,6 +592,7 @@ async function createBooking(input: {
     await lockDoctorDay(transaction, doctor.doctor_id, input.scheduled);
     // Refuses a doctor deleted since it was resolved, and blocks a delete until this booking commits.
     if (!(await lockActiveDoctor(transaction, doctor.doctor_id))) return { kind: "doctor" };
+    if (!(await holdPatient(transaction, input.patientId))) return { kind: "patient" };
     const patient = await transaction.patient.findUnique({ where: { patient_id: input.patientId } });
     if (!patient || patient.account_status === "suspended") return { kind: "patient" };
 
@@ -1236,6 +1238,7 @@ export function createAppointmentsRouter(): Router {
           },
         });
         if (isRescheduleBudgetExhausted(used)) {
+          if (!(await holdPatient(transaction, appointment.patient_id))) return { kind: "erased" as const };
           await transaction.suspensionRecord.create({
             data: {
               patient_id: appointment.patient_id,
@@ -1255,6 +1258,7 @@ export function createAppointmentsRouter(): Router {
         }
 
         await lockDoctorDay(transaction, appointment.doctor_id, input.scheduled_datetime);
+        if (!(await holdPatient(transaction, appointment.patient_id))) return { kind: "erased" as const };
         if (!(await lockActiveDoctor(transaction, appointment.doctor_id))) return { kind: "doctor" as const };
 
         const slotValidation = validatePmSlot(
@@ -1319,6 +1323,10 @@ export function createAppointmentsRouter(): Router {
           reschedules_used: result.used,
           limit: RESCHEDULE_LIMIT,
         });
+        return;
+      }
+      if (result.kind === "erased") {
+        response.status(409).json({ error: "Appointment cannot be rescheduled from status cancelled" });
         return;
       }
       if (result.kind === "doctor") {

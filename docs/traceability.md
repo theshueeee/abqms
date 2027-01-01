@@ -42,6 +42,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-20` | AI-Assisted Account Review | complete | tested | — | 13 | `feat(F-20)` |
 | `F-21` | Privacy Notice and Consent | complete | tested | — | 7 | `feat(F-21)` |
 | `F-22` | Remove Unneeded Walk-in Fields | complete | tested | — | 1 | `feat(F-22)` |
+| `F-23` | My Data and Deletion | complete | tested | — | 5 | `feat(F-23)` |
 
 **Suggested build order** (respecting dependencies):
 `F-01` → `F-02`, `F-03` → `F-11` → `F-04` → `F-05`, `F-06` → `F-12` → `F-07` → `F-08`, `F-09` →
@@ -494,6 +495,16 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | ID | API / artifact | Test | Status |
 |---|---|---|---|
 | `FR-WALKIN-21` | 12 columns, form fields and request fields removed | migration; walk-in integration; Cypress | tested |
+
+### `F-23` My Data and Deletion — `features/F-23-my-data-and-deletion.md`
+
+| ID | API / artifact | Test | Status |
+|---|---|---|---|
+| `FR-DATA-01` | `GET /patients/me`, `/patient/my-data` | `my-data.integration.test.ts`, `f23-my-data-ui.cy.ts` | tested |
+| `FR-DATA-02` | `PATCH /patients/me` | same | tested |
+| `FR-DATA-03` | `PUT /patients/me/ai-consent` | same | tested |
+| `FR-DATA-04` | `POST /patients/me/erase` | same | tested |
+| `FR-DATA-05` | `POST /accounts/:id/erase`, `/staff/settings/privacy` | same | tested |
 
 ---
 

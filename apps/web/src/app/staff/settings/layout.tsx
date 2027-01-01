@@ -13,6 +13,7 @@ const settingsSections = [
   { label: "Doctor time off", href: "/staff/settings/time-off" },
   { label: "Services", href: "/staff/settings/services" },
   { label: "Admin accounts", href: "/staff/settings/admins" },
+  { label: "Patient privacy", href: "/staff/settings/privacy" },
 ];
 
 export default function SettingsLayout({ children }: { children: ReactNode }) {

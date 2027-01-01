@@ -33,6 +33,7 @@ admin patient search.
 - `FR-AUTH-04` Forgot-password issues a single-use, expiring token whose hash is stored in
   `PasswordResetToken`; the raw token is never persisted (`OQ-12`, decided 2026-10-29).
 - `FR-AUTH-05` Reset-password consumes the token and re-hashes the password.
+- `FR-AUTH-10` Reset-password also revokes every session of that account, so each device signs in again.
 - `FR-AUTH-06` Sessions use opaque database-backed tokens in secure HTTP-only cookies
   (`OQ-12`/`OQ-22`, decided 2026-10-29).
 - `FR-AUTH-07` Rate limiting on login attempts — `OQ-19`.

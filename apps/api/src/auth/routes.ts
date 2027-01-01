@@ -374,6 +374,14 @@ export function createAuthRouter(): Router {
         ? prisma.patient.update({ where: { patient_id: reset.patient_id }, data: { password_hash } })
         : prisma.staff.update({ where: { staff_id: reset.staff_id! }, data: { password_hash } }),
       prisma.passwordResetToken.update({ where: { token_id: reset.token_id }, data: { consumed_at: new Date() } }),
+      // FR-AUTH-10: whoever knew the old password may still be signed in.
+      prisma.session.updateMany({
+        where: {
+          ...(reset.patient_id ? { patient_id: reset.patient_id } : { staff_id: reset.staff_id! }),
+          revoked_at: null,
+        },
+        data: { revoked_at: new Date() },
+      }),
     ]);
     await recordAudit(
       reset.patient_id

@@ -146,6 +146,47 @@ test("password reset consumes a token and invalidates the old password", async (
   assert.equal(reused.status, 400);
 });
 
+test("password reset ends every session of that account and no other (FR-AUTH-10)", async () => {
+  const headers = { "content-type": "application/json" };
+  const person = (label: string) => ({
+    full_name: "Session Person", email: email(label), phone_number: "0123456789",
+  });
+  const password_hash = await hashPassword(password);
+  const date_of_birth = new Date("1998-01-01");
+  const patient = await prisma.patient.create({ data: { ...person("reset-sessions"), password_hash, date_of_birth } });
+  const other = await prisma.patient.create({ data: { ...person("reset-other"), password_hash, date_of_birth } });
+  const staff = await prisma.staff.create({ data: { ...person("reset-staff"), password_hash, role: StaffRole.admin } });
+
+  const login = async (address: string, secret: string) => {
+    const response = await request("/api/auth/login", {
+      method: "POST", headers, body: JSON.stringify({ email: address, password: secret }),
+    });
+    assert.equal(response.status, 200);
+    return cookieFrom(response);
+  };
+  const me = async (cookie: string) => (await request("/api/auth/me", { headers: { cookie } })).status;
+  const otherCookie = await login(other.email, password);
+
+  for (const [account, owner] of [
+    [patient, { patient_id: patient.patient_id }],
+    [staff, { staff_id: staff.staff_id }],
+  ] as const) {
+    const cookies = [await login(account.email, password), await login(account.email, password)];
+    for (const cookie of cookies) assert.equal(await me(cookie), 200);
+    const token = createToken();
+    await prisma.passwordResetToken.create({
+      data: { token_hash: hashToken(token), ...owner, expires_at: new Date(Date.now() + 60_000) },
+    });
+    const reset = await request("/api/auth/reset-password", {
+      method: "POST", headers, body: JSON.stringify({ token, password: "new correct password" }),
+    });
+    assert.equal(reset.status, 204);
+    for (const cookie of cookies) assert.equal(await me(cookie), 401);
+    assert.equal(await me(await login(account.email, "new correct password")), 200);
+  }
+  assert.equal(await me(otherCookie), 200);
+});
+
 test("forgot-password is non-disclosing and suspended patients cannot log in", async () => {
   const patientEmail = email("suspended");
   await prisma.patient.create({

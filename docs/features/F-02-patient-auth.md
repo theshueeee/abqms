@@ -43,6 +43,7 @@ Argon2id with a 12-character minimum, and hashed single-use reset tokens.
 | `FR-AUTH-07` | Repeated failed logins are rate-limited | `POST /auth/login` |
 | `FR-AUTH-08` | Patient reads their own records (bookings, tickets, reschedules) (`OQ-19`, decided 2026-12-21) | `GET /patients/me/records` |
 | `FR-AUTH-09` | Suspended accounts cannot log in or act | all |
+| `FR-AUTH-10` | A successful reset ends every signed-in session of that account (2027-01-01) | `POST /auth/reset-password` |
 
 ## Acceptance criteria
 
@@ -53,7 +54,7 @@ Argon2id with a 12-character minimum, and hashed single-use reset tokens.
 3. **Given** wrong credentials, **when** login is posted, **then** the response is a generic
    authentication failure and the account is not disclosed.
 4. **Given** a valid reset token, **when** reset-password is posted, **then** the old password stops
-   working and the new one works, and the token cannot be reused.
+   working and the new one works, the token cannot be reused, and sessions opened before the reset are refused.
 5. **Given** a suspended patient, **when** they log in, **then** access is refused.
 
 ## Test plan

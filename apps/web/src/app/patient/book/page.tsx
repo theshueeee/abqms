@@ -33,6 +33,17 @@ function formatDate(value: Date): string {
   }).format(value);
 }
 
+function formatFullDate(value: string): string {
+  return new Intl.DateTimeFormat("en-MY", {
+    timeZone: "Asia/Kuala_Lumpur",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(value));
+}
+
+const TITLES = ["Choose a service", "Pick Date & Time", "Check your booking"];
 const STEPS = ["Service", "Time", "Confirm"];
 
 function ServiceList({ onChoose }: { onChoose: (service: AppointmentType) => void }) {
@@ -90,24 +101,72 @@ function ServiceList({ onChoose }: { onChoose: (service: AppointmentType) => voi
   );
 }
 
+function BookingReview({ service, slot, submitting, onConfirm, onChangeTime }: {
+  service: AppointmentType;
+  slot: string;
+  submitting: boolean;
+  onConfirm: () => void;
+  onChangeTime: () => void;
+}) {
+  const details = [
+    ["Service", service.appointment_type],
+    ["Date", formatFullDate(slot)],
+    ["Time", formatClinicTime(slot)],
+  ];
+  return (
+    <section aria-label="Booking details" className="mt-8 max-w-xl rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_18px_50px_rgba(24,33,31,0.08)] sm:p-7">
+      <dl className="grid gap-5">
+        {details.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-base text-slate-700">{label}</dt>
+            <dd className="mt-1 break-words text-xl font-bold text-slate-900">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-7 grid gap-3 border-t border-slate-200 pt-6">
+        <button
+          type="button"
+          onClick={onConfirm}
+          disabled={submitting}
+          className="min-h-14 w-full rounded-full bg-[#045a57] px-5 py-3 text-lg font-bold text-white hover:bg-[#034543] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {submitting ? "Booking..." : "Confirm booking"}
+        </button>
+        <button
+          type="button"
+          onClick={onChangeTime}
+          disabled={submitting}
+          className="min-h-14 w-full rounded-full border border-slate-300 px-5 py-3 text-lg font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-60"
+        >
+          Change time
+        </button>
+      </div>
+    </section>
+  );
+}
+
 export default function PatientBookingPage() {
   const [service, setService] = useState<AppointmentType | null>(null);
+  const [slot, setSlot] = useState<string | null>(null);
+  const [step, setStep] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState<Appointment | null>(null);
 
+  // A disabled button alone lets a double click send two requests.
+  const busy = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
-  const step = service ? 1 : 0;
 
   /** Moves focus to the new step's heading, because the button that was pressed is gone. */
-  function goToService(next: AppointmentType | null) {
+  function goTo(next: number) {
     setError("");
-    setService(next);
+    setStep(next);
     window.setTimeout(() => heading.current?.focus());
   }
 
-  async function chooseSlot(scheduledDatetime: string) {
-    if (!service || submitting || success) return;
+  async function confirmBooking() {
+    if (!service || !slot || busy.current) return;
+    busy.current = true;
     setSubmitting(true);
     setError("");
     try {
@@ -115,13 +174,14 @@ export default function PatientBookingPage() {
         method: "POST",
         body: JSON.stringify({
           appointment_type_id: service.appointment_type_id,
-          scheduled_datetime: scheduledDatetime,
+          scheduled_datetime: slot,
         }),
       });
       setSuccess(body.appointment);
     } catch (requestError) {
       setError(requestError instanceof ApiError ? requestError.message : "Unable to create the appointment.");
     } finally {
+      busy.current = false;
       setSubmitting(false);
     }
   }
@@ -171,18 +231,17 @@ export default function PatientBookingPage() {
 
             <div className="mt-8">
               <h1 ref={heading} tabIndex={-1} className="text-3xl font-black tracking-tight text-slate-900 outline-none">
-                {service ? "Pick Date & Time" : "Choose a service"}
+                {TITLES[step]}
               </h1>
-              {service ? (
+              {service && step === 1 ? (
                 <div className="mt-2 flex flex-wrap items-center gap-x-4">
                   <p className="min-w-0 break-words text-base text-slate-700">
                     Service: <strong className="font-bold text-slate-900">{service.appointment_type}</strong>
                   </p>
                   <button
                     type="button"
-                    onClick={() => goToService(null)}
-                    disabled={submitting}
-                    className="min-h-11 text-base font-bold text-[#087b78] underline underline-offset-4 disabled:opacity-60"
+                    onClick={() => goTo(0)}
+                    className="min-h-11 text-base font-bold text-[#087b78] underline underline-offset-4"
                   >
                     Change service
                   </button>
@@ -192,14 +251,30 @@ export default function PatientBookingPage() {
 
             {error ? <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p> : null}
 
-            {service ? (
+            {service && slot && step === 2 ? (
+              <BookingReview
+                service={service}
+                slot={slot}
+                submitting={submitting}
+                onConfirm={() => void confirmBooking()}
+                onChangeTime={() => goTo(1)}
+              />
+            ) : service && step === 1 ? (
               <AppointmentSlotPicker
                 target={{ appointment_type_id: service.appointment_type_id }}
-                onSelect={chooseSlot}
-                disabled={submitting}
+                initialSlot={slot ?? undefined}
+                onSelect={(scheduledDatetime) => {
+                  setSlot(scheduledDatetime);
+                  goTo(2);
+                }}
               />
             ) : (
-              <ServiceList onChoose={goToService} />
+              <ServiceList
+                onChoose={(next) => {
+                  setService(next);
+                  goTo(1);
+                }}
+              />
             )}
           </>
         )}

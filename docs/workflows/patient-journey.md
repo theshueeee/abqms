@@ -24,7 +24,7 @@ Sign up / log in with **IC or Matric No. + password** → forgot-password flow i
 
 ### 2a. Book an appointment (PM)
 
-1. Select a slot → booking created → confirmation push notification fires automatically.
+1. Select a slot → confirm → booking created → confirmation push notification fires automatically.
    → `F-04-appointment-types-and-booking.md`
 2. On arrival, **check in from 30 minutes before to 15 minutes after the slot time** (`BR-03`).
    → `F-05-checkin-and-late-handling.md`

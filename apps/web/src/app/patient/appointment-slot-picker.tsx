@@ -41,11 +41,14 @@ function formatDate(value: Date): string {
 // read availability from the same API and render the same controls (F-04/F-06).
 export function AppointmentSlotPicker({
   target,
+  initialSlot,
   onSelect,
   disabled,
 }: {
   /** A new booking's service, or the appointment being moved. It decides how long each slot must be. */
   target: { appointment_type_id: string } | { appointment_id: string };
+  /** Opens on this slot's date, for a patient coming back to change the time. */
+  initialSlot?: string;
   onSelect: (scheduledDatetime: string) => void;
   disabled?: boolean;
 }) {
@@ -56,11 +59,14 @@ export function AppointmentSlotPicker({
     return value;
   }, []);
   const defaultDate = useMemo(() => {
+    if (initialSlot) {
+      return parseLocalDate(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur" }).format(new Date(initialSlot)));
+    }
     const value = new Date(today);
     do value.setDate(value.getDate() + 1);
     while (isWeekend(value));
     return value;
-  }, [today]);
+  }, [today, initialSlot]);
 
   const [month, setMonth] = useState(() => new Date(defaultDate.getFullYear(), defaultDate.getMonth(), 1));
   const [selectedDate, setSelectedDate] = useState(() => localDateKey(defaultDate));

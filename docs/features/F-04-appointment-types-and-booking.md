@@ -124,7 +124,7 @@ Resolved by `OQ-06`, `OQ-11`, `OQ-15`, and `OQ-19`. The doctor resource is the `
 
 The F-04 API is tested. The patient dashboard and booking frontend are implemented at
 `/patient/dashboard` and `/patient/book`. The booking UI uses the verified Figma date/time frame
-and submits immediately when an available slot is selected.
+and a confirm step, so a mis-tap on a slot books nothing (2027-01-02).
 
 The booking UI asks for the service, then the date and time (2027-01-02). The API resolves the doctor, elapsed PM slots are excluded in
 `Asia/Kuala_Lumpur`, and booking is no longer gated by the current clock.

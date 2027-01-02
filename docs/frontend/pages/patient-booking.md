@@ -22,8 +22,8 @@ parent: docs/frontend/_overview.md
 - Owning feature: `F-04`
 - Entry conditions: a valid patient session
 - Exit actions: `Cancel` returns to `/patient/dashboard` or the previous patient route
-- Submission behavior: selecting an available PM slot submits `POST /api/appointments`
-  immediately. The prototype does not expose a separate confirmation step.
+- Submission behavior: selecting an available PM slot opens the confirm step; `Confirm booking` submits
+  `POST /api/appointments`. The prototype has no frame for this step.
 
 ## Verified date/time composition
 
@@ -87,7 +87,7 @@ Availability and submission use the confirmed F-04 rules:
   imply booking availability.
 - Availability loading: preserve the selected date and show slot skeletons.
 - No slots: show an explicit no-available-slots state and allow another date selection.
-- Available slot: display as selectable and submit immediately on selection.
+- Available slot: display as selectable; selecting it opens the confirm step.
 - Booked/elapsed slot: disabled, visibly labelled `Unavailable`, and not selectable.
 - Submission loading: prevent duplicate submission and show a progress label.
 - Conflict: preserve selected data and show a retryable conflict message.
@@ -99,8 +99,9 @@ Availability and submission use the confirmed F-04 rules:
 
 ## Confirmation behavior
 
-No separate confirmation step is included in F-04 frontend behavior. Selecting an available slot
-is the confirmation action and must call `POST /api/appointments` once.
+As built (2027-01-02), `Check your booking` shows the service, full date and time. Nothing is booked until
+`Confirm booking`, which calls `POST /api/appointments` once, also on a double click. `Change time` returns to
+the chosen date with fresh slots. A conflict is shown on this step.
 
 Any success response must present enough factual information to identify the booked appointment:
 service, doctor, date, and start time. Do not fabricate queue numbers or clinical status.
@@ -127,7 +128,7 @@ service, doctor, date, and start time. Do not fabricate queue numbers or clinica
 4. Availability is requested with the selected date and service, and returns the resolved appointment type
    and doctor.
 5. Booked/unavailable/elapsed slots cannot be selected or submitted.
-6. Selecting an available slot sends exactly one booking request.
+6. Selecting an available slot sends no booking request; `Confirm booking` sends exactly one.
 7. A conflict or service failure leaves the page retryable and preserves the selected date/slot.
 8. Successful booking shows the real returned appointment summary.
 9. Missing/expired authentication redirects to `/login`.

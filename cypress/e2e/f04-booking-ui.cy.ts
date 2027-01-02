@@ -166,12 +166,18 @@ describe("F-04 patient booking", () => {
     cy.contains("General Outpatient Clinic").should("not.exist");
 
     cy.get("button").filter(':contains("Available")').first().click();
+    cy.contains("h1", "Check your booking").should("have.focus");
+    cy.get("[aria-current=step]").should("contain", "Confirm");
+    cy.get("section[aria-label='Booking details']").should("contain", "Scaling").and("contain", "12:30 PM");
+    cy.get("@booking.all").should("have.length", 0);
+    cy.contains("button", "Confirm booking").dblclick();
     cy.wait("@booking").its("request.body").then((body: Record<string, unknown>) => {
       expect(body).to.have.property("scheduled_datetime");
       expect(body).to.have.property("appointment_type_id", scaling.appointment_type_id);
       expect(body).to.not.have.property("doctor_id");
     });
     cy.contains("Appointment booked").should("be.visible");
+    cy.get("@booking.all").should("have.length", 1);
     cy.contains("Scaling · General Clinic Doctor").should("be.visible");
 
     cy.intercept("GET", "/api/appointments", {
@@ -224,8 +230,26 @@ describe("F-04 patient booking", () => {
     cy.contains("button", "Scaling").should("be.visible");
     cy.document().its("documentElement.scrollWidth").should("be.lte", 320);
     chooseService("Scaling");
-    cy.contains("button", "Available").should("exist");
+    cy.contains("button", "Available").click();
+    cy.contains("button", "Confirm booking").should("be.visible");
     cy.document().its("documentElement.scrollWidth").should("be.lte", 320);
+  });
+
+  it("goes back to the chosen date to change the time, without booking", () => {
+    interceptAvailability();
+    cy.intercept("POST", "/api/appointments", { statusCode: 500, body: {} }).as("booking");
+    cy.clock(new Date(2030, 0, 11, 9).getTime(), ["Date"]);
+    cy.visit("http://localhost:3000/patient/book");
+    chooseService();
+    cy.contains("button", /^16$/).click();
+    cy.contains("h2", "16 Jan").should("be.visible");
+    cy.contains("button", "Available").click();
+    cy.contains("Wednesday, 16 January 2030").should("be.visible");
+    cy.contains("button", "Change time").click();
+    cy.contains("h1", "Pick Date & Time").should("have.focus");
+    cy.contains("button", /^16$/).should("have.attr", "aria-pressed", "true");
+    cy.contains("button", "Available").should("be.visible");
+    cy.get("@booking.all").should("have.length", 0);
   });
 
   it("disables weekends and starts on the next weekday", () => {
@@ -249,7 +273,11 @@ describe("F-04 patient booking", () => {
     cy.visit("http://localhost:3000/patient/book");
     chooseService();
     cy.get("button").filter(':contains("Available")').first().click();
+    cy.contains("button", "Confirm booking").click();
     cy.contains("Time slot is already taken").should("be.visible");
+    cy.contains("button", "Change time").click();
+    cy.contains("Time slot is already taken").should("not.exist");
+    cy.contains("button", "Available").should("be.visible");
     cy.location("pathname").should("eq", "/patient/book");
   });
 });

@@ -934,7 +934,8 @@ export function createAppointmentsRouter(): Router {
         include: { appointment_type: true, doctor: { select: doctorSelection }, patient: patientWithoutHash },
         orderBy: { scheduled_datetime: "asc" },
       });
-      response.json({ appointments });
+      // `now` lets the patient pages follow the clock that decides check-in.
+      response.json({ appointments, now: clinicNow().toISOString() });
     } catch (error) {
       console.error("Appointment listing failed", error);
       response.status(500).json({ error: "Unable to list appointments" });

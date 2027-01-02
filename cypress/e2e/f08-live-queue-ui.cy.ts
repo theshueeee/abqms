@@ -74,6 +74,16 @@ describe("F-08 live queue page", () => {
     cy.get('nav a[aria-label="Queue"]').should("have.attr", "aria-current", "page");
   });
 
+  it("finds today's ticket by the API's clock when this device's clock is on another day", () => {
+    cy.intercept("GET", "/api/appointments", {
+      body: { appointments: [appointment], now: "2030-02-10T03:00:00.000Z" },
+    });
+    cy.intercept("GET", "/api/queue/live/doctor-1", { body: queue() });
+    cy.clock(Date.UTC(2030, 1, 8, 3), ["Date"]);
+    cy.visit(`${web}/patient/queue`);
+    cy.contains("section", "Your Ticket").should("contain", "B-014");
+  });
+
   it("says the patient is next, and that no one is being served, when no one is ahead", () => {
     cy.intercept("GET", "/api/queue/live/doctor-1", { body: queue("waiting", 0) }).as("live");
     visit();

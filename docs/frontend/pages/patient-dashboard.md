@@ -55,6 +55,7 @@ parent: docs/frontend/_overview.md
   - Until 15 minutes before the start time: `Check-in opens at <time>`, the opening time.
   - From then on: a `Check in` button. It stays after the 15-minute window, because the server
     decides the result, not the browser's clock.
+  - "Today" and the opening time follow the API's clock (`now` in `GET /appointments`), not the device's.
   - Checked in: a confirmation and `View live queue`.
   - Window missed (`reschedule_required`): `Book a new time` (`/patient/book`) only. A missed visit stays a
     no-show and can't be cancelled (`OQ-25` reversed 2026-12-23).

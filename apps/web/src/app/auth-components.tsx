@@ -11,7 +11,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
             </svg>
           </span>
           <h1 className="mt-4 text-2xl font-bold tracking-tight text-[#087b78]">Dental Clinic UM</h1>
-          <p className="mt-1 text-sm text-slate-600">Fakulti Pergigian Patient Portal</p>
+          <p className="mt-1 text-sm text-slate-600">Faculty of Dentistry Patient Portal</p>
         </header>
         <div className="px-6 py-7 sm:px-8">{children}</div>
       </section>

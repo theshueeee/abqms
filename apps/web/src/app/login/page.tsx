@@ -74,7 +74,7 @@ export default function LoginPage() {
         <header className="flex flex-col items-center border-b border-[#e4ebe8] bg-[#fbfcfb] px-6 py-8 text-center">
           <ToothMark />
           <h1 className="mt-4 text-2xl font-bold tracking-tight text-[#087b78]">Dental Clinic UM</h1>
-          <p className="mt-1 text-sm text-slate-600">Fakulti Pergigian Patient Portal</p>
+          <p className="mt-1 text-sm text-slate-600">Faculty of Dentistry Patient Portal</p>
         </header>
 
         <div className="px-6 py-7 sm:px-8">
@@ -171,7 +171,7 @@ export default function LoginPage() {
             Create Account <span aria-hidden="true">→</span>
           </Link>
           <p className="mt-5 text-center text-sm">
-            <Link href="/privacy" className="font-semibold text-[#087b78] hover:underline">Privacy Notice / Notis Privasi</Link>
+            <Link href="/privacy" className="font-semibold text-[#087b78] hover:underline">Privacy Notice</Link>
           </p>
         </div>
       </section>

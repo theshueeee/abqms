@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { clinicToday, formatDay, waitComparison, type Dashboard } from "@/lib/analytics";
+import { clinicToday, formatDay, type Dashboard } from "@/lib/analytics";
 
 function Tile({ title, testId, children, bar }: { title: string; testId: string; children: React.ReactNode; bar?: { fill: number; color: string } }) {
   return (
@@ -18,13 +17,13 @@ function Tile({ title, testId, children, bar }: { title: string; testId: string;
 const big = "text-3xl font-black tracking-tight text-slate-900 sm:text-4xl";
 
 export function KpiTiles({ data }: { data: Dashboard }) {
-  const { walk_ins: walkIns, no_show: noShow, avg_wait: wait, flagged_accounts: flagged } = data.kpis;
+  const { walk_ins: walkIns, no_show: noShow } = data.kpis;
   const isToday = data.date === clinicToday();
   const aboveTarget = noShow.rate > noShow.target;
   const walkInFill = walkIns.count === 0 ? 0 : walkIns.count / Math.max(walkIns.count, walkIns.baseline_avg);
 
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3">
       <Tile title={isToday ? "Today's Walk-ins" : `Walk-ins, ${formatDay(data.date, false)}`} testId="kpi-walk-ins" bar={{ fill: walkInFill, color: "#0a8f7f" }}>
         <p className={big}>{walkIns.count}</p>
         <p className="text-xs font-semibold text-slate-600">
@@ -48,31 +47,6 @@ export function KpiTiles({ data }: { data: Dashboard }) {
           </p>
           <p className="text-[11px] text-slate-500">{noShow.no_shows} of {noShow.due} due bookings</p>
         </div>
-      </Tile>
-
-      <Tile title="Avg. Wait Time" testId="kpi-wait">
-        <p className={big}>{wait.minutes === null ? "—" : `${wait.minutes} min`}</p>
-        <p className="text-xs font-semibold text-slate-600">
-          {wait.minutes === null
-            ? "No patients called"
-            : wait.compare_date !== null && wait.delta_minutes !== null
-              ? waitComparison(data.date, wait.compare_date, wait.delta_minutes)
-              : "No earlier day to compare"}
-        </p>
-      </Tile>
-
-      <Tile title="Flagged Accounts" testId="kpi-flagged">
-        <p className={`${big} ${flagged.count > 0 ? "!text-red-700" : ""}`}>{flagged.count}</p>
-        {flagged.count > 0 ? (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-bold text-red-700"><span aria-hidden="true">! </span>Action required</p>
-            <Link href="/staff/compliance" className="rounded-full print:hidden border border-red-200 px-2.5 py-0.5 text-xs font-bold text-red-700 hover:bg-red-50">
-              Review
-            </Link>
-          </div>
-        ) : (
-          <p className="text-xs font-semibold text-slate-600">No action needed</p>
-        )}
       </Tile>
     </div>
   );

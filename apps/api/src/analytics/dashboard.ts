@@ -10,8 +10,6 @@ import {
   dashboardPeriods,
   dayStartUtc,
   deltaPct,
-  meanWaitMinutes,
-  peakHourGrid,
   ratePct,
   roundTo1dp,
   utcTimestampLiteral,
@@ -70,53 +68,15 @@ async function rescheduleDays(periods: DashboardPeriods) {
     GROUP BY 1`;
 }
 
-async function arrivalCells(periods: DashboardPeriods) {
-  const range = instantRange(periods.window.start, periods.window.end);
-  const arrival = Prisma.sql`coalesce("arrived_at", "created_at")`;
-  return prisma.$queryRaw<{ weekday: number; hour: number; count: number }[]>`
-    SELECT extract(isodow FROM ${localOf(arrival)})::int AS weekday,
-           extract(hour FROM ${localOf(arrival)})::int AS hour, count(*)::int AS count
-    FROM "QueueTicket"
-    WHERE ${arrival} >= ${range.start}::timestamp AND ${arrival} < ${range.end}::timestamp
-    GROUP BY 1, 2`;
-}
-
-async function waitDays(periods: DashboardPeriods) {
-  return prisma.$queryRaw<{ day: string; total_seconds: number; called: number }[]>`
-    SELECT "queue_date"::text AS day,
-           sum(greatest(extract(epoch FROM ("called_at" - coalesce("arrived_at", "created_at"))), 0))::float8 AS total_seconds,
-           count(*)::int AS called
-    FROM "QueueTicket"
-    WHERE "called_at" IS NOT NULL
-      AND "queue_date" BETWEEN ${periods.waitLookbackFrom}::date AND ${periods.date}::date
-    GROUP BY 1
-    ORDER BY 1 DESC`;
-}
-
-async function overrideRows(periods: DashboardPeriods) {
-  return prisma.$queryRaw<{ staff_id: string; name: string; count: number; last_override_date: string }[]>`
-    SELECT t."override_by_staff_id"::text AS staff_id, s."full_name" AS name, count(*)::int AS count,
-           max(t."queue_date")::text AS last_override_date
-    FROM "QueueTicket" t JOIN "Staff" s ON s."staff_id" = t."override_by_staff_id"
-    WHERE t."is_emergency_override"
-      AND t."queue_date" BETWEEN ${periods.window.start}::date AND ${periods.window.end}::date
-    GROUP BY 1, 2
-    ORDER BY count DESC, name ASC, staff_id ASC`;
-}
-
 const DUE_STATUSES = new Set(["completed", "checked_in", "no_show"]);
 
 export async function loadDashboard(date: ClinicDay) {
   const periods = dashboardPeriods(date);
-  const [visits, doctors, cancellations, reschedules, arrivals, waits, overrides, flagged] = await Promise.all([
+  const [visits, doctors, cancellations, reschedules] = await Promise.all([
     visitRows(periods),
     doctorRows(periods),
     cancellationDays(periods),
     rescheduleDays(periods),
-    arrivalCells(periods),
-    waitDays(periods),
-    overrideRows(periods),
-    prisma.patient.count({ where: { account_status: "flagged" } }),
   ]);
 
   const visitsOn = (day: ClinicDay, channel?: VisitRow["channel"]) =>
@@ -132,12 +92,6 @@ export async function loadDashboard(date: ClinicDay) {
   const dueRows = visits.filter((row) => row.day === date && row.channel === "online" && DUE_STATUSES.has(row.status));
   const due = dueRows.reduce((sum, row) => sum + row.n, 0);
   const noShows = dueRows.filter((row) => row.status === "no_show").reduce((sum, row) => sum + row.n, 0);
-
-  // KPI: average wait on D against the latest earlier day with called tickets.
-  const today = waits.find((row) => row.day === date);
-  const previous = waits.find((row) => row.day < date && row.called > 0);
-  const minutes = today ? meanWaitMinutes(today.total_seconds, today.called) : null;
-  const compareMinutes = previous ? meanWaitMinutes(previous.total_seconds, previous.called) : null;
 
   // Daily volume for D's week.
   const weekDays = Array.from({ length: 7 }, (_, index) => addDays(periods.week.start, index));
@@ -168,13 +122,6 @@ export async function loadDashboard(date: ClinicDay) {
     kpis: {
       walk_ins: { count: walkIns, baseline_avg: roundTo1dp(baselineMean), delta_pct: deltaPct(walkIns, baselineMean) },
       no_show: { rate: ratePct(noShows, due), no_shows: noShows, due, target: NO_SHOW_TARGET_PCT },
-      avg_wait: {
-        minutes,
-        compare_date: minutes !== null && previous ? previous.day : null,
-        compare_minutes: minutes !== null ? compareMinutes : null,
-        delta_minutes: minutes !== null && compareMinutes !== null ? minutes - compareMinutes : null,
-      },
-      flagged_accounts: { count: flagged },
     },
     daily_volume: dailyVolume,
     visits_by_doctor: {
@@ -182,13 +129,6 @@ export async function loadDashboard(date: ClinicDay) {
       doctors: doctors.map((row) => ({ doctor_id: row.doctor_id, name: row.name, visits: row.visits })),
     },
     cancel_vs_reschedule: cancelVsReschedule,
-    peak_hours: peakHourGrid(arrivals),
-    overrides: overrides.map((row) => ({
-      staff_id: row.staff_id,
-      name: row.name,
-      count: row.count,
-      last_override_date: row.last_override_date,
-    })),
   };
 }
 

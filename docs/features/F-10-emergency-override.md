@@ -59,7 +59,7 @@ The general queue advancement (`F-09`), compliance review of override abuse (`F-
 | `FR-OVR-02` | The selected ticket moves to the front of its doctor's waiting tickets immediately, behind emergencies already waiting (decision 1) | `POST /queue/emergency-override` |
 | `FR-OVR-03` | Before confirming, staff can preview who is bumped and by how many places and minutes; a confirm based on an outdated preview is refused | `GET /queue/emergency-override/preview` |
 | `FR-OVR-04` | `is_emergency_override`, `override_reason`, `override_by_staff_id` and `original_position` are persisted | `POST /queue/emergency-override` |
-| `FR-OVR-05` | Every override is logged for abuse monitoring (`BR-05`) and visible to `F-13` as a repeat-offender signal | → `F-15`, `F-13` |
+| `FR-OVR-05` | Every override is logged for abuse monitoring (`BR-05`) and visible in the audit log | → `F-15` |
 | `FR-OVR-06` | Overrides respect the same doctor/day scope as the queue under `BR-04` | `POST /queue/emergency-override` |
 | `FR-OVR-07` | Only admins may override (`BR-07`); patients cannot | both routes |
 
@@ -104,7 +104,8 @@ two routes in `apps/api/src/queue/routes.ts`. The **Emergency override** button 
 `/staff/queue` (`apps/web/src/app/staff/queue/override-dialog.tsx`). Tests: `queue-override.integration.test.ts`
 (13, including the race with call-next), `f10-override-ui.cy.ts` (8, mocked), `f10-override-e2e.cy.ts`
 (unmocked). The `F-08` follow-up is done: `f08-live-queue-e2e.cy.ts` shows a displaced patient's view
-gaining one patient ahead. `FR-OVR-05`'s repeat-offender signal is read by `F-13`.
+gaining one patient ahead. `FR-OVR-05` is read through the audit log (`F-15`); the
+Reports page's per-staff count was removed 2027-01-03.
 
 ## Commit scope
 

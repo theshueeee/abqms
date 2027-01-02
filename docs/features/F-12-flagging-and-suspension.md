@@ -55,7 +55,7 @@ adds warnings, keep-suspended, flag clearing and the incident timeline.
 | `FR-MOD-05` | `admin_notes` is optional but persisted on both paths | both |
 | `FR-MOD-06` | A suspended patient cannot log in, book, reschedule or register a walk-in | all patient routes |
 | `FR-MOD-08` | Review actions are audited (`BR-06`) | → `F-15` |
-| `FR-MOD-09` | Emergency-override frequency is available as an abuse signal for reviewers (`BR-05`) | → `F-13` |
+| `FR-MOD-09` | Emergency overrides are available to reviewers as an abuse signal, through the audit log (`BR-05`) | → `F-15` |
 | `FR-MOD-10` | `/accounts/suspended` lists accounts under an active suspension for reinstatement | `GET /accounts/suspended` |
 | `FR-MOD-11` | The client can read the current actor's `{ id, role }` to gate the admin pages | `GET /auth/me` |
 

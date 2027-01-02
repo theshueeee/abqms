@@ -6,7 +6,6 @@ import { clinicToday, formatDay, getDashboard, type Dashboard } from "@/lib/anal
 import { StaffNavigation } from "../staff-navigation";
 import { CancelRescheduleChart, DoctorDonut, VolumeChart } from "./charts";
 import { KpiTiles } from "./kpi-tiles";
-import { OverridesCard, PeakHeatmap } from "./tables";
 
 // F-13 Admin Analytics / Operations Overview (docs/frontend/pages/staff-analytics.md). Admin only (BR-07).
 
@@ -15,14 +14,13 @@ const PRINT_VOLUME_WIDTH = 620;
 function Skeleton() {
   return (
     <div data-testid="reports-loading" role="status" aria-label="Loading analytics" className="mt-6 space-y-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((key) => <div key={key} className="h-[8.5rem] animate-pulse rounded-2xl bg-slate-200/70" />)}
+      <div className="grid grid-cols-2 gap-3">
+        {[0, 1].map((key) => <div key={key} className="h-[8.5rem] animate-pulse rounded-2xl bg-slate-200/70" />)}
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="h-72 animate-pulse rounded-2xl bg-slate-200/70 lg:col-span-2" />
         <div className="h-72 animate-pulse rounded-2xl bg-slate-200/70" />
       </div>
-      <div className="h-64 animate-pulse rounded-2xl bg-slate-200/70" />
     </div>
   );
 }
@@ -202,12 +200,6 @@ export default function ReportsPage() {
                     <DoctorDonut data={data} printWidth={printWidth} />
                     <CancelRescheduleChart data={data} printWidth={printWidth} />
                   </div>
-                </div>
-                <div className="print:break-inside-avoid">
-                  <PeakHeatmap data={data} />
-                </div>
-                <div className="print:break-inside-avoid">
-                  <OverridesCard data={data} />
                 </div>
               </div>
             )}

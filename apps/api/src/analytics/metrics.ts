@@ -6,12 +6,8 @@ import { clinicDateString } from "../queue/locks";
 export type ClinicDay = string;
 
 export const NO_SHOW_TARGET_PCT = 5;
-/** Peak-hour columns: clinic hours 08:00–16:59, one per hour. */
-export const PEAK_HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16] as const;
 export const WINDOW_WEEKS = 4;
 export const BASELINE_WEEKS = 4;
-/** How far back the average-wait comparison looks for a day with called tickets. */
-export const WAIT_LOOKBACK_DAYS = 28;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CLINIC_OFFSET_MS = 8 * 60 * 60 * 1000;
@@ -48,11 +44,6 @@ export function clinicDayOf(instant: Date): ClinicDay {
   return clinicDateString(instant);
 }
 
-/** The clinic-local hour (0–23) of an instant. */
-export function clinicHourOf(instant: Date): number {
-  return new Date(instant.getTime() + CLINIC_OFFSET_MS).getUTCHours();
-}
-
 export type DashboardPeriods = {
   date: ClinicDay;
   week: { start: ClinicDay; end: ClinicDay };
@@ -63,7 +54,6 @@ export type DashboardPeriods = {
   baselineDays: ClinicDay[];
   /** The earliest day any visit query needs: the window start or the oldest baseline day. */
   visitsFrom: ClinicDay;
-  waitLookbackFrom: ClinicDay;
 };
 
 export function dashboardPeriods(date: ClinicDay): DashboardPeriods {
@@ -79,7 +69,6 @@ export function dashboardPeriods(date: ClinicDay): DashboardPeriods {
     weekStarts: Array.from({ length: WINDOW_WEEKS }, (_, index) => addDays(windowStart, 7 * index)),
     baselineDays,
     visitsFrom: oldestBaseline < windowStart ? oldestBaseline : windowStart,
-    waitLookbackFrom: addDays(date, -WAIT_LOOKBACK_DAYS),
   };
 }
 
@@ -99,34 +88,9 @@ export function deltaPct(count: number, baseline: number): number | null {
   return Math.round(((count - baseline) / baseline) * 100);
 }
 
-/**
- * Mean wait in whole minutes. `totalSeconds` is the sum of the tickets' waits with negative waits
- * already counted as 0 (the SQL clamps them); null when no ticket was called.
- */
-export function meanWaitMinutes(totalSeconds: number, calledTickets: number): number | null {
-  if (calledTickets === 0) return null;
-  return Math.round(totalSeconds / calledTickets / 60);
-}
-
 /** Monday to Friday always; Saturday and Sunday only when they have data. */
 export function weekdaysToShow(hasData: (weekday: number) => boolean): number[] {
   return WEEKDAYS.filter((weekday) => WORKDAYS.includes(weekday) || hasData(weekday));
-}
-
-export type HourCount = { weekday: number; hour: number; count: number };
-
-/** The weekday × hour grid; hours outside PEAK_HOURS are dropped. */
-export function peakHourGrid(cells: HourCount[]): { hours: number[]; max: number; rows: { weekday: number; counts: number[] }[] } {
-  const inGrid = cells.filter((cell) => (PEAK_HOURS as readonly number[]).includes(cell.hour) && cell.count > 0);
-  const weekdays = weekdaysToShow((weekday) => inGrid.some((cell) => cell.weekday === weekday));
-  const rows = weekdays.map((weekday) => ({
-    weekday,
-    counts: PEAK_HOURS.map((hour) =>
-      inGrid.filter((cell) => cell.weekday === weekday && cell.hour === hour).reduce((sum, cell) => sum + cell.count, 0),
-    ),
-  }));
-  const max = Math.max(0, ...rows.flatMap((row) => row.counts));
-  return { hours: [...PEAK_HOURS], max, rows };
 }
 
 /** Postgres literal for a UTC instant, for `timestamp without time zone` columns. */

@@ -7,7 +7,7 @@ const myData = {
   title: null, gender: "Male", nationality: null, registration_no: "RN-1", registration_date: null, is_external_patient: false, referred_by: null,
   last_known_id_type: "ic", last_known_id_number: "900505101234", use_parent_id_number: false,
   home_address: "1 Jalan Satu", home_postcode: null, home_city: "Kajang", home_state: null, home_office_phone: null, mobile_phone: null,
-  matric_no: null, matric_year: null, faculty: null, account_status: "flagged", suspension_reason: "3 no-shows",
+  matric_no: null, year_of_study: null, faculty: null, account_status: "flagged", suspension_reason: "3 no-shows",
   privacy_notice_version: "2027-01-01", privacy_consent_at: "2027-01-01T03:00:00.000Z", consent_guardian_name: null, ai_consent_at: null,
   created_at: "2026-12-01T03:00:00.000Z", next_of_kin: { name: "Siti", relationship: "Mother", contact: "0198765432", email: null, address: null },
 };

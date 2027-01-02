@@ -152,7 +152,7 @@ profile. The expanded request requires `full_name`, `date_of_birth`, `gender`, `
 current clinic-local date.
 
 Optional profile fields include `email`, `title`, `nationality`, `referred_by`, `home_postcode`, `home_city`,
-next-of-kin relationship/email/address, and `matric_no`, `matric_year`, and `faculty`. Age is derived from date of birth and is returned in
+next-of-kin relationship/email/address, and `matric_no`, `year_of_study` (a whole number from 1 to 6, `FR-WALKIN-25`), and `faculty`. Age is derived from date of birth and is returned in
 the response; it is not stored separately. Patient Category and photo upload are not part of this
 contract.
 

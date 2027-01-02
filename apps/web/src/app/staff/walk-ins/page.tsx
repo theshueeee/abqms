@@ -21,6 +21,16 @@ import { ConsentFields } from "../../consent-fields";
 import { StaffNavigation } from "../staff-navigation";
 import { CameraDialog } from "./camera-dialog";
 
+const yearOfStudyOptions = [1, 2, 3, 4, 5, 6].map((year) => ({ value: String(year), label: `Year ${year}` }));
+
+/** The API answers a field it cannot accept with a bare "Invalid request", which tells staff nothing. */
+function registrationErrorMessage(error: unknown): string {
+  if (!(error instanceof ApiError)) return "Unable to register this walk-in.";
+  return error.message === "Invalid request"
+    ? "Some information is missing or incorrect. Please fill in all the details properly and try again."
+    : error.message;
+}
+
 type WalkinIdType = "ic" | "matric" | "passport";
 
 type WalkinPatientDetails = {
@@ -46,7 +56,7 @@ type WalkinPatientDetails = {
   nextOfKinEmail: string;
   nextOfKinAddress: string;
   matricNo: string;
-  matricYear: string;
+  yearOfStudy: string;
   faculty: string;
 };
 
@@ -74,7 +84,7 @@ function emptyWalkinPatientDetails(): WalkinPatientDetails {
     nextOfKinEmail: "",
     nextOfKinAddress: "",
     matricNo: "",
-    matricYear: "",
+    yearOfStudy: "",
     faculty: "",
   };
 }
@@ -495,7 +505,7 @@ export default function WalkinRegistrationPage() {
         next_of_kin_email: patientDetails.nextOfKinEmail,
         next_of_kin_address: patientDetails.nextOfKinAddress,
         matric_no: patientDetails.matricNo,
-        matric_year: patientDetails.matricYear ? Number(patientDetails.matricYear) : undefined,
+        year_of_study: patientDetails.yearOfStudy ? Number(patientDetails.yearOfStudy) : undefined,
         faculty: patientDetails.faculty,
         id_type: idType,
         id_number: idNumber.trim(),
@@ -514,7 +524,7 @@ export default function WalkinRegistrationPage() {
       );
       setRegistration(result);
     } catch (requestError) {
-      setError(requestError instanceof ApiError ? requestError.message : "Unable to register this walk-in.");
+      setError(registrationErrorMessage(requestError));
       // A 404 means a selected option was removed after the page loaded.
       if (requestError instanceof ApiError && requestError.status === 404) await reloadClinicResources();
       // A 409 can mean time off was added after the page loaded.
@@ -881,12 +891,12 @@ export default function WalkinRegistrationPage() {
                       onChange={(value) => updatePatientDetails("matricNo", value)}
                       maxLength={64}
                     />
-                    <TextField
-                      id="matric-year"
-                      label="Year"
-                      value={patientDetails.matricYear}
-                      onChange={(value) => updatePatientDetails("matricYear", value)}
-                      type="number"
+                    <SelectField
+                      id="year-of-study"
+                      label="Year of Study"
+                      value={patientDetails.yearOfStudy}
+                      onChange={(value) => updatePatientDetails("yearOfStudy", value)}
+                      options={yearOfStudyOptions}
                     />
                     <div className="sm:col-span-2">
                       <TextField

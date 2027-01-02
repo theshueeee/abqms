@@ -36,7 +36,7 @@ const profileSelection = {
   home_office_phone: true,
   mobile_phone: true,
   matric_no: true,
-  matric_year: true,
+  year_of_study: true,
   faculty: true,
   account_status: true,
   suspension_reason: true,

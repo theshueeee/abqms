@@ -32,7 +32,7 @@ export type MyData = {
   home_office_phone: string | null;
   mobile_phone: string | null;
   matric_no: string | null;
-  matric_year: number | null;
+  year_of_study: number | null;
   faculty: string | null;
   account_status: "active" | "flagged" | "suspended";
   suspension_reason: string | null;

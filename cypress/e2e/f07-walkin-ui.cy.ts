@@ -57,7 +57,7 @@ function fillWalkinDetails(enterIdNumber = true, autoRn = false) {
   cy.get("#next-of-kin-email").type("siti@example.com");
   cy.get("#next-of-kin-address").type("15 Jalan Kenanga");
   cy.get("#matric-no").type("A12345");
-  cy.get("#matric-year").type("2020");
+  cy.get("#year-of-study").select("Year 3");
   cy.get("#faculty").type("Dentistry");
   cy.get("#privacy-consent").check();
   if (enterIdNumber) cy.get("#id-number").clear().type("950101145123");
@@ -111,7 +111,7 @@ describe("F-07 staff walk-in registration", () => {
       next_of_kin_email: "siti@example.com",
       next_of_kin_address: "15 Jalan Kenanga",
       matric_no: "A12345",
-      matric_year: 2020,
+      year_of_study: 3,
       faculty: "Dentistry",
       privacy_consent: true,
       privacy_notice_version: "2027-01-01",
@@ -124,6 +124,17 @@ describe("F-07 staff walk-in registration", () => {
     cy.contains("h2", "Walk-in registered").should("be.visible");
     cy.contains("Assigned to General Clinic Doctor in General Clinic Room").should("be.visible");
     cy.contains("B-001").should("be.visible");
+  });
+
+  it("FR-WALKIN-26: asks staff to fill in the details properly when the API rejects them", () => {
+    stubWalkinPage();
+    cy.intercept("POST", "/api/walkin/register", { statusCode: 400, body: { error: "Invalid request" } });
+    cy.visit("http://localhost:3000/staff/walk-ins");
+    fillWalkinDetails();
+    cy.contains("button", "Save & Add to Queue").click();
+    cy.contains("Please fill in all the details properly and try again.").should("be.visible");
+    cy.contains("Invalid request").should("not.exist");
+    cy.get("#full-name").should("have.value", "Ahmad bin Abdullah");
   });
 
   it("derives Age from Date of Birth and sends Auto RN without a manual number", () => {

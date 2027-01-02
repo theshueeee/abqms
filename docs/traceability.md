@@ -260,6 +260,8 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-WALKIN-22` | OCR of phone photos, at any angle | `walkin-ocr.test.ts` | tested |
 | `FR-WALKIN-23` | name, birth date, gender, nationality and address from a scan | `walkin-ocr.test.ts`, `walkin.integration.test.ts`, `f07-walkin-ui.cy.ts` | tested |
 | `FR-WALKIN-24` | camera photo of a card, with a blur warning | `f07-walkin-ui.cy.ts` | tested |
+| `FR-WALKIN-25` | year of study, 1 to 6 | `walkin.integration.test.ts`, `f07-walkin-ui.cy.ts` | tested |
+| `FR-WALKIN-26` | clear message for rejected details | `f07-walkin-ui.cy.ts` | tested |
 
 ### `F-08` Live Queue View — `features/F-08-queue-live-view.md`
 

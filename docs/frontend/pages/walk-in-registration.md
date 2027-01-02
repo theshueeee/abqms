@@ -43,7 +43,9 @@
   use or retake it. A blurry photo shows a warning. Cameras need HTTPS or localhost; otherwise the window says to
   upload instead (`FR-WALKIN-24`).
 - OCR error/no match: keep manual entry available and explain that the ID details must be entered.
-- Validation/error: show API errors, including the AM-mode rejection, without clearing the form.
+- Validation/error: show API errors, including the AM-mode rejection, without clearing the form. `Invalid request` is
+  shown as a message asking staff to fill in all the details properly (`FR-WALKIN-26`).
+- **Year of Study** is an optional Year 1 to Year 6 dropdown (`FR-WALKIN-25`).
 - Success: show the queue number returned by `/api/walkin/register`.
 - Permission: redirect unauthenticated users to `/login` and non-staff users to the patient portal;
   the API remains responsible for authorization.

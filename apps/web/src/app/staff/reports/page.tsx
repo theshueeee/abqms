@@ -120,7 +120,7 @@ export default function ReportsPage() {
   const printWidth = printing ? PRINT_VOLUME_WIDTH : undefined;
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#f7f8f6] lg:pl-60 print:bg-white print:pl-0">
+    <div className="report-page min-h-screen overflow-x-hidden bg-[#f7f8f6] lg:pl-60 print:bg-white print:pl-0">
       <StaffNavigation active="reports" />
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-5 print:max-w-none print:p-0">
         {sessionError ? (
@@ -135,7 +135,7 @@ export default function ReportsPage() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="text-sm font-bold text-teal-800 print:hidden">Admin Analytics</p>
-                <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
+                <h1 className="mt-1 text-3xl font-black tracking-tight text-slate-900">
                   Operations Overview<span className="hidden print:inline"> — {formatDay(date)}</span>
                 </h1>
                 <p className="mt-1 text-sm text-slate-600 print:hidden">Metrics for the selected operational day.</p>

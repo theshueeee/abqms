@@ -46,7 +46,7 @@ export function KpiTiles({ data }: { data: Dashboard }) {
             <span aria-hidden="true">{aboveTarget ? "⚠ " : "✓ "}</span>
             {aboveTarget ? "Above" : "Within"} target {noShow.target}%
           </p>
-          <p className="text-[11px] text-slate-500">{noShow.no_shows} of {noShow.due} due bookings</p>
+          <p className="text-xs text-slate-500">{noShow.no_shows} of {noShow.due} due bookings</p>
         </div>
       </Tile>
 

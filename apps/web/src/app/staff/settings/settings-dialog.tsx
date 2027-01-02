@@ -51,7 +51,7 @@ export function SettingsDialog({
       }}
       className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-[0_18px_50px_rgba(24,33,31,0.18)] backdrop:bg-slate-900/40"
     >
-      <h2 id={titleId} className="text-lg font-black [overflow-wrap:anywhere]">{title}</h2>
+      <h2 id={titleId} className="text-lg font-black text-slate-900 [overflow-wrap:anywhere]">{title}</h2>
       <div className="mt-4">{children}</div>
     </dialog>
   );

@@ -252,7 +252,7 @@ export default function CompliancePage() {
     <div className="min-h-screen overflow-x-hidden bg-[#f7f8f6] lg:pl-60">
       <StaffNavigation active="compliance" />
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-5">
-        <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Suspension Mediation Portal</h1>
+        <h1 className="text-3xl font-black tracking-tight text-slate-900">Suspension Mediation Portal</h1>
         <p className="mt-1 text-sm text-slate-600">
           Review accounts suggested for missed visits and late cancellations, and suspend or unsuspend them.
         </p>

@@ -184,7 +184,7 @@ function Column({
   const id = `col-${title.toLowerCase().replace(/\s+/g, "-")}`;
   return (
     <section aria-labelledby={id} className="rounded-2xl bg-slate-50 p-4">
-      <h3 id={id} className="mb-3 flex items-center justify-between text-sm font-black uppercase tracking-wide text-slate-600">
+      <h3 id={id} className="mb-3 flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-600">
         {title}
         <span className="rounded-full bg-white px-2 py-0.5 text-xs text-slate-700">{tickets.length}</span>
       </h3>
@@ -397,7 +397,7 @@ export default function StaffQueuePage() {
       <main className="mx-auto max-w-6xl px-5 py-8">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-2xl font-black tracking-tight text-slate-900">Queue</h1>
+            <h1 className="text-3xl font-black tracking-tight text-slate-900">Queue</h1>
             <p className="text-sm text-slate-600">
               {state.view === "ready" ? formatDay(state.data.queue_date) : "Today's walk-in and checked-in patients"}
             </p>

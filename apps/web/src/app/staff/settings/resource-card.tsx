@@ -149,7 +149,7 @@ export function ResourceCard({ title, singular, nameLabel, lastItemWarning, api 
       className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_8px_24px_rgba(24,33,31,0.04)]"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
-        <h2 id={headingId} ref={heading} tabIndex={-1} className="text-base font-black">{title}</h2>
+        <h2 id={headingId} ref={heading} tabIndex={-1} className="text-lg font-black text-slate-900">{title}</h2>
         {items ? (
           <button type="button" onClick={(event) => open({ kind: "add" }, event.currentTarget)} className={primaryButtonClass}>
             + Add {singular}

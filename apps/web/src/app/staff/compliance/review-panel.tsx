@@ -94,7 +94,7 @@ function AiCard({ timeline, enabled, summarising, error, saving, onSummarise }: 
     <section aria-label="AI summary" aria-live="polite" className="mt-4 rounded-xl border border-slate-200 p-4">
       {summary ? (
         <div>
-          <h3 className="text-sm font-bold text-slate-900">AI summary</h3>
+          <h3 className="text-base font-black text-slate-900">AI summary</h3>
           <p className="mt-2 break-words text-sm text-slate-700">{summary.summary}</p>
           <p className="mt-2 text-sm text-slate-900">
             Suggested action: <strong>{AI_ACTIONS[summary.suggested_action]}</strong>
@@ -200,7 +200,7 @@ export function ReviewPanel({
         >
           ← Back
         </button>
-        <h2 className="flex-1 text-lg font-bold text-slate-900">Mediation Review</h2>
+        <h2 className="flex-1 text-lg font-black text-slate-900">Mediation Review</h2>
         <button
           type="button"
           onClick={onClose}
@@ -231,7 +231,7 @@ export function ReviewPanel({
             <section className="flex items-start gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
               <Avatar name={timeline.patient.full_name} large />
               <div className="min-w-0">
-                <h3 ref={headingRef} tabIndex={-1} className="break-words text-lg font-bold text-slate-900 outline-none">
+                <h3 ref={headingRef} tabIndex={-1} className="break-words text-lg font-black text-slate-900 outline-none">
                   {timeline.patient.full_name}
                 </h3>
                 <p className="break-words text-sm text-slate-600">
@@ -256,7 +256,7 @@ export function ReviewPanel({
               />
             ) : null}
 
-            <h3 className="mt-6 text-sm font-bold text-slate-900">Incident Timeline</h3>
+            <h3 className="mt-6 text-base font-black text-slate-900">Incident Timeline</h3>
             {timeline.events.length === 0 ? (
               <p className="mt-3 text-sm text-slate-500">No incidents recorded.</p>
             ) : (
@@ -316,7 +316,7 @@ export function ReviewPanel({
       {confirming ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
           <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
-            <h3 id="confirm-title" className="text-base font-bold text-slate-900">
+            <h3 id="confirm-title" className="text-base font-black text-slate-900">
               {confirming.label}
             </h3>
             <p className="mt-2 text-sm text-slate-600">{confirming.confirm}</p>

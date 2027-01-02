@@ -15,8 +15,10 @@ function Frame({ printWidth, height, children }: { printWidth?: number; height: 
   );
 }
 
-const axisTick = { fill: "#64748b", fontSize: 12 };
-const tooltipStyle = { borderRadius: 12, borderColor: "#e2e8f0", fontSize: 12 };
+/** Chart text matches text-xs: 14px on screen, and the compact size on the printed report. */
+const chartFont = (printWidth?: number) => (printWidth ? 12 : 14);
+const axisTick = (printWidth?: number) => ({ fill: "#64748b", fontSize: chartFont(printWidth) });
+const tooltipStyle = { borderRadius: 12, borderColor: "#e2e8f0", fontSize: 14 };
 
 /** A visually hidden table with the chart's numbers, for screen readers (the chart is aria-hidden). */
 function DataTable({ caption, head, rows }: { caption: string; head: string[]; rows: (string | number)[][] }) {
@@ -46,7 +48,7 @@ export function VolumeChart({ data, printWidth }: { data: Dashboard; printWidth?
   const selected = weekdayShort(data.daily_volume.find((day) => day.date === data.date)?.weekday ?? 0);
   return (
     <section data-testid="volume-chart" className="report-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <h2 className="text-base font-bold text-slate-900">Daily Patient Volume</h2>
+      <h2 className="text-lg font-black text-slate-900">Daily Patient Volume</h2>
       <p className="text-xs text-slate-500">Week of {formatDay(data.week.start)}</p>
       <div className="relative mt-3" aria-hidden="true">
         <Frame printWidth={printWidth} height={240}>
@@ -57,14 +59,14 @@ export function VolumeChart({ data, printWidth }: { data: Dashboard; printWidth?
               tickLine={false}
               axisLine={{ stroke: "#e2e8f0" }}
               tick={(props: { x: number; y: number; payload: { value: string } }) => (
-                <text x={props.x} y={props.y + 14} textAnchor="middle" fontSize={12} fontWeight={props.payload.value === selected ? 800 : 400} fill={props.payload.value === selected ? "#0f5b52" : "#64748b"}>
+                <text x={props.x} y={props.y + 14} textAnchor="middle" fontSize={chartFont(printWidth)} fontWeight={props.payload.value === selected ? 800 : 500} fill={props.payload.value === selected ? "#0f5b52" : "#64748b"}>
                   {props.payload.value}
                 </text>
               )}
             />
-            <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={axisTick} />
+            <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={axisTick(printWidth)} />
             <Tooltip contentStyle={tooltipStyle} />
-            <Legend verticalAlign="top" align="right" iconType="plainline" wrapperStyle={{ fontSize: 12, top: -36 }} />
+            <Legend verticalAlign="top" align="right" iconType="plainline" wrapperStyle={printWidth ? { fontSize: 12, top: -36 } : { fontSize: 14, paddingBottom: 8 }} />
             <Line name="Total" type="monotone" dataKey="total" stroke={SERIES.total} strokeWidth={2} dot={{ r: 4, strokeWidth: 2, fill: "#fff" }} activeDot={{ r: 5 }} isAnimationActive={!printWidth} />
             <Line name="No-shows" type="monotone" dataKey="no_shows" stroke={SERIES.noShows} strokeWidth={2} strokeDasharray="6 4" dot={{ r: 4, strokeWidth: 2, fill: "#fff" }} activeDot={{ r: 5 }} isAnimationActive={!printWidth} />
           </LineChart>
@@ -86,7 +88,7 @@ export function DoctorDonut({ data, printWidth }: { data: Dashboard; printWidth?
   const share = (visits: number) => (total === 0 ? 0 : Math.round((visits / total) * 100));
   return (
     <section data-testid="doctor-donut" className="report-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <h2 className="text-sm font-bold text-slate-900">Visits by doctor</h2>
+      <h2 className="text-lg font-black text-slate-900">Visits by doctor</h2>
       <div className="mt-2 flex flex-col items-center gap-3 sm:flex-row lg:flex-col">
         <div className="relative h-32 w-32 shrink-0" aria-hidden="true">
           <PieChart width={128} height={128}>
@@ -130,15 +132,15 @@ export function CancelRescheduleChart({ data, printWidth }: { data: Dashboard; p
   const points = data.cancel_vs_reschedule.map((week, index) => ({ ...week, label: `W${index + 1}` }));
   return (
     <section data-testid="cancel-chart" className="report-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <h2 className="text-sm font-bold text-slate-900">Cancel vs Reschedule</h2>
+      <h2 className="text-lg font-black text-slate-900">Cancel vs Reschedule</h2>
       <div className="mt-2" aria-hidden="true">
-        <Frame printWidth={printWidth ? 300 : undefined} height={150}>
-          <LineChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: -24 }}>
+        <Frame printWidth={printWidth ? 300 : undefined} height={printWidth ? 150 : 170}>
+          <LineChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: printWidth ? -24 : -18 }}>
             <CartesianGrid stroke="#eef2f1" vertical={false} />
-            <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: "#e2e8f0" }} tick={axisTick} />
-            <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={axisTick} />
+            <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: "#e2e8f0" }} tick={axisTick(printWidth)} />
+            <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={axisTick(printWidth)} />
             <Tooltip contentStyle={tooltipStyle} labelFormatter={(label, payload) => `${label} · week of ${payload?.[0] ? formatDay(payload[0].payload.week_start, false) : ""}`} />
-            <Legend iconType="plainline" wrapperStyle={{ fontSize: 11 }} />
+            <Legend iconType="plainline" wrapperStyle={{ fontSize: printWidth ? 11 : 14 }} />
             <Line name="Cancel" type="monotone" dataKey="cancellations" stroke={SERIES.cancel} strokeWidth={2} dot={{ r: 4, strokeWidth: 2, fill: "#fff" }} isAnimationActive={!printWidth} />
             <Line name="Reschedule" type="monotone" dataKey="reschedules" stroke={SERIES.reschedule} strokeWidth={2} strokeDasharray="6 4" dot={{ r: 4, strokeWidth: 2, fill: "#fff" }} isAnimationActive={!printWidth} />
           </LineChart>

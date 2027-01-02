@@ -156,7 +156,7 @@ export default function ServicesPage() {
 
   return (
     <>
-      <h1 ref={heading} tabIndex={-1} className="text-2xl font-black tracking-tight text-teal-900 sm:text-3xl">
+      <h1 ref={heading} tabIndex={-1} className="text-3xl font-black tracking-tight text-slate-900">
         Services
       </h1>
       <p className="mt-1 text-sm text-slate-600">What patients can be booked in for, and how long each takes.</p>
@@ -191,7 +191,7 @@ export default function ServicesPage() {
           </p>
         ) : (
           <table className="mt-3 block w-full text-left text-sm sm:table">
-            <thead className="hidden text-xs uppercase tracking-wider text-slate-500 sm:table-header-group">
+            <thead className="hidden text-xs font-bold uppercase tracking-wide text-slate-500 sm:table-header-group">
               <tr className="border-b border-slate-200">
                 <th scope="col" className="py-2 pr-3">Service</th>
                 <th scope="col" className="py-2 pr-3">Duration</th>

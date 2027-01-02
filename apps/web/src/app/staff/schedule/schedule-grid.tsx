@@ -110,23 +110,23 @@ function ItemButton({
       data-cy="appointment-card"
       aria-label={`${appointment.is_follow_up ? "Follow-up: " : ""}${appointment.patient.full_name}, ${appointment.appointment_type.appointment_type}, ${doctorName}, ${range}, ${statusLabels[appointment.status]}`}
       onClick={(event) => onOpen(item, event.currentTarget)}
-      className={`flex w-full min-w-0 flex-1 flex-col items-start gap-0.5 rounded-lg border-l-4 px-2.5 py-2 text-left text-xs shadow-sm transition hover:shadow-md ${
+      className={`flex w-full min-w-0 flex-1 flex-col items-start gap-0.5 rounded-lg border-l-4 px-2 py-2 text-left text-xs shadow-sm transition hover:shadow-md ${
         muted ? "border-slate-300 bg-slate-50 text-slate-500" : "border-teal-700 bg-white text-slate-800"
       }`}
     >
       <span className="flex flex-wrap gap-1">
-        <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${chipClass[appointment.status]}`}>
+        <span className={`rounded-full px-1.5 py-0.5 text-xs font-bold ${chipClass[appointment.status]}`}>
           {statusLabels[appointment.status]}
         </span>
         {appointment.is_follow_up ? (
-          <span data-cy="follow-up-tag" className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-bold text-violet-800">
+          <span data-cy="follow-up-tag" className="rounded-full bg-violet-100 px-1.5 py-0.5 text-xs font-bold text-violet-800">
             Follow-up
           </span>
         ) : null}
       </span>
       <span className="w-full truncate text-sm font-black">{appointment.patient.full_name}</span>
       <span className="w-full truncate">{appointment.appointment_type.appointment_type}</span>
-      <span className="mt-auto text-[11px] text-slate-500">{range}</span>
+      <span className="mt-auto text-xs text-slate-500">{range}</span>
     </button>
   );
 }
@@ -266,10 +266,10 @@ export function ScheduleTable(props: GridProps) {
   const { date, doctors } = props;
   return (
     <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-[0_8px_24px_rgba(24,33,31,0.04)]">
-      <table className="w-full min-w-[960px] table-fixed border-collapse text-sm">
+      <table className="w-full min-w-[1440px] table-fixed border-collapse text-sm">
         <caption className="sr-only">Afternoon appointments and time off for each doctor</caption>
         <colgroup>
-          <col className="w-52" />
+          <col className="w-60" />
           {SLOT_TIMES.map((time) => <col key={time} />)}
         </colgroup>
         <thead>
@@ -283,7 +283,7 @@ export function ScheduleTable(props: GridProps) {
         <tbody>
           {doctors.map((doctor) => (
             <tr key={doctor.doctor_id} data-cy="schedule-row" data-doctor-id={doctor.doctor_id} className="border-b border-slate-100 last:border-0">
-              <th scope="row" className="px-4 py-2 text-left align-middle font-normal">
+              <th scope="row" className="px-4 py-2 text-left align-middle font-medium">
                 <DoctorHeader doctor={doctor} />
               </th>
               {segments(date, doctor).map((segment) => (

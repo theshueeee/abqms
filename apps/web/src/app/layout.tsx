@@ -1,5 +1,9 @@
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
+import { Montserrat } from "next/font/google";
+
+// Downloaded at build time and served by this app; globals.css applies it through the variable.
+const montserrat = Montserrat({ subsets: ["latin"], display: "swap", variable: "--font-montserrat" });
 
 export const metadata: Metadata = {
   title: {
@@ -19,7 +23,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={montserrat.variable}>
       <body>{children}</body>
     </html>
   );

@@ -34,7 +34,7 @@ parent: docs/frontend/_overview.md
 - `Upcoming Appointments` follows quick actions, with a `View All` link. Each card shows a month/day badge, the service name, a status chip (`Confirmed` green, `Pending` grey), the weekday and start time in `Asia/Kuala_Lumpur`, and the assigned doctor.
 - `Policy Limits` is a right-hand panel beside the upcoming list, titled `Policy Limits`, holding a `Reschedule allowance` card: the copy `You have used N of M reschedules in the last 30 days.`, a usage bar, and the remaining count beside the label `remaining`.
 - As built (`F-08`), the queue card is titled `Dental Clinic UM` and shows status, queue number, patients
-  ahead, room and `View Live Queue`. The estimated wait is only on the live queue page. Without a ticket it offers `Book an appointment`; it
+  ahead, room and `View Live Queue`. The estimated wait is only on the live queue page. Without a ticket it is titled `No queue ticket yet` and offers `Book an appointment`; it
   has loading, `Retry queue` and out-of-date states (`patient-live-queue.md`).
 - `View All`, `My Records` and the `Records` navigation item open `/patient/records` (`patient-records.md`).
 - Mobile behavior collapses the desktop navigation into a compact navigation pattern while keeping greeting, active queue, and quick actions in a single column. The Policy Limits panel stacks below the upcoming list.

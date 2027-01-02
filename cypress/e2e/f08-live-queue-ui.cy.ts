@@ -248,6 +248,7 @@ describe("F-08 live queue page", () => {
     mockAppointments([]);
     visit("/patient/dashboard");
     cy.contains("section", "Queue status").should("contain", "You have no active queue ticket today.");
+    cy.contains("h2", "No queue ticket yet").should("be.visible");
     cy.contains("a", "Book an appointment").should("be.visible");
   });
 });

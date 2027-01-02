@@ -13,6 +13,8 @@ last_verified: 2026-12-30
 
 # F-20 — AI-Assisted Account Review
 
+> **Changed by `F-25` (2027-01-03):** Flag account and Dismiss are replaced by Suspend, and the AI actions changed. See `features/F-25-simpler-account-review.md`.
+
 ## Purpose
 
 Help an admin notice patients with a worrying attendance pattern and understand it quickly.

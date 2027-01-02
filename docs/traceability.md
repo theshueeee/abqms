@@ -44,6 +44,7 @@ The audit trail for the spec→build loop. When a feature is finished and its te
 | `F-22` | Remove Unneeded Walk-in Fields | complete | tested | — | 1 | `feat(F-22)` |
 | `F-23` | My Data and Deletion | complete | tested | — | 5 | `feat(F-23)` |
 | `F-24` | Retention and Access Log | complete | tested | — | 3 | `feat(F-24)` |
+| `F-25` | Simpler Account Review (overrides `FR-RESCH-03`, `FR-MOD-01/02/05/07`, `FR-MED-09` to `FR-MED-15`, `FR-AIR-03/04`, `FR-NOTIF-15`) | complete | tested | — | 6 | `feat(F-25)` |
 
 **Suggested build order** (respecting dependencies):
 `F-01` → `F-02`, `F-03` → `F-11` → `F-04` → `F-05`, `F-06` → `F-12` → `F-07` → `F-08`, `F-09` →

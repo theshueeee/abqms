@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SuspensionOutcome } from "@prisma/client";
 import { mapStatusFromOutcome } from "../src/moderation/mapping";
-import { classifyCancellation, concernLevel, minutesBefore, strongestSignal } from "../src/moderation/signals";
+import { classifyCancellation, concernLevel, minutesBefore, signalReason, strongestSignal } from "../src/moderation/signals";
 
 const slot = new Date("2030-04-10T07:00:00.000Z"); // 15:00 Asia/Kuala_Lumpur
 const at = (offsetMs: number) => new Date(slot.getTime() - offsetMs);
@@ -51,4 +51,9 @@ test("strongest signal ranks counts, then late > no-show > reschedule on ties", 
   assert.equal(strongestSignal({ late_cancellations: 2, no_shows: 2, reschedules: 2 }), "late_cancellations");
   assert.equal(strongestSignal({ late_cancellations: 0, no_shows: 1, reschedules: 1 }), "no_shows");
   assert.equal(strongestSignal({ late_cancellations: 0, no_shows: 0, reschedules: 0 }), null);
+});
+
+test("the suspension reason lists only the non-zero counts", () => {
+  assert.equal(signalReason({ no_shows: 3, late_cancellations: 1, reschedules: 2 }), "3 no-shows, 1 late cancellation in 90 days");
+  assert.equal(signalReason({ no_shows: 0, late_cancellations: 4, reschedules: 0 }), "4 late cancellations in 90 days");
 });

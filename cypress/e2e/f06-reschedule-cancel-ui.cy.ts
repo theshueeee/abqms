@@ -132,13 +132,12 @@ describe("F-06 reschedule and cancellation", () => {
     cy.contains("Appointment cancelled").should("be.visible");
   });
 
-  it("shows the flagged message when the reschedule limit is reached", () => {
+  it("explains the limit when the reschedule limit is reached", () => {
     interceptAvailability();
     cy.intercept("PATCH", "/api/appointments/*/reschedule", {
       statusCode: 409,
       body: {
         error: "Reschedule limit reached",
-        flagged: true,
         reschedules_used: 5,
         limit: 5,
       },
@@ -151,7 +150,7 @@ describe("F-06 reschedule and cancellation", () => {
 
     cy.get("button").filter(':contains("Available")').first().click();
     cy.wait("@reschedule");
-    cy.contains("You have reached the reschedule limit. Your account is flagged for review.").should("be.visible");
+    cy.contains("You have reached the reschedule limit: 5 in 30 days.").should("be.visible");
   });
 
   it("shows the empty state when there is nothing to reschedule", () => {

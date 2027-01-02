@@ -12,6 +12,8 @@ last_verified: 2026-12-25
 
 # F-14 — Notifications (Confirmation & Reminders)
 
+> **Changed by `F-25` (2027-01-03):** the account warning notification is removed. See `features/F-25-simpler-account-review.md`.
+
 ## Purpose
 
 Fire booking confirmations and next-day reminders automatically, with no manual staff trigger.

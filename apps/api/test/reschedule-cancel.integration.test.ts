@@ -297,7 +297,7 @@ test("four prior reschedules still allow a fifth", async () => {
   assert.equal(result.body.reschedules_used, 5);
   assert.equal(result.body.reschedules_remaining, 0);
 });
-test("a sixth reschedule inside the window is refused and flags the account", async () => {
+test("a sixth reschedule inside the window is refused and leaves the account alone", async () => {
   const appointmentId = await createAppointment(TARGET_SLOT, patientId);
   for (let index = 0; index < 5; index += 1) {
     await seedRescheduleLog(
@@ -309,30 +309,11 @@ test("a sixth reschedule inside the window is refused and flags the account", as
   const result = await reschedule(appointmentId, patientCookie, "2030-03-12T07:00:00.000Z");
   assert.equal(result.status, 409, JSON.stringify(result.body));
   assert.equal(result.body.error, "Reschedule limit reached");
-  assert.equal(result.body.flagged, true);
   assert.equal(result.body.reschedules_used, 5);
 
-  const suspension = await prisma.suspensionRecord.findFirst({
-    where: { patient_id: patientId },
-  });
-  assert.ok(suspension, "expected a suspension record");
-  assert.equal(suspension.triggered_by, "system");
-  assert.equal(suspension.outcome, "pending");
-
+  assert.equal(await prisma.suspensionRecord.count({ where: { patient_id: patientId } }), 0);
   const patient = await prisma.patient.findUniqueOrThrow({ where: { patient_id: patientId } });
-  assert.equal(patient.account_status, "flagged");
-
-  // F-15: the flag is audited as the system's decision; the patient who triggered it is in details.
-  const flagAudit = await prisma.auditLog.findFirst({
-    where: { event: "account.system_flag", resource: `/appointments/${appointmentId}/reschedule` },
-  });
-  assert.ok(flagAudit, "expected a system flag audit row");
-  assert.equal(flagAudit.actor_type, "system");
-  assert.equal(flagAudit.user_id, null);
-  assert.deepEqual(
-    [(flagAudit.details as Record<string, unknown>).patient_id, (flagAudit.details as Record<string, unknown>).triggered_by],
-    [patientId, patientId],
-  );
+  assert.equal(patient.account_status, "active");
 
   // The booking itself is unchanged.
   const stored = await prisma.appointment.findUniqueOrThrow({

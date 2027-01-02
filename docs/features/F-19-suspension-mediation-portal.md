@@ -13,6 +13,8 @@ last_verified: 2026-12-21
 
 # F-19 — Suspension Mediation Portal
 
+> **Changed by `F-25` (2027-01-03):** flags, warnings, Keep Suspended, Clear flag and notes are removed. See `features/F-25-simpler-account-review.md`.
+
 ## Purpose
 
 Replace the two-list Account review page with one portal. In it an admin sees every flagged,

@@ -55,7 +55,7 @@ last_verified: 2026-12-22
   - **Avg. Wait Time:** `22 min`, then "−3m from yesterday" (the comparison day is named as "from Mon 11
     Feb" when it isn't the day before D). Shows "—" with "No patients called" when `minutes` is null, and no
     comparison line when `delta_minutes` is null.
-  - **Flagged Accounts:** the count in red with "Action required" and a **Review** pill linking to
+  - **Suggested Reviews:** the count in red with "Action required" and a **Review** pill linking to
     `/staff/compliance`; with 0, a slate "0" and "No action needed", without the pill.
 - **Row 2:** **Daily Patient Volume** (wide; a legend reading Total (teal solid) and No-shows (amber dashed); x =
   weekday short names, D's weekday in bold teal; y from 0) beside a right-hand column of two cards:
@@ -98,7 +98,7 @@ last_verified: 2026-12-22
 
 `cypress/e2e/f13-analytics-ui.cy.ts` (API mocked), covering:
 
-- KPI tiles: deltas, amber vs teal target, "—" wait, flagged 0 vs > 0 and the Review link
+- KPI tiles: deltas, amber vs teal target, "—" wait, suggested 0 vs > 0 and the Review link
 - changing the date sends `?date=` and re-renders
 - the charts' accessible tables (volume, donut, cancel vs reschedule)
 - heatmap values, Day column and legend

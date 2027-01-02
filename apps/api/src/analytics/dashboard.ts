@@ -1,7 +1,10 @@
 // F-13: the analytics dashboard read. Every query is a grouped aggregate bounded by the periods in
-// metrics.ts (OQ-22 F-13 note); no patient row is ever loaded, so no patient field can leak (FR-AN-05).
+// metrics.ts (OQ-22 F-13 note); only the
+// suggested-accounts count reads patient rows, and only the number leaves (FR-AN-05).
 import { Prisma } from "@prisma/client";
+import { countSuggested } from "../accounts/review";
 import { prisma } from "../db";
+import { clinicNow } from "../queue/routes";
 import {
   ClinicDay,
   DashboardPeriods,
@@ -108,7 +111,7 @@ const DUE_STATUSES = new Set(["completed", "checked_in", "no_show"]);
 
 export async function loadDashboard(date: ClinicDay) {
   const periods = dashboardPeriods(date);
-  const [visits, doctors, cancellations, reschedules, arrivals, waits, overrides, flagged] = await Promise.all([
+  const [visits, doctors, cancellations, reschedules, arrivals, waits, overrides, suggested] = await Promise.all([
     visitRows(periods),
     doctorRows(periods),
     cancellationDays(periods),
@@ -116,7 +119,7 @@ export async function loadDashboard(date: ClinicDay) {
     arrivalCells(periods),
     waitDays(periods),
     overrideRows(periods),
-    prisma.patient.count({ where: { account_status: "flagged" } }),
+    countSuggested(clinicNow()),
   ]);
 
   const visitsOn = (day: ClinicDay, channel?: VisitRow["channel"]) =>
@@ -174,7 +177,7 @@ export async function loadDashboard(date: ClinicDay) {
         compare_minutes: minutes !== null ? compareMinutes : null,
         delta_minutes: minutes !== null && compareMinutes !== null ? minutes - compareMinutes : null,
       },
-      flagged_accounts: { count: flagged },
+      suggested_accounts: { count: suggested },
     },
     daily_volume: dailyVolume,
     visits_by_doctor: {

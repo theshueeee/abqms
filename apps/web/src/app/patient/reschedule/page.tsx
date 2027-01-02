@@ -35,7 +35,7 @@ export default function PatientReschedulePage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [flagged, setFlagged] = useState(false);
+  const [limitReached, setLimitReached] = useState(false);
   const [success, setSuccess] = useState<Appointment | null>(null);
 
   useEffect(() => {
@@ -75,7 +75,7 @@ export default function PatientReschedulePage() {
     if (!selectedId || submitting) return;
     setSubmitting(true);
     setError("");
-    setFlagged(false);
+    setLimitReached(false);
     try {
       const body = await apiRequest<{ appointment: Appointment }>(
         `/appointments/${selectedId}/reschedule`,
@@ -88,8 +88,8 @@ export default function PatientReschedulePage() {
     } catch (requestError) {
       if (requestError instanceof ApiError) {
         setError(requestError.message);
-        const details = requestError.body as { flagged?: boolean } | null | undefined;
-        setFlagged(details?.flagged === true);
+        const details = requestError.body as { limit?: number } | null | undefined;
+        setLimitReached(typeof details?.limit === "number");
       } else {
         setError("Unable to reschedule the appointment.");
       }
@@ -136,13 +136,13 @@ export default function PatientReschedulePage() {
               <p
                 role="alert"
                 className={`mt-5 rounded-xl border px-4 py-3 text-sm ${
-                  flagged
+                  limitReached
                     ? "border-amber-300 bg-amber-50 text-amber-800"
                     : "border-red-200 bg-red-50 text-red-700"
                 }`}
               >
-                {flagged
-                  ? "You have reached the reschedule limit. Your account is flagged for review."
+                {limitReached
+                  ? "You have reached the reschedule limit: 5 in 30 days. You can still keep or cancel this appointment."
                   : error}
               </p>
             ) : null}
@@ -180,7 +180,7 @@ export default function PatientReschedulePage() {
                             onClick={() => {
                               setSelectedId(appointment.appointment_id);
                               setError("");
-                              setFlagged(false);
+                              setLimitReached(false);
                             }}
                             className={`flex w-full items-center justify-between rounded-2xl border px-4 py-4 text-left ${
                               isSelected

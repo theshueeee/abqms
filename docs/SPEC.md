@@ -32,7 +32,8 @@ The 15-patient-per-doctor/day cap is removed (`OQ-15`).** Details: `index/busine
 | Follow-up booking linked to a completed visit | `features/F-16-followup-booking.md` | Shipped 2026-12-21 (confirmation sent by `F-14`) |
 | Staff afternoon calendar, booking for a patient | `features/F-18-staff-schedule-calendar.md` → `frontend/pages/staff-schedule.md` | Shipped 2026-12-21 (confirmation sent by `F-14`) |
 | Account review, suspensions, warnings | `features/F-19-suspension-mediation-portal.md` → `frontend/pages/staff-compliance.md` → `api/accounts.md` | Specified 2026-12-21; replaces the `F-12` page |
-| AI summaries and suggested account flags | `features/F-20-ai-assisted-account-review.md` | Built and tested 2026-12-30; the AI summary stays off for real patients until `OQ-29` |
+| Simpler account review: suggested → suspend or unsuspend | `features/F-25-simpler-account-review.md` | Built and tested 2027-01-03; overrides parts of `F-12`, `F-19` and `F-20` |
+| AI summaries and suggested accounts | `features/F-20-ai-assisted-account-review.md` | Built and tested 2026-12-30; the AI summary stays off for real patients until `OQ-29` |
 | Privacy notice, patient consent, AI consent | `features/F-21-privacy-notice-and-consent.md` | Built and tested 2027-01-01; first part of the PDPA work |
 | Walk-in fields removed for data minimisation | `features/F-22-remove-walkin-fields.md` | Built and tested 2027-01-01 |
 | Patients see, correct and delete their own data | `features/F-23-my-data-and-deletion.md` | Built and tested 2027-01-01 |

@@ -41,8 +41,8 @@ related: [features/F-06-reschedule-and-cancel.md, api/appointments.md, pages/pat
 - Loading: `Loading your appointments...` while the list loads.
 - Empty: `No upcoming appointments to reschedule.` with a booking action.
 - Validation: the picker only offers slots the API reports as available.
-- Error: the API message is shown verbatim; a `409` with `flagged: true` shows
-  `You have reached the reschedule limit. Your account is flagged for review.` instead.
+- Error: the API message is shown verbatim; a `409` with a `limit` shows
+  `You have reached the reschedule limit: 5 in 30 days. You can still keep or cancel this appointment.` instead.
 - Success: `Appointment rescheduled` with the new service, doctor, date and time, and a
   `Return to dashboard` link.
 - Permission/unauthenticated: redirect missing or expired sessions to `/login`.
@@ -74,6 +74,6 @@ related: [features/F-06-reschedule-and-cancel.md, api/appointments.md, pages/pat
 2. Selecting an appointment reveals the shared date/time picker.
 3. Choosing an available slot submits `PATCH /appointments/:id/reschedule` with the chosen
    `scheduled_datetime` and shows the success panel.
-4. A `409` with `flagged: true` shows the reschedule-limit message.
+4. A `409` with a `limit` shows the reschedule-limit message.
 5. The empty state offers a booking action.
 6. The owning API and focused Cypress coverage pass.

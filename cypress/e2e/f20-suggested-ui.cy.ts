@@ -1,4 +1,4 @@
-// F-20 part 1: concern levels, the Suggested tab, Flag account and Dismiss. The API is mocked here.
+// F-20 part 1: concern levels, the Suggested tab and Suspend. The API is mocked here.
 export {};
 
 const web = "http://localhost:3000";
@@ -23,7 +23,7 @@ const timeline = {
 function mock(items: unknown[] = [row], suggested = items.length) {
   cy.intercept("GET", "/api/auth/me", { body: { user: { id: "staff", role: "admin" } } });
   cy.intercept("GET", "/api/accounts/review*", {
-    body: { items, counts: { all: 0, suggested, flagged: 0, suspended: 0, warned: 0 }, page: 1, page_size: 10, total: items.length },
+    body: { items, counts: { suggested, suspended: 0 }, page: 1, page_size: 10, total: items.length },
   }).as("review");
   cy.intercept("GET", `/api/accounts/${id}/timeline`, { body: timeline }).as("timeline");
 }
@@ -42,49 +42,39 @@ describe("F-20 suggested account reviews", () => {
   it("lists suggested patients with their concern level", () => {
     mock();
     cy.visit(`${web}/staff/compliance`);
-    cy.get('[role="tab"][aria-label="Suggested, 1"]').click();
-    cy.location("search").should("include", "tab=suggested");
+    cy.get('[role="tab"]').should("have.length", 2);
+    cy.get('[role="tab"][aria-label="Suggested, 1"]').should("have.attr", "aria-selected", "true");
     cy.contains("tr", "Aiman Hakim").should("contain", "3 no-shows").and("contain", "High concern");
   });
 
-  it("shows the counts, and only Flag account and Dismiss", () => {
+  it("shows the counts, and only Suspend Account, with no notes", () => {
     openPatient();
     panel().within(() => {
       cy.contains("Status: Active");
       cy.contains("High concern");
       cy.contains("3 no-shows, 1 late cancellation, 2 reschedules in 90 days");
-      cy.get("footer button").should("have.length", 2);
+      cy.get("footer button").should("have.length", 1).and("contain", "Suspend Account");
+      cy.get("textarea").should("not.exist");
     });
   });
 
-  it("flags with a reason that starts from the counts and can be edited", () => {
+  it("suspends after confirmation, and Cancel sends nothing", () => {
     openPatient();
-    cy.intercept("PATCH", `/api/accounts/${id}/flag`, { body: { action: "flagged" } }).as("flag");
-    cy.contains("button", "Flag account").click();
-    cy.get('[role="alertdialog"]').within(() => {
-      cy.contains("They can still sign in and book.");
-      cy.get("#flag-reason").should("have.value", "3 no-shows, 1 late cancellation in 90 days").clear();
-      cy.contains("button", "Confirm").should("be.disabled");
-      cy.get("#flag-reason").type("Three missed visits.");
-      cy.contains("button", "Confirm").click();
-    });
-    cy.wait("@flag").its("request.body").should("deep.equal", { expected_status: "active", reason: "Three missed visits." });
-    cy.contains('[role="status"]', "Account flagged: Aiman Hakim");
-  });
-
-  it("dismisses with optional notes", () => {
-    openPatient();
-    cy.intercept("PATCH", `/api/accounts/${id}/dismiss-suggestion`, { body: { action: "suggestion_dismissed" } }).as("dismiss");
-    cy.get("#mediation-notes").type("Was in hospital.");
-    cy.contains("button", "Dismiss").click();
-    cy.wait("@dismiss").its("request.body").should("deep.equal", { expected_status: "active", admin_notes: "Was in hospital." });
-    cy.contains('[role="status"]', "Suggestion dismissed for Aiman Hakim");
+    cy.intercept("PATCH", `/api/accounts/${id}/suspend`, { body: { action: "suspended" } }).as("suspend");
+    cy.contains("button", "Suspend Account").click();
+    cy.get('[role="alertdialog"]').contains("button", "Cancel").click();
+    cy.get("@suspend.all").should("have.length", 0);
+    cy.contains("button", "Suspend Account").click();
+    cy.get('[role="alertdialog"]').should("contain", "They will not be able to sign in or book until unsuspended.").contains("button", "Confirm").click();
+    cy.wait("@suspend").its("request.body").should("deep.equal", { expected_status: "active" });
+    cy.contains('[role="status"]', "Account suspended: Aiman Hakim");
   });
 
   it("shows a conflict and reloads", () => {
     openPatient();
-    cy.intercept("PATCH", `/api/accounts/${id}/dismiss-suggestion`, { statusCode: 409, body: { error: "Account is not suggested for review" } });
-    cy.contains("button", "Dismiss").click();
+    cy.intercept("PATCH", `/api/accounts/${id}/suspend`, { statusCode: 409, body: { error: "Account is not suggested for review" } });
+    cy.contains("button", "Suspend Account").click();
+    cy.get('[role="alertdialog"]').contains("button", "Confirm").click();
     cy.contains('[role="alert"]', "Account is not suggested for review");
     cy.wait("@review");
     cy.wait("@timeline");
@@ -102,8 +92,8 @@ describe("F-20 suggested account reviews", () => {
     cy.visit(`${web}/staff/compliance?tab=suggested`);
     cy.contains("ul li button", "Aiman Hakim").should("contain", "High concern").click();
     cy.wait("@timeline");
-    cy.contains("button", "Flag account").click();
-    cy.get("#flag-reason").should("be.visible");
+    cy.contains("button", "Suspend Account").click();
+    cy.get('[role="alertdialog"]').should("be.visible");
     cy.window().then((win) => {
       expect(win.document.documentElement.scrollWidth).to.be.at.most(win.innerWidth);
     });

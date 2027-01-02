@@ -30,7 +30,7 @@ Sign up / log in with **IC or Matric No. + password** → forgot-password flow i
    → `F-05-checkin-and-late-handling.md`
 3. Late / no check-in → prompted to reschedule. → `F-06-reschedule-and-cancel.md`
    - Reschedule allowed only while `BR-02` holds (fewer than 5 reschedules per rolling 30 days).
-   - Breaching `BR-02` → **account flagged** → compliance queue. → `F-12-flagging-and-suspension.md`
+   - A 6th reschedule in 30 days (`BR-02`) is refused; the account is not affected.
    - Declining the reschedule → appointment **cancelled**.
 
 ### 2b. Walk in (AM)

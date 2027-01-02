@@ -13,6 +13,8 @@ last_verified: 2026-12-17
 
 # F-12 — Flagging & Suspension Review
 
+> **Changed by `F-25` (2027-01-03):** flagging is removed; only suggested accounts can be suspended. See `features/F-25-simpler-account-review.md`.
+
 ## Purpose
 
 Give staff a compliance queue: review flagged accounts and either suspend or clear them.

@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
-import { AiReviewAction, AppointmentStatus, ModerationActionType, Prisma, SuspensionOutcome } from "@prisma/client";
+import { AiReviewAction, AppointmentStatus, Prisma, SuspensionOutcome } from "@prisma/client";
 import { z } from "zod";
 import { config } from "../config";
 import { prisma } from "../db";
 import { classifyCancellation, concernLevel, minutesBefore, signalWindowStart } from "../moderation/signals";
 import { clinicNow } from "../queue/routes";
-import { behaviourOf, isSuggested } from "./review";
+import { behaviourOf, isSuggested, reviewStatusOf, suspensionTimes } from "./review";
 
 // F-20 part 2: the AI summary. Rules detect, AI explains, an admin decides: nothing here changes an
 // account. Only the allow-listed facts below ever leave the system (FR-AIR-06).
@@ -38,7 +38,7 @@ export async function lockModeration(tx: Client, patientId: string): Promise<voi
 type FactEvent = { type: string; days_ago: number; minutes_before?: number };
 
 export type ReviewFacts = {
-  account_status: "active" | "flagged" | "suspended";
+  account_status: "active" | "suspended";
   concern_level: "low" | "medium" | "high";
   no_shows: number;
   late_cancellations: number;
@@ -47,21 +47,13 @@ export type ReviewFacts = {
   events: FactEvent[];
 };
 
-/** FR-AIR-07: what the AI may suggest. An active account is only ever summarised while it is suggested. */
-export const ALLOWED_ACTIONS: Record<ReviewFacts["account_status"], AiReviewAction[]> = {
-  active: ["flag", "dismiss"],
-  flagged: ["suspend", "warn", "clear_flag"],
-  suspended: ["reinstate", "warn", "keep_suspended"],
-};
+// "flag", "warn" and "clear_flag" stay in the database enum for old summaries only.
+type Suggestion = Exclude<AiReviewAction, "flag" | "warn" | "clear_flag">;
 
-const ADMIN_ACTIONS: Record<ModerationActionType | "flagged", AiReviewAction> = {
-  flagged: "flag",
-  suggestion_dismissed: "dismiss",
-  suspended: "suspend",
-  warned: "warn",
-  flag_cleared: "clear_flag",
-  reinstated: "reinstate",
-  kept_suspended: "keep_suspended",
+/** FR-AIR-07: what the AI may suggest. An active account is only ever summarised while it is suggested. */
+export const ALLOWED_ACTIONS: Record<ReviewFacts["account_status"], Suggestion[]> = {
+  active: ["suspend", "dismiss"],
+  suspended: ["reinstate", "keep_suspended"],
 };
 
 type FactState =
@@ -84,11 +76,12 @@ async function reviewFacts(client: Client, patientId: string, now: Date): Promis
       account_status: true,
       ai_consent_at: true,
       suspension_records: { select: { suspension_id: true, flagged_at: true, reviewed_at: true, outcome: true } },
-      moderation_actions: { select: { action_id: true, action: true, created_at: true } },
+      moderation_actions: { select: { action_id: true, action: true, suspension_id: true, created_at: true } },
     },
   });
   if (!patient) return { kind: "not_found" };
-  if (patient.account_status === "active" && !(await isSuggested(client, patientId, now))) return { kind: "nothing" };
+  const status = reviewStatusOf(patient);
+  if (status === "active" && !(await isSuggested(client, patientId, now))) return { kind: "nothing" };
   // FR-PRIV-07: every path to the AI, and to a saved summary, comes through here.
   if (!patient.ai_consent_at) return { kind: "no_consent" };
 
@@ -115,6 +108,7 @@ async function reviewFacts(client: Client, patientId: string, now: Date): Promis
     where: { patient_id: patientId, status: AppointmentStatus.completed, scheduled_datetime: { gte: since, lte: now } },
   });
 
+  const suspendedAt = suspensionTimes(patient.moderation_actions);
   const events: { id: string; type: string; at: Date; minutes?: number | null }[] = [
     ...cancelled.map((row) => ({
       id: row.appointment_id,
@@ -124,7 +118,10 @@ async function reviewFacts(client: Client, patientId: string, now: Date): Promis
     })),
     ...noShows.map((row) => ({ id: row.appointment_id, type: "no_show", at: row.scheduled_datetime })),
     ...reschedules.map((row) => ({ id: row.reschedule_id, type: "reschedule", at: row.rescheduled_at })),
-    ...patient.suspension_records.map((row) => ({ id: row.suspension_id, type: "flagged", at: row.flagged_at })),
+    // As in the timeline, a suspension made straight from Suggested was never flagged first.
+    ...patient.suspension_records
+      .filter((row) => row.flagged_at.getTime() !== suspendedAt.get(row.suspension_id))
+      .map((row) => ({ id: row.suspension_id, type: "flagged", at: row.flagged_at })),
     ...patient.moderation_actions.map((row) => ({ id: row.action_id, type: row.action, at: row.created_at })),
   ];
   // Reviews made before F-19 have no ModerationAction, as in the timeline.
@@ -140,7 +137,7 @@ async function reviewFacts(client: Client, patientId: string, now: Date): Promis
 
   const concern = concernLevel(counts);
   const facts: ReviewFacts = {
-    account_status: patient.account_status,
+    account_status: status,
     concern_level: concern,
     no_shows: counts.no_shows,
     late_cancellations: counts.late_cancellations,
@@ -152,8 +149,9 @@ async function reviewFacts(client: Client, patientId: string, now: Date): Promis
       ...(minutes == null ? {} : { minutes_before: minutes }),
     })),
   };
+  // "v2": summaries saved before the actions changed may suggest one that no longer exists.
   const key = createHash("sha256")
-    .update(JSON.stringify([patient.account_status, concern, recent.map(({ type, id }) => `${type}:${id}`).sort()]))
+    .update(JSON.stringify(["v2", status, concern, recent.map(({ type, id }) => `${type}:${id}`).sort()]))
     .digest("hex");
   return { kind: "ok", facts, key };
 }
@@ -182,17 +180,14 @@ Use only the facts given. Do not guess why visits were missed, judge the person,
 Then choose the single most proportionate action from the allowed list.
 Reply with only a JSON object: {"summary": string of at most 600 characters, "suggested_action": one allowed action}.`;
 
-const ACTION_MEANINGS: Record<AiReviewAction, string> = {
-  flag: "mark the account for a formal review; the patient keeps access",
-  dismiss: "no review is needed now",
+const ACTION_MEANINGS: Record<Suggestion, string> = {
+  dismiss: "no action is needed now",
   suspend: "block sign-in and booking until reinstated",
-  warn: "warn the patient; they have access again",
-  clear_flag: "close the review with no action",
   reinstate: "restore access",
   keep_suspended: "leave the suspension in place",
 };
 
-type AiReply = { summary: string; suggested_action: AiReviewAction };
+type AiReply = { summary: string; suggested_action: Suggestion };
 
 /** FR-AIR-07: anything but a valid reply for this account is null. */
 export function parseReply(content: unknown, status: ReviewFacts["account_status"]): AiReply | null {
@@ -203,7 +198,7 @@ export function parseReply(content: unknown, status: ReviewFacts["account_status
   } catch {
     return null;
   }
-  const allowed = ALLOWED_ACTIONS[status] as [AiReviewAction, ...AiReviewAction[]];
+  const allowed = ALLOWED_ACTIONS[status] as [Suggestion, ...Suggestion[]];
   const reply = z.object({ summary: z.string().trim().min(1).max(600), suggested_action: z.enum(allowed) }).safeParse(value);
   return reply.success ? reply.data : null;
 }
@@ -304,13 +299,13 @@ export async function openSummary(tx: Client, patientId: string, summaryId: stri
 export async function decideSummary(
   tx: Client,
   summaryId: string,
-  action: ModerationActionType | "flagged",
+  action: "suspended" | "reinstated",
   staffId: string,
   at: Date,
 ): Promise<void> {
   await tx.aiReviewSummary.update({
     where: { summary_id: summaryId },
-    data: { admin_action: ADMIN_ACTIONS[action], decided_by_staff_id: staffId, decided_at: at },
+    data: { admin_action: action === "suspended" ? "suspend" : "reinstate", decided_by_staff_id: staffId, decided_at: at },
   });
 }
 

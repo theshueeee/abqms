@@ -58,6 +58,9 @@ Resolved:
 | `FR-WALKIN-18` | Only admins can use walk-in OCR and registration (`BR-07`) | both |
 | `FR-WALKIN-19` | Registration is refused with `409`, creating nothing, while the chosen doctor has active time off (`start <= now < end`, `FR-TB-08`); the form marks that doctor "(away)" and not selectable, and keeps working if time off cannot be loaded | `POST /walkin/register`, `/staff/walk-ins` |
 | `FR-WALKIN-20` | Registration is refused with `409`, creating and changing nothing, when the e-mail belongs to an admin account (`FR-STAFF-13`) | `POST /walkin/register` |
+| `FR-WALKIN-22` | OCR reads phone photos of a card: the card's colours and shadows are removed, its orientation tag is applied, and the ID number's position is used to enlarge and read the name, address and citizenship areas three times, in English and Malay; the number is looked for quickly at all four ways up, then at tilted angles, and placed exactly once found. A number whose first six digits are not a real date is treated as not found | `POST /walkin/ocr` |
+| `FR-WALKIN-23` | A scan also fills in the name, nationality (Malaysian, when the card says WARGANEGARA), home address, postcode, city and state read from the card (the state comes from the postcode when its line is unreadable), and the date of birth, age and gender worked out from the ID number. A detail that cannot be read stays empty, staff are told which, and details from an earlier scan are not kept. Staff are told which details the readings disagreed on, and when the postcode does not belong to the state | `POST /walkin/ocr`, `/staff/walk-ins` |
+| `FR-WALKIN-24` | Staff can photograph the card in the page: a card-shaped frame shows where to hold it, the sharpest of four pictures is kept and cropped to the frame, and a blurry photo gets a warning with the choice to retake it or use it anyway. The camera is off once the window closes, and upload stays available when the camera is blocked or missing | `/staff/walk-ins` |
 
 ## Acceptance criteria
 
@@ -98,6 +101,7 @@ Resolved:
 | Cypress | expanded form payload, Auto RN, derived age, and mobile layout | `f07-walkin-ui.cy.ts` |
 | Integration | doctor and room required; unknown, deleted or missing ones refused with no orphan rows | `clinic-resources.integration.test.ts` |
 | End to end | manual, OCR, OCR-failure, PM-refusal and patient-refused flows against the real API and database | `f07-walkin-e2e.cy.ts` |
+| Cypress | camera photo, blur warning and blocked camera, with a fake camera | `f07-walkin-ui.cy.ts` |
 | Cypress | doctor and room selectors, empty-list block, payload carries `doctor_id` and `room_id` | `f07-walkin-ui.cy.ts` |
 
 ## Open questions

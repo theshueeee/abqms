@@ -10,7 +10,8 @@ import { lockActiveDoctor, lockActiveRoom } from "../clinic-resources/locks";
 import { lockDoctorDay, queueDateFor } from "../queue/locks";
 import { prisma } from "../db";
 import { calculateAge, consentAudit, consentFields, GUARDIAN_REQUIRED, guardianMissing, saveConsent } from "../privacy/consent";
-import { IdTextRecognizer, parseMyKadNumber, recognizeWithTesseract } from "./ocr";
+import { combineReadings, parseMyKadNumber } from "./mykad";
+import { IdTextRecognizer, recognizeWithTesseract } from "./ocr";
 
 const TIME_ZONE = "Asia/Kuala_Lumpur";
 const DEFAULT_APPOINTMENT_TYPE_ID = "10000000-0000-4000-8000-000000000001";
@@ -250,12 +251,14 @@ export function createWalkinRouter(
     }
 
     try {
-      const text = await recognizeIdText(file.buffer);
+      const readings = await recognizeIdText(file.buffer);
+      const { card, unsure } = combineReadings(readings, clinicCalendarDate(clinicNow()));
       response.json({
         parsed_fields: {
           id_type: "ic",
-          id_number: parseMyKadNumber(text),
+          ...card,
         },
+        unsure_fields: unsure,
         image_retained: false,
       });
     } catch (error) {

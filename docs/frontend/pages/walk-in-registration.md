@@ -36,7 +36,12 @@
   uses that flag with the submitted ID number.
 - Derive age from date of birth. Registration Date defaults to the current clinic-local date.
 - OCR: accept JPG/PNG up to 5 MB; send the image to `/api/walkin/ocr` without retaining it in the
-  client after the request; fill a detected ID number and allow staff verification.
+  client after the request; fill the detected ID number, name, date of birth, gender, nationality and home address, and allow staff verification.
+- A note under the upload box recommends taking the picture with a phone. Scanning works for MyKad (IC) only, as the
+  upload and camera labels say; passport and matric card details are entered manually.
+- **Scan IC with camera** opens a window with the live camera and a card-shaped frame: take the photo, check it, then
+  use or retake it. A blurry photo shows a warning. Cameras need HTTPS or localhost; otherwise the window says to
+  upload instead (`FR-WALKIN-24`).
 - OCR error/no match: keep manual entry available and explain that the ID details must be entered.
 - Validation/error: show API errors, including the AM-mode rejection, without clearing the form.
 - Success: show the queue number returned by `/api/walkin/register`.

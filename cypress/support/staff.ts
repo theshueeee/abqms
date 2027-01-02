@@ -22,12 +22,12 @@ export function openFormAsAdmin() {
 
 /** Fills every required field except the ID number, choosing the first doctor, room and service. */
 export function fillRequiredFields(fullName: string) {
-  cy.get("#full-name").type(fullName);
+  cy.get("#full-name").clear().type(fullName);
   cy.get("#auto-rn").check();
-  cy.get("#gender").type("Female");
+  cy.get("#gender").clear().type("Female");
   cy.get("#date-of-birth").type("1995-04-10");
-  cy.get("#home-address").type("10 Jalan Mawar");
-  cy.get("#home-state").type("Selangor");
+  cy.get("#home-address").clear().type("10 Jalan Mawar");
+  cy.get("#home-state").clear().type("Selangor");
   cy.get("#home-office-phone").type("0387654321");
   cy.get("#mobile-phone").type("0112345678");
   cy.get("#next-of-kin-name").type("Siti Abdullah");

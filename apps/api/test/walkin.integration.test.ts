@@ -14,7 +14,7 @@ let server: Server | undefined;
 let baseUrl: string;
 let staffCookie: string;
 let patientCookie: string;
-let recognizeIdText: (image: Buffer) => Promise<string>;
+let recognizeIdText: (image: Buffer) => Promise<string[]>;
 const extraDoctorIds: string[] = [];
 let doctorId: string;
 let roomId: string;
@@ -407,7 +407,7 @@ test("walk-in OCR and registration are admin only", async () => {
     last_known_id_number: uniqueIc().digits,
   });
   let recognized = 0;
-  recognizeIdText = async () => { recognized += 1; return ""; };
+  recognizeIdText = async () => { recognized += 1; return []; };
   const attack = {
     patient_id: account.patient_id,
     id_number: account.last_known_id_number,
@@ -425,21 +425,27 @@ test("walk-in OCR and registration are admin only", async () => {
   assert.equal(await prisma.appointment.count({ where: { patient_id: account.patient_id } }), 0);
 });
 
-test("OCR returns the detected ID number without the image", async () => {
+test("OCR returns the card's details without the image", async () => {
+  const noAddress = { home_address: null, home_postcode: null, home_city: null, home_state: null };
   const image = Buffer.from("raw-image-bytes");
   for (const [text, expected] of [
-    ["MyKad\n950410-14-1234\nSAMPLE", "950410141234"],
-    ["950410141234", "950410141234"],
-    ["unreadable", null],
+    ["MyKad\n950410-14-1234\nTEST PATIENT\nNO 1 JALAN CONTOH\n43000 KAJANG\nSELANGOR\nWARGANEGARA",
+      { id_number: "950410141234", full_name: "TEST PATIENT", date_of_birth: "1995-04-10", gender: "Female", nationality: "Malaysian",
+        home_address: "NO 1 JALAN CONTOH", home_postcode: "43000", home_city: "Kajang", home_state: "Selangor" }],
+    ["950410141233",
+      { id_number: "950410141233", full_name: null, date_of_birth: "1995-04-10", gender: "Male", nationality: null, ...noAddress }],
+    ["unreadable",
+      { id_number: null, full_name: null, date_of_birth: null, gender: null, nationality: null, ...noAddress }],
   ] as const) {
     recognizeIdText = async (received) => {
       assert.deepEqual(received, image);
-      return text;
+      return [text, text];
     };
     const result = await uploadId(image);
     assert.equal(result.status, 200);
     assert.deepEqual(result.body, {
-      parsed_fields: { id_type: "ic", id_number: expected },
+      parsed_fields: { id_type: "ic", ...expected },
+      unsure_fields: [],
       image_retained: false,
     });
   }
@@ -467,7 +473,7 @@ test("missing, unsupported and oversized uploads are refused with JSON errors", 
   assert.equal(tooLarge.status, 413);
   assert.match(tooLarge.body.error, /5 MB/);
 
-  recognizeIdText = async () => "";
+  recognizeIdText = async () => [];
   assert.equal((await uploadId(Buffer.alloc(limit))).status, 200);
 });
 

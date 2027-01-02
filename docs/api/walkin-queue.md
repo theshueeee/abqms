@@ -25,6 +25,10 @@ Owns AM walk-in registration (OCR + manual) and the live queue surface.
 
 - `FR-WALKIN-01` `/walkin/ocr` returns parsed identity fields and **never** the raw image.
   A MyKad number is read with or without dashes and returned as 12 digits, or `null` when none is found.
+  A number whose first six digits are not a real date also returns `null` (`FR-WALKIN-22`).
+  `parsed_fields` also has `full_name`, `date_of_birth` (`YYYY-MM-DD`), `gender` (`Male`/`Female`) and
+  `nationality` (`Malaysian`), `home_address`, `home_postcode`, `home_city` and `home_state`, each `null` when not found (`FR-WALKIN-23`).
+  `unsure_fields` names the fields whose repeated readings disagreed, so staff can check them.
   Errors are JSON with `fallback_required: true`: `400` wrong file type, `413` over 5 MiB, `502` when OCR
   fails or takes longer than 30 seconds. A missing image returns `400`.
 - `FR-WALKIN-02` Manual registration is always available as fallback when OCR fails or is refused.

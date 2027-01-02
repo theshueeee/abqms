@@ -19,7 +19,16 @@ export type WalkinOcrResult = {
   parsed_fields: {
     id_type: "ic";
     id_number: string | null;
+    full_name: string | null;
+    date_of_birth: string | null;
+    gender: string | null;
+    nationality: string | null;
+    home_address: string | null;
+    home_postcode: string | null;
+    home_city: string | null;
+    home_state: string | null;
   };
+  unsure_fields: string[];
   image_retained: false;
 };
 

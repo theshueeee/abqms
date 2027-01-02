@@ -33,19 +33,19 @@ function stubWalkinPage() {
 }
 
 function fillWalkinDetails(enterIdNumber = true, autoRn = false) {
-  cy.get("#full-name").type("Ahmad bin Abdullah");
+  cy.get("#full-name").clear().type("Ahmad bin Abdullah");
   if (!autoRn) cy.get("#registration-no").type("RN-TEST-001");
   else cy.get("#auto-rn").check();
   cy.get("#registration-date").type("2030-02-10");
   cy.get("#title").type("Mr");
-  cy.get("#gender").type("Male");
+  cy.get("#gender").clear().type("Male");
   cy.get("#date-of-birth").type("1995-04-10");
-  cy.get("#nationality").type("Malaysian");
+  cy.get("#nationality").clear().type("Malaysian");
   cy.get("#referred-by").type("Clinic");
-  cy.get("#home-address").type("10 Jalan Mawar");
-  cy.get("#home-postcode").type("43000");
-  cy.get("#home-city").type("Kajang");
-  cy.get("#home-state").type("Selangor");
+  cy.get("#home-address").clear().type("10 Jalan Mawar");
+  cy.get("#home-postcode").clear().type("43000");
+  cy.get("#home-city").clear().type("Kajang");
+  cy.get("#home-state").clear().type("Selangor");
   cy.get("#home-office-phone").type("0387654321");
   cy.get("#mobile-phone").type("0123456789");
   cy.get("#patient-email").type("ahmad@example.com");
@@ -158,7 +158,15 @@ describe("F-07 staff walk-in registration", () => {
       expect(request.headers["content-type"]).to.include("multipart/form-data");
       request.reply({
         statusCode: 200,
-        body: { parsed_fields: { id_type: "ic", id_number: "950101145123" }, image_retained: false },
+        body: {
+          parsed_fields: {
+            id_type: "ic", id_number: "950101145123", full_name: "TEST PATIENT",
+            date_of_birth: "1995-01-01", gender: "Male", nationality: "Malaysian",
+            home_address: "NO 1 JALAN CONTOH", home_postcode: "43000", home_city: "Kajang", home_state: "Selangor",
+          },
+          unsure_fields: [],
+          image_retained: false,
+        },
       });
     }).as("readId");
     cy.intercept("POST", "/api/walkin/register", {
@@ -167,6 +175,7 @@ describe("F-07 staff walk-in registration", () => {
     }).as("registerWalkin");
 
     cy.visit("http://localhost:3000/staff/walk-ins");
+    cy.contains("For the most accurate results, use your phone to take the picture.").should("be.visible");
     cy.get("#id-image").selectFile({
       contents: Cypress.Buffer.from("sample image"),
       fileName: "id.png",
@@ -175,6 +184,15 @@ describe("F-07 staff walk-in registration", () => {
     cy.wait("@readId");
     cy.contains("ID number detected").should("be.visible");
     cy.get("#id-number").should("have.value", "950101145123");
+    cy.get("#full-name").should("have.value", "TEST PATIENT");
+    cy.get("#date-of-birth").should("have.value", "1995-01-01");
+    cy.get("#age").invoke("val").should("match", /^\d+$/);
+    cy.get("#gender").should("have.value", "Male");
+    cy.get("#nationality").should("have.value", "Malaysian");
+    cy.get("#home-address").should("have.value", "NO 1 JALAN CONTOH");
+    cy.get("#home-postcode").should("have.value", "43000");
+    cy.get("#home-city").should("have.value", "Kajang");
+    cy.get("#home-state").should("have.value", "Selangor");
     cy.contains("I verified the detected ID number against the document").find("input").check();
     fillWalkinDetails(false);
     cy.get("#id-number").should("have.value", "950101145123");
@@ -184,6 +202,102 @@ describe("F-07 staff walk-in registration", () => {
       is_checkin_verified: true,
     });
     cy.contains("B-001").should("be.visible");
+  });
+
+  it("does not keep the previous card's details when the next scan misses them", () => {
+    stubWalkinPage();
+    const scan = (fields: object, unsure: string[] = []) => {
+      cy.intercept("POST", "/api/walkin/ocr", { body: { parsed_fields: { id_type: "ic", ...fields }, unsure_fields: unsure, image_retained: false } });
+      cy.get("#id-image").selectFile({
+        contents: Cypress.Buffer.from("sample image"), fileName: "id.png", mimeType: "image/png",
+      }, { force: true });
+    };
+    cy.visit("http://localhost:3000/staff/walk-ins");
+    scan({ id_number: "950101145123", full_name: "FIRST PATIENT", date_of_birth: "1995-01-01", gender: "Male", nationality: "Malaysian", home_address: "NO 1 JALAN CONTOH", home_state: "Selangor" }, ["full_name"]);
+    cy.contains("Hard to read, so may be wrong: name.").should("be.visible");
+    cy.get("#full-name").should("have.value", "FIRST PATIENT");
+    cy.get("#nationality").clear().type("Typed by staff");
+    scan({ id_number: "880702106078", full_name: null, date_of_birth: "1988-07-02", gender: "Female", nationality: null });
+    cy.get("#id-number").should("have.value", "880702106078");
+    cy.contains("Couldn’t read: name, nationality, home address").should("be.visible");
+    cy.get("#full-name").should("have.value", "");
+    cy.get("#gender").should("have.value", "Female");
+    cy.get("#home-address").should("have.value", "");
+    cy.get("#home-state").should("have.value", "");
+    cy.get("#nationality").should("have.value", "Typed by staff");
+  });
+
+  /** Replaces the camera with a made-up card held in the frame, optionally out of focus. */
+  function visitWithCamera(blur: number, tracks: MediaStreamTrack[] = []) {
+    cy.fixture("sample-id-photo.jpg", "base64").then((card) => {
+      cy.visit("http://localhost:3000/staff/walk-ins", {
+        onBeforeLoad(win) {
+          win.navigator.mediaDevices.getUserMedia = async () => {
+            const image = new win.Image();
+            image.src = `data:image/jpeg;base64,${card}`;
+            await image.decode();
+            const canvas = win.document.createElement("canvas");
+            [canvas.width, canvas.height] = [1920, 1080];
+            const context = canvas.getContext("2d")!;
+            const draw = () => {
+              context.filter = blur ? `blur(${blur}px)` : "none";
+              // The part of the sample photo around the card, in the camera's shape.
+              context.drawImage(image, 220, 285, 1560, 877.5, 0, 0, canvas.width, canvas.height);
+            };
+            draw();
+            win.setInterval(draw, 50);
+            const stream = canvas.captureStream(20);
+            tracks.push(...stream.getTracks());
+            return stream;
+          };
+        },
+      });
+    });
+    cy.contains("button", "Scan IC with camera").click();
+  }
+
+  it("FR-WALKIN-24: photographs a card with the camera and scans it", () => {
+    stubWalkinPage();
+    cy.intercept("POST", "/api/walkin/ocr", {
+      body: { parsed_fields: { id_type: "ic", id_number: "950410141234", full_name: "AHMAD CONTOH BIN SAMPLE" }, unsure_fields: [], image_retained: false },
+    }).as("readId");
+    const tracks: MediaStreamTrack[] = [];
+    visitWithCamera(0, tracks);
+    cy.get('[data-testid="card-frame"]').should("be.visible");
+    cy.contains("button", "Take photo").click();
+    cy.get('img[alt="The photo you took"]').should("be.visible");
+    cy.contains("looks blurry").should("not.exist");
+    cy.contains("button", "Use photo").click();
+    cy.wait("@readId").its("request.headers.content-type").should("include", "multipart/form-data");
+    cy.get("dialog").should("not.exist");
+    cy.get("#id-number").should("have.value", "950410141234");
+    cy.then(() => expect(tracks.map((track) => track.readyState)).to.include("ended").and.not.include("live"));
+  });
+
+  it("FR-WALKIN-24: warns about a blurry camera photo and allows a retake", () => {
+    stubWalkinPage();
+    visitWithCamera(5);
+    cy.contains("button", "Take photo").click();
+    cy.contains('[role="status"]', "looks blurry").should("be.visible");
+    cy.contains("button", "Use anyway").should("be.visible");
+    cy.contains("button", "Retake").click();
+    cy.contains("button", "Take photo").should("be.enabled");
+    cy.contains("button", "Cancel").click();
+    cy.get("dialog").should("not.exist");
+  });
+
+  it("FR-WALKIN-24: explains a blocked camera and keeps upload available", () => {
+    stubWalkinPage();
+    cy.visit("http://localhost:3000/staff/walk-ins", {
+      onBeforeLoad(win) {
+        win.navigator.mediaDevices.getUserMedia = () => Promise.reject(new win.DOMException("", "NotAllowedError"));
+      },
+    });
+    cy.contains("button", "Scan IC with camera").click();
+    cy.contains('[role="alert"]', "Camera access is blocked").should("be.visible");
+    cy.contains("button", "Take photo").should("not.exist");
+    cy.contains("button", "Cancel").click();
+    cy.get("#id-image").should("be.enabled");
   });
 
   it("keeps manual entry available when OCR fails", () => {

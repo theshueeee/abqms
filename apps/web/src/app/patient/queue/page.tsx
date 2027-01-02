@@ -85,16 +85,14 @@ export default function PatientQueuePage() {
 
   return (
     <PatientShell active="queue">
-      <div className="mx-auto max-w-3xl px-4 py-6 sm:px-8 lg:py-10">
-        <div className="rounded-2xl border-t-4 border-amber-400 bg-[#015b59] p-5 text-white sm:p-8">
-          <header className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
-            <h1 className="flex items-center gap-2 text-base font-bold sm:text-lg">
+      <div className="flex min-h-[calc(100dvh-65px)] p-3 sm:p-5 lg:min-h-[100dvh]">
+        <div className="flex min-w-0 flex-1 flex-col rounded-2xl border-t-4 border-amber-400 bg-[#015b59] p-5 text-white sm:p-8">
+          <header className="border-b border-white/10 pb-4">
+            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">Live Queue Ticket Tracker</h1>
+            <p className="mt-1 flex items-center gap-2 text-base font-semibold text-teal-50">
               <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${outOfDate ? "bg-amber-400" : "bg-emerald-400"}`} />
-              Live Queue — Dental Clinic UM
-            </h1>
-            <Link href="/patient/dashboard" aria-label="Close live queue" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-2xl leading-none hover:bg-white/20">
-              ×
-            </Link>
+              Dental Clinic UM
+            </p>
           </header>
 
           <p aria-live="polite" className="sr-only">{announcement}</p>
@@ -104,23 +102,27 @@ export default function PatientQueuePage() {
             </p>
           )}
 
-          {state.view === "loading" && <p role="status" className="py-16 text-center text-sm">Loading your queue...</p>}
+          {state.view === "loading" && <p role="status" className="my-auto py-16 text-center text-sm">Loading your queue...</p>}
           {state.view === "error" && (
-            <div role="alert" className="py-16 text-center">
+            <div role="alert" className="my-auto py-16 text-center">
               <p className="text-sm font-semibold">{state.message}</p>
               <button type="button" onClick={retry} className={actionClass}>Try again</button>
             </div>
           )}
           {state.view === "empty" && (
-            <div className="py-16 text-center">
-              <p className="text-lg font-black">No active queue ticket</p>
-              <p className="mt-2 text-sm text-teal-50">Your place in the queue appears here once you are checked in today.</p>
-              <Link href="/patient/dashboard" className={actionClass}>Back to home</Link>
+            <div className="flex flex-1 flex-col text-center">
+              <div className="my-auto py-16">
+                <p className="text-2xl font-black">No active queue ticket</p>
+                <p className="mt-2 text-lg text-teal-50">Your place in the queue appears here once you are checked in today.</p>
+              </div>
+              <Link href="/patient/dashboard" className="-mx-2 -mb-2 flex min-h-12 items-center justify-center rounded-xl bg-white px-6 text-base font-black text-[#015b59] hover:bg-teal-50 sm:-mx-4 sm:-mb-4">
+                Back to home
+              </Link>
             </div>
           )}
           {state.view === "ticket" && (
             <>
-              <div className="pt-10 text-center">
+              <div className="my-auto pt-10 text-center">
                 <section aria-labelledby="now-serving">
                   <h2 id="now-serving" className="text-xs font-bold uppercase tracking-wide text-teal-200">Now serving</h2>
                   {state.queue.now_serving

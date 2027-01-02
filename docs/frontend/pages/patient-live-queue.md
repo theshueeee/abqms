@@ -20,13 +20,14 @@ ends there by decision.
 - Role: authenticated patient
 - Owning feature: `features/F-08-queue-live-view.md`
 - Entry: the `Queue` navigation item, or `View Live Queue` on the dashboard
-- Exit: the close button returns to `/patient/dashboard`
+- Exit: the shell navigation, or `Back to home` when there is no ticket (close button removed 2027-01-02)
 
 ## Layout
 
-Inside `PatientShell`, a teal panel with:
+Inside `PatientShell`, a teal panel that fills the page (2027-01-02) with:
 
-- a status dot and the title `Live Queue — Dental Clinic UM` (the screenshot's clinic name was replaced);
+- the title `Live Queue Ticket Tracker`, with a status dot and `Dental Clinic UM` under it (renamed 2027-01-02;
+  the screenshot's clinic name was replaced);
 - `Now Serving` with the queue number, or `No one is being served right now` (replaced a dash, 2026-12-29);
 - `Your Ticket`: queue number, the patient's own name (added 2026-12-29), patients ahead, estimated wait, and the room when the ticket has one
   (added to the screenshot by decision);

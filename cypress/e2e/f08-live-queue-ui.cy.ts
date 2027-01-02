@@ -60,7 +60,7 @@ describe("F-08 live queue page", () => {
     cy.intercept("GET", "/api/queue/live/doctor-1", { delay: 500, body: queue() });
     visit();
     cy.contains('[role="status"]', "Loading your queue...").should("be.visible");
-    cy.contains("h1", "Live Queue — Dental Clinic UM").should("be.visible");
+    cy.contains("h1", "Live Queue Ticket Tracker").should("be.visible");
     cy.contains("section", "Now serving").should("contain", "B-011");
     cy.contains("section", "Your Ticket")
       .should("contain", "B-014")
@@ -72,7 +72,6 @@ describe("F-08 live queue page", () => {
     cy.get('section[aria-labelledby="up-next"] li').last().should("contain", "YOU").and("contain", "B-014");
     cy.get('[aria-live="polite"]').should("have.text", "Your ticket B-014: Waiting");
     cy.get('nav a[aria-label="Queue"]').should("have.attr", "aria-current", "page");
-    cy.get('a[aria-label="Close live queue"]').should("have.attr", "href", "/patient/dashboard");
   });
 
   it("says the patient is next, and that no one is being served, when no one is ahead", () => {

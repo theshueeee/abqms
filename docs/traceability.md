@@ -190,8 +190,9 @@ whether it is done. `Status` follows the same vocabulary.
 | `FR-BOOK-07` | `GET /appointments` | ownership integration + dashboard upcoming and patient-role-guard Cypress | tested |
 | `FR-BOOK-08` | `POST /appointments` | suspended negative | tested |
 | `FR-BOOK-09` | `GET /appointments/availability` | slot generation + defaults integration + F-04 Cypress | tested |
-| `FR-BOOK-10` | `GET /appointments/availability`, `POST /appointments` | `scheduled_datetime`-only integration + defaults Cypress | tested |
+| `FR-BOOK-10` | `GET /appointments/availability`, `POST /appointments` | `scheduled_datetime`-only integration + service choice Cypress | tested |
 | `FR-BOOK-11` | `GET /appointments/availability` | elapsed-slot mock-clock integration | tested |
+| `FR-BOOK-13` | `GET /appointments/availability?appointment_id=` | own service, deactivated service and ownership integration + F-06 Cypress | tested |
 | `FR-SVC-01` | `GET /appointment-types/all` | integration + Cypress | tested |
 | `FR-SVC-02` | `POST /appointment-types` | integration + Cypress (mocked and unmocked) | tested |
 | `FR-SVC-03` | `PATCH /appointment-types/:id` | integration + Cypress | tested |

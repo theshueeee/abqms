@@ -33,8 +33,8 @@ reschedule, cancel and follow-up creation.
   `[12:00,17:00)`.
 - `FR-BOOK-05` Booking must reject slots overlapping a `TimeBlock`.
 - `FR-BOOK-06` A successful booking triggers the confirmation notification automatically (`NFR-AUTO-01`).
-- `FR-BOOK-10` The patient flow omits service/doctor; the API resolves the active default
-  appointment type and doctor resource when ids are omitted.
+- `FR-BOOK-10` The patient flow sends the chosen service and omits the doctor; the API resolves the active
+  default appointment type and doctor resource when ids are omitted.
 - `FR-BOOK-11` Availability excludes PM slots that have already started in `Asia/Kuala_Lumpur`.
 - `FR-BOOK-12` Patients cannot book or reschedule onto a Saturday or Sunday (`Asia/Kuala_Lumpur`): `409`.
   Their availability for those dates has no slots. Staff requests are not restricted.
@@ -58,10 +58,12 @@ reschedule, cancel and follow-up creation.
   default type and doctor resource are resolved server-side. The response is
   `{ slots, appointment_type, doctor }`, where each slot is `{ scheduled_datetime }`
   (`FR-BOOK-09`, `FR-BOOK-10`).
+- `appointment_id` is optional and used when moving a visit: that appointment's own service and doctor replace
+  both overrides, even if the service is now inactive. Unknown: `404`. Another patient's: `403` (`FR-BOOK-13`).
 - Slots that have already started are excluded (`FR-BOOK-11`). This includes every slot on a past
   date.
 - `POST /appointments` requires `scheduled_datetime`. `appointment_type_id` and `doctor_id`
-  remain accepted as optional overrides for staff flows. `patient_id` may only be supplied by staff
+  are optional; the patient page sends the service. `patient_id` may only be supplied by staff
   (`FR-BOOK-01`, `FR-BOOK-10`).
 - The request is not gated by the current clock; the scheduled time itself must be a future,
   30-minute-grid PM slot (`FR-BOOK-04`).

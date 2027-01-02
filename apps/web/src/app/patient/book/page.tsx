@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ApiError, apiRequest } from "@/lib/api";
 import { formatClinicTime } from "@/lib/datetime";
@@ -10,7 +10,6 @@ import { AppointmentSlotPicker } from "../appointment-slot-picker";
 type AppointmentType = {
   appointment_type_id: string;
   appointment_type: string;
-  default_duration_minutes: number;
 };
 
 type Doctor = {
@@ -25,12 +24,6 @@ type Appointment = {
   doctor: Doctor;
 };
 
-type Availability = {
-  slots: Array<{ scheduled_datetime: string }>;
-  appointment_type: AppointmentType;
-  doctor: Doctor;
-};
-
 function formatDate(value: Date): string {
   return new Intl.DateTimeFormat("en-MY", {
     timeZone: "Asia/Kuala_Lumpur",
@@ -40,24 +33,90 @@ function formatDate(value: Date): string {
   }).format(value);
 }
 
+const STEPS = ["Service", "Time", "Confirm"];
+
+function ServiceList({ onChoose }: { onChoose: (service: AppointmentType) => void }) {
+  const [services, setServices] = useState<AppointmentType[] | null>(null);
+  const [error, setError] = useState("");
+  const [reloadToken, setReloadToken] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setError("");
+    apiRequest<{ appointment_types: AppointmentType[] }>("/appointment-types", { method: "GET" })
+      .then((body) => {
+        if (!cancelled) setServices(body.appointment_types);
+      })
+      .catch((requestError) => {
+        if (!cancelled) setError(requestError instanceof ApiError ? requestError.message : "Unable to load services.");
+      });
+    return () => { cancelled = true; };
+  }, [reloadToken]);
+
+  if (error) {
+    return (
+      <div role="alert" className="mt-8 rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+        <p>{error}</p>
+        <button
+          type="button"
+          onClick={() => setReloadToken((token) => token + 1)}
+          className="mt-3 inline-flex h-11 items-center justify-center rounded-full border border-red-300 px-5 font-bold"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+  if (!services) return <p role="status" className="mt-8 text-base text-slate-700">Loading services...</p>;
+  if (services.length === 0) {
+    return <p className="mt-8 text-base text-slate-700">No services can be booked online right now.</p>;
+  }
+
+  return (
+    <ul className="mt-8 grid gap-4 sm:grid-cols-2">
+      {services.map((service) => (
+        <li key={service.appointment_type_id}>
+          <button
+            type="button"
+            onClick={() => onChoose(service)}
+            className="flex h-full w-full items-center justify-between gap-4 rounded-2xl border border-slate-300 bg-white px-5 py-5 text-left hover:border-[#087b78] hover:bg-[#087b78]/5"
+          >
+            <span className="min-w-0 break-words text-lg font-bold text-slate-900">{service.appointment_type}</span>
+            <span aria-hidden="true" className="text-2xl font-bold text-[#087b78]">›</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function PatientBookingPage() {
-  const [availability, setAvailability] = useState<Availability | null>(null);
+  const [service, setService] = useState<AppointmentType | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState<Appointment | null>(null);
 
-  const handleAvailabilityChange = useCallback((next: Availability | null) => {
-    setAvailability(next);
-  }, []);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const step = service ? 1 : 0;
+
+  /** Moves focus to the new step's heading, because the button that was pressed is gone. */
+  function goToService(next: AppointmentType | null) {
+    setError("");
+    setService(next);
+    window.setTimeout(() => heading.current?.focus());
+  }
 
   async function chooseSlot(scheduledDatetime: string) {
-    if (submitting || success) return;
+    if (!service || submitting || success) return;
     setSubmitting(true);
     setError("");
     try {
       const body = await apiRequest<{ appointment: Appointment }>("/appointments", {
         method: "POST",
-        body: JSON.stringify({ scheduled_datetime: scheduledDatetime }),
+        body: JSON.stringify({
+          appointment_type_id: service.appointment_type_id,
+          scheduled_datetime: scheduledDatetime,
+        }),
       });
       setSuccess(body.appointment);
     } catch (requestError) {
@@ -97,35 +156,51 @@ export default function PatientBookingPage() {
         ) : (
           <>
             <ol className="mx-auto mt-8 flex max-w-xl items-center" aria-label="Booking progress">
-              {["Service", "Time", "Confirm"].map((label, index) => (
-                <li key={label} className="flex flex-1 items-center">
+              {STEPS.map((label, index) => (
+                <li key={label} aria-current={index === step ? "step" : undefined} className="flex flex-1 items-center">
                   <div className="flex flex-col items-center">
-                    <span className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-black ${index < 1 ? "bg-[#087b78] text-white" : index === 1 ? "border-2 border-[#087b78] bg-white text-[#087b78]" : "border border-slate-300 bg-white text-slate-600"}`}>
-                      {index < 1 ? "✓" : index + 1}
+                    <span className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-black ${index < step ? "bg-[#087b78] text-white" : index === step ? "border-2 border-[#087b78] bg-white text-[#087b78]" : "border border-slate-300 bg-white text-slate-600"}`}>
+                      {index < step ? "✓" : index + 1}
                     </span>
-                    <span className={`mt-2 text-sm font-bold ${index === 1 ? "text-slate-900" : "text-slate-600"}`}>{label}</span>
+                    <span className={`mt-2 text-sm font-bold ${index === step ? "text-slate-900" : "text-slate-600"}`}>{label}</span>
                   </div>
-                  {index < 2 ? <span className={`mb-6 h-px flex-1 ${index === 0 ? "bg-[#087b78]" : "bg-slate-300"}`} /> : null}
+                  {index < 2 ? <span className={`mb-6 h-px flex-1 ${index < step ? "bg-[#087b78]" : "bg-slate-300"}`} /> : null}
                 </li>
               ))}
             </ol>
 
             <div className="mt-8">
-              <h1 className="text-3xl font-black tracking-tight text-slate-900">Pick Date &amp; Time</h1>
-              <p className="mt-2 text-base text-slate-600">
-                {availability
-                  ? `${availability.appointment_type.appointment_type} - General Outpatient Clinic`
-                  : "Loading service"}
-              </p>
+              <h1 ref={heading} tabIndex={-1} className="text-3xl font-black tracking-tight text-slate-900 outline-none">
+                {service ? "Pick Date & Time" : "Choose a service"}
+              </h1>
+              {service ? (
+                <div className="mt-2 flex flex-wrap items-center gap-x-4">
+                  <p className="min-w-0 break-words text-base text-slate-700">
+                    Service: <strong className="font-bold text-slate-900">{service.appointment_type}</strong>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => goToService(null)}
+                    disabled={submitting}
+                    className="min-h-11 text-base font-bold text-[#087b78] underline underline-offset-4 disabled:opacity-60"
+                  >
+                    Change service
+                  </button>
+                </div>
+              ) : null}
             </div>
 
             {error ? <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p> : null}
 
-            <AppointmentSlotPicker
-              onSelect={chooseSlot}
-              onAvailabilityChange={handleAvailabilityChange}
-              disabled={submitting}
-            />
+            {service ? (
+              <AppointmentSlotPicker
+                target={{ appointment_type_id: service.appointment_type_id }}
+                onSelect={chooseSlot}
+                disabled={submitting}
+              />
+            ) : (
+              <ServiceList onChoose={goToService} />
+            )}
           </>
         )}
       </div>

@@ -60,7 +60,7 @@ export function ConsentFields({
             disabled={disabled}
             className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"
           />
-          <p className="mt-2 text-xs text-slate-600">
+          <p className="mt-2 text-xs text-slate-800">
             The parent or guardian must give the answers below.
           </p>
         </div>

@@ -21,7 +21,7 @@ Figma. The individual page files preserve the visual observations and the implem
 | Framework | Next.js App Router |
 | Styling | TailwindCSS utility classes |
 | Frontend location | `apps/web/src/app` |
-| Current route | `/` landing page |
+| Entry route | `/` redirects to `/login`; there is no landing page |
 | API boundary | Separate Express API; frontend must not import Prisma/backend code |
 | Testing | TypeScript/build checks and Cypress |
 | Responsive scope | Desktop and mobile for every implemented frame |

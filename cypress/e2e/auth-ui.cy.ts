@@ -1,4 +1,10 @@
 describe("authentication pages", () => {
+  it("opens the login page from the site address", () => {
+    cy.visit("http://localhost:3000/");
+    cy.location("pathname").should("eq", "/login");
+    cy.contains("h2", "Welcome Back").should("be.visible");
+  });
+
   it("connects the authentication routes", () => {
     cy.visit("http://localhost:3000/login");
     cy.get('a[href="/register"]').should("exist");

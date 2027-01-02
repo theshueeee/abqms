@@ -12,20 +12,6 @@ const config: Config = {
         lg: ["var(--text-lg, 1.125rem)", { lineHeight: "var(--leading-lg, 1.75rem)" }],
         xl: ["var(--text-xl, 1.25rem)", { lineHeight: "var(--leading-xl, 1.75rem)" }],
       },
-      colors: {
-        brand: {
-          DEFAULT: "#173d35",
-          dark: "#102e28",
-          pale: "#eaf4e5",
-          lime: "#cfff72",
-        },
-      },
-      boxShadow: {
-        card: "0 18px 50px rgba(24, 33, 31, 0.08)",
-      },
-      borderRadius: {
-        "4xl": "2rem",
-      },
     },
   },
   plugins: [],

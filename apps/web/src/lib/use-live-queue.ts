@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, apiRequest } from "@/lib/api";
+import { clinicNow, syncClinicClock } from "@/lib/clinic-clock";
 
 const POLL_MS = 5000;
 const REQUEST_TIMEOUT_MS = 10000;
@@ -66,8 +67,9 @@ async function fetchQueue(doctorId: string): Promise<LiveQueue | null> {
 }
 
 async function findQueue(): Promise<FoundQueue | null> {
-  const { appointments } = await get<{ appointments: Appointment[] }>("/appointments");
-  const today = clinicDay(new Date());
+  const { appointments, now } = await get<{ appointments: Appointment[]; now?: string }>("/appointments");
+  syncClinicClock(now);
+  const today = clinicDay(new Date(clinicNow()));
   const doctorIds = appointments
     .filter((entry) => entry.status === "checked_in" && clinicDay(entry.scheduled_datetime) === today)
     .sort((left, right) => Date.parse(right.scheduled_datetime) - Date.parse(left.scheduled_datetime))

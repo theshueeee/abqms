@@ -624,3 +624,11 @@ test("check-in on an unknown appointment is refused", async () => {
   });
   assert.equal(response.status, 404);
 });
+
+test("the appointment list carries the clinic clock", async () => {
+  const now = "2030-02-10T04:50:00.000Z";
+  const response = await withClinicNow(now, () =>
+    request("/api/appointments", { headers: { cookie: patientCookie } }));
+  assert.equal(response.status, 200);
+  assert.equal(((await response.json()) as { now: string }).now, now);
+});

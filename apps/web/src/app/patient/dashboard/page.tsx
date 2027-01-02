@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ApiError, apiRequest } from "@/lib/api";
+import { clinicNow, syncClinicClock } from "@/lib/clinic-clock";
 import { formatClinicTime } from "@/lib/datetime";
 import { patientsAhead, QUEUE_STATUS_LABELS, useLiveQueue, type LiveQueue, type QueueStatus } from "@/lib/use-live-queue";
 import { PatientShell } from "../../patient-shell";
@@ -52,14 +53,15 @@ function isToday(value: string, now: number): boolean {
   return formatClinicDate(value, day) === formatClinicDate(new Date(now).toISOString(), day);
 }
 
-/** The current time, refreshed so check-in opens without a reload. */
+/** The clinic's current time, refreshed so check-in opens without a reload. */
 function useNow(): number {
-  const [now, setNow] = useState(() => Date.now());
+  const [, refresh] = useState(0);
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 5000);
+    const timer = window.setInterval(() => refresh((count) => count + 1), 5000);
     return () => window.clearInterval(timer);
   }, []);
-  return now;
+  // Read on every render, so the first synced time applies as soon as the appointments show.
+  return clinicNow();
 }
 
 function ClockIcon() {
@@ -380,8 +382,9 @@ export default function PatientDashboardPage() {
     let cancelled = false;
     setLoadingAppointments(true);
     setAppointmentError("");
-    apiRequest<{ appointments: Appointment[] }>("/appointments", { method: "GET" })
+    apiRequest<{ appointments: Appointment[]; now?: string }>("/appointments", { method: "GET" })
       .then((body) => {
+        syncClinicClock(body.now);
         if (!cancelled) setAppointments(body.appointments);
       })
       .catch((requestError) => {

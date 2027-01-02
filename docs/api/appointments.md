@@ -53,6 +53,8 @@ reschedule, cancel and follow-up creation.
 
 ## F-04 request contract
 
+- `GET /appointments` returns `{ appointments, now }`. `now` is the API's current time (ISO 8601), which the
+  patient dashboard and live queue use to decide what is "today" and when check-in opens.
 - `GET /appointments/availability` requires `date` (`YYYY-MM-DD`, `Asia/Kuala_Lumpur`).
   `doctor_id` and `appointment_type_id` are optional overrides. When omitted, the active
   default type and doctor resource are resolved server-side. The response is

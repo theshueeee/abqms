@@ -26,7 +26,7 @@ explicit consent (s.40).
 | Principle | What DentaQueue does | Where |
 |---|---|---|
 | **General** (s.6, s.40; Reg. 3) | Refuses to create an account or walk-in record without explicit consent, and records its date and notice version. Patients from before this rule are asked when they next open the portal. Consent to AI summaries is separate and optional. Under 18, a parent or guardian's name is required. Twelve fields the clinic did not need, such as religion and race, were removed. | `F-21`, `F-22` |
-| **Notice and Choice** (s.7; Reg. 4) | Publishes a notice in Malay and English covering each item in s.7(1). Patients are asked to agree again when it changes. | `F-21`, `/privacy` |
+| **Notice and Choice** (s.7; Reg. 4) | Publishes a notice in English covering each item in s.7(1). **Gap:** s.7(3) also requires the notice in Malay; the Malay version was removed on 2027-01-02. Patients are asked to agree again when it changes. | `F-21`, `/privacy` |
 | **Disclosure** (s.8; Reg. 5) | Shares data only with the kinds of company named in the notice. Section 3 is the disclosure list. | `F-21`, section 3 |
 | **Security** (s.9; Reg. 6; Standard 4) | Follows the security policy in section 2. | `F-02`, `F-03`, `F-15`, `F-24` |
 | **Retention** (s.10; Reg. 7; Standard 6) | Lists patients with no visit or sign-in for 24 months so that an admin can review and delete them. Deletes old security records every hour. Logs each patient deletion. | `F-23`, `F-24` |
@@ -137,7 +137,7 @@ The clinic must:
 - [ ] Record each overseas receiver's name, contact, country, data and purpose.
 - [ ] Confirm how long the law requires dental records to be kept **before** deleting any patient, and whether
       patients may delete their own accounts during that time.
-- [ ] Replace the placeholder contact in the privacy notice, and have a fluent Malay speaker check the Malay text.
+- [ ] Replace the placeholder contact in the privacy notice, and restore a Malay version checked by a fluent speaker.
 - [ ] Check that guardians are who they say they are. The system records only a name.
 - [ ] Close `OQ-29`, or leave the AI summary turned off.
 - [ ] Train staff on section 2 and name the person who handles sections 4 and 5.

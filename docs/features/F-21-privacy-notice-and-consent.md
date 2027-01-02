@@ -22,7 +22,7 @@ Tell patients how their data is used and record that they agreed, as the Persona
 
 | ID | Requirement | API / page |
 |---|---|---|
-| `FR-PRIV-01` | A public notice in Malay and English says what is collected, why, its source, who receives it (including services outside Malaysia), which fields are required, how long it is kept, the patient's rights, a contact, and that AI only suggests while an admin decides. | `/privacy` |
+| `FR-PRIV-01` | A public notice in English says what is collected, why, its source, who receives it (including services outside Malaysia), which fields are required, how long it is kept, the patient's rights, a contact, and that AI only suggests while an admin decides. | `/privacy` |
 | `FR-PRIV-02` | Signup needs consent to the notice in force, including for dental visit data. The API refuses it otherwise. | `POST /auth/signup` |
 | `FR-PRIV-03` | Consent to AI summaries is a separate, optional tick and is never ticked in advance. | signup, walk-in, consent screen |
 | `FR-PRIV-04` | A patient under 18 on the clinic calendar needs a parent or guardian's name. The API checks this from the date of birth. No guardian is stored for an adult. | same |
@@ -43,8 +43,9 @@ Tell patients how their data is used and record that they agreed, as the Persona
 
 - The prompt to existing patients is enforced in the portal, not on every API route.
 - A guardian's identity is not verified.
-- The contact details in the notice are demo placeholders. A clinic must replace them, and a fluent Malay
-  speaker must check the Malay text.
+- The contact details in the notice are demo placeholders. A clinic must replace them.
+- The notice is in English only since 2027-01-02. PDPA s.7(3) also requires Malay, so a clinic must add a
+  checked Malay version before real use.
 
 ## Test plan
 

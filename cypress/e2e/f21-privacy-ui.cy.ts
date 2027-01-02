@@ -14,15 +14,12 @@ function fillSignup(dateOfBirth = "1998-01-01") {
 }
 
 describe("F-21 privacy notice and consent", () => {
-  it("shows the notice in English and Malay without signing in", () => {
+  it("shows the notice in English without signing in", () => {
     cy.visit(`${web}/login`);
     cy.contains("a", "Privacy Notice").click();
     cy.location("pathname").should("eq", "/privacy");
-    for (const [lang, sections] of [
-      ["en", ["What we collect", "Who receives it", "Your rights", "How long we keep it"]],
-      ["ms", ["Data yang kami kumpul", "Pihak yang menerima data", "Hak anda", "Tempoh penyimpanan"]],
-    ] as const) {
-      for (const title of sections) cy.contains(`article[lang="${lang}"] h3`, title).should("exist");
+    for (const title of ["What we collect", "Who receives it", "Your rights", "How long we keep it"]) {
+      cy.contains("article h2", title).should("exist");
     }
     cy.contains(`Version`).should("contain", version);
   });

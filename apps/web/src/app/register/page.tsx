@@ -67,7 +67,7 @@ export default function RegisterPage() {
   return (
     <AuthShell>
       <h2 className="text-2xl font-bold tracking-tight text-slate-900">Create Account</h2>
-      <p className="mt-2 text-sm leading-6 text-slate-600">Set up your patient account to manage appointments and queue visits.</p>
+      <p className="mt-2 text-sm leading-6 text-slate-800">Set up your patient account to manage appointments and queue visits.</p>
       {completed ? (
         <div className="mt-6 space-y-4">
           <FormAlert tone="success">Your account was created successfully.</FormAlert>
@@ -88,7 +88,7 @@ export default function RegisterPage() {
           <button type="submit" disabled={isSubmitting} className="h-12 w-full rounded-full bg-[#087b78] px-5 text-base font-bold text-white hover:bg-[#066764] disabled:cursor-not-allowed disabled:opacity-60">
             {isSubmitting ? "Creating account..." : "Create Account"}
           </button>
-          <p className="text-center text-sm text-slate-600">
+          <p className="text-center text-sm text-slate-800">
             Already registered?{" "}
             <Link href="/login" className="font-semibold text-[#087b78] hover:underline">Log in</Link>
           </p>

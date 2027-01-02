@@ -35,6 +35,8 @@ Check-in and late handling (`F-05`), reschedule/cancel (`F-06`), walk-ins (`F-07
 - Follow-up (2026-11-21): the patient UI no longer exposes service or doctor controls. The API resolves
   the active default appointment type and doctor resource when those ids are omitted, elapsed PM slots
   are excluded in `Asia/Kuala_Lumpur`, and the booking request is not gated by the current clock.
+- Follow-up (2027-01-02): patients choose their service again, from the active ones. The doctor is still
+  resolved by the API.
 
 ## Requirements
 
@@ -49,7 +51,8 @@ Check-in and late handling (`F-05`), reschedule/cancel (`F-06`), walk-ins (`F-07
 | `FR-BOOK-07` | Patients can list **only their own** appointments; staff can filter by date and doctor | `GET /appointments` |
 | `FR-BOOK-08` | A suspended patient cannot book | `POST /appointments` |
 | `FR-BOOK-09` | Available slots are exposed to the booking UI | `GET /appointments/availability` (`OQ-19`) |
-| `FR-BOOK-10` | The patient flow omits service/doctor; the API resolves the active default appointment type and doctor resource when ids are omitted | `GET /appointments/availability`, `POST /appointments` |
+| `FR-BOOK-10` | The patient chooses an active service and is offered only slots it fits; the patient flow omits the doctor. The API resolves the active default service and doctor when ids are omitted | `GET /appointment-types`, `GET /appointments/availability`, `POST /appointments` |
+| `FR-BOOK-13` | Availability for moving an appointment uses that appointment's own service and doctor, including a deactivated service; patients may only ask about their own | `GET /appointments/availability?appointment_id=` |
 | `FR-BOOK-11` | Availability excludes PM slots that have already started in `Asia/Kuala_Lumpur` | `GET /appointments/availability` |
 | `FR-BOOK-12` | Patients cannot book or reschedule onto a Saturday or Sunday in `Asia/Kuala_Lumpur`, and are offered no slots on those days; staff bookings are not restricted | `GET /appointments/availability`, `POST /appointments`, `PATCH /appointments/:id/reschedule` |
 
@@ -80,8 +83,8 @@ Check-in and late handling (`F-05`), reschedule/cancel (`F-06`), walk-ins (`F-07
    is enqueued exactly once.
 5. **Given** patient A is authenticated, **when** patient A lists appointments, **then** patient B's
    appointments are absent.
-6. **Given** the patient opens `/patient/book`, **then** no service or doctor control is visible and
-   the subtitle names the default service.
+6. **Given** the patient opens `/patient/book`, **then** they choose an active service before a date, the
+   date step names it, and no doctor control is visible.
 7. **Given** an active default type and doctor resource, **when** availability is requested with only
    `date`, **then** slots plus the resolved `appointment_type` and `doctor` are returned.
 8. **Given** the clinic clock is 13:30 in `Asia/Kuala_Lumpur`, **when** availability for that date is
@@ -111,7 +114,7 @@ Check-in and late handling (`F-05`), reschedule/cancel (`F-06`), walk-ins (`F-07
 | Negative | suspended patient booking refused | `patient-suspended` |
 | Integration | every `FR-SVC-*` rule, including parallel requests (`services.integration.test.ts`) | `service-admin` |
 | Cypress | Services settings: mocked states and an unmocked add, offer, deactivate flow | `F-04` services |
-| Cypress | patient dashboard navigation, upcoming appointments, patient-only role guard, default service/doctor, availability, booking success, and conflict | `F-04` UI |
+| Cypress | patient dashboard navigation, upcoming appointments, patient-only role guard, service choice, default doctor, availability, booking success, and conflict | `F-04` UI |
 
 ## Open questions
 
@@ -123,8 +126,7 @@ The F-04 API is tested. The patient dashboard and booking frontend are implement
 `/patient/dashboard` and `/patient/book`. The booking UI uses the verified Figma date/time frame
 and submits immediately when an available slot is selected.
 
-The follow-up simplification is implemented: the booking UI shows only date and time, the API
-resolves the seeded default appointment type and doctor resource, elapsed PM slots are excluded in
+The booking UI asks for the service, then the date and time (2027-01-02). The API resolves the doctor, elapsed PM slots are excluded in
 `Asia/Kuala_Lumpur`, and booking is no longer gated by the current clock.
 
 The patient dashboard now lists the patient's future `pending`/`confirmed`/`checked_in`
@@ -140,9 +142,7 @@ migration.
 
 Known limits:
 
-- Patients booking online always get the default service, General Checkup, or the first active one
-  alphabetically if that is inactive. New services can only be chosen for walk-ins until patients can
-  pick one, which is a separate decision (`FR-BOOK-10`).
+- Every active service can be booked online by patients; there is no walk-in-only setting.
 - The duration check does not lock against bookings, so a booking made at the very moment of a duration
   change can be saved with the slot worked out from the old duration.
 - The walk-in API's default service, used only when a request names none, is refused while General

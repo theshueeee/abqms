@@ -43,9 +43,9 @@ The verified frame is a centered booking page on a desktop canvas:
 - Section heading: `Available slots for [selected date]`
 - Slot cards showing time and availability
 
-The subtitle is rendered as `[default service] - General Outpatient Clinic`, matching the verified
-`General Checkup - General/Outpatient Clinic` wording. The service and doctor are server-side
-defaults, so no service or doctor control is shown.
+As built (2027-01-02), the page departs from the frame: `Service` is a real first step titled `Choose a
+service`. The date/time step shows `Service: [chosen service]` with `Change service`; the clinic label is
+removed, because there is one clinic and its name is already in the header.
 
 The verified sample shows May 2024, with Thursday 15 May selected. `2:00 PM` is presented as
 `Booked` and disabled; `2:30 PM` is presented as `Available` and selected.
@@ -53,22 +53,19 @@ The verified sample shows May 2024, with Thursday 15 May selected. `2:00 PM` is 
 Exact editor dimensions and mobile frame measurements are not yet verified. Mobile implementation
 must therefore preserve the verified hierarchy and controls without claiming Figma-exact sizing.
 
-## Service and doctor defaults
+## Service choice and doctor default
 
-The patient does not choose a service or doctor. `F-04` resolves the active default appointment
-type and the seeded doctor resource server-side (`FR-BOOK-10`), so the page shows only the default
-service name and the clinic label in the subtitle. No select, radio list, or other service/doctor
-control is rendered.
-
-The reference endpoints `GET /api/appointment-types` and `GET /api/doctors` remain available to
-other features, but this page does not call them.
+The patient chooses one of the active services, shown by name only (`FR-BOOK-10`). Slots are then
+loaded for that service, so a longer one is only offered where it fits. `Change service` goes back. The
+doctor is still resolved server-side, and no doctor control is rendered.
 
 ## API integration
 
 | Purpose | Endpoint | Request / response |
 |---|---|---|
-| Load PM availability | `GET /api/appointments/availability` | Query `date` only; receive `slots[].scheduled_datetime`, `appointment_type`, `doctor` |
-| Submit booking | `POST /api/appointments` | Send `scheduled_datetime` only; defaults resolve server-side |
+| Load services | `GET /api/appointment-types` | Receive the active services |
+| Load PM availability | `GET /api/appointments/availability` | Query `date` and `appointment_type_id`; receive `slots[].scheduled_datetime`, `appointment_type`, `doctor` |
+| Submit booking | `POST /api/appointments` | Send `appointment_type_id` and `scheduled_datetime`; the doctor resolves server-side |
 | Cancel | Client navigation | No appointment is created |
 
 Availability and submission use the confirmed F-04 rules:
@@ -85,8 +82,7 @@ Availability and submission use the confirmed F-04 rules:
 ## States and behavior
 
 - Loading: display a neutral loading state while availability loads.
-- Service unavailable: show an empty state and retry control when the default service cannot be
-  resolved.
+- Services: show a loading state, an error with `Try again`, and a message when there are none.
 - Date: only future PM dates should expose slots; disabled dates and AM-only behavior should not
   imply booking availability.
 - Availability loading: preserve the selected date and show slot skeletons.
@@ -127,9 +123,8 @@ service, doctor, date, and start time. Do not fabricate queue numbers or clinica
 1. The patient dashboard `Book` action opens `/patient/book`.
 2. The date/time frame preserves the verified header, progress indicator, title, calendar,
    selected date, and PM slot presentation.
-3. Appointment type and doctor are resolved server-side defaults; no service or doctor control is
-   rendered.
-4. Availability is requested with only the selected date and returns the resolved appointment type
+3. The patient chooses an active service before the date and can change it; no doctor control is rendered.
+4. Availability is requested with the selected date and service, and returns the resolved appointment type
    and doctor.
 5. Booked/unavailable/elapsed slots cannot be selected or submitted.
 6. Selecting an available slot sends exactly one booking request.

@@ -40,14 +40,16 @@ function formatDate(value: Date): string {
 // Shared calendar + slot picker used by the booking and reschedule flows so both
 // read availability from the same API and render the same controls (F-04/F-06).
 export function AppointmentSlotPicker({
+  target,
   onSelect,
-  onAvailabilityChange,
   disabled,
 }: {
+  /** A new booking's service, or the appointment being moved. It decides how long each slot must be. */
+  target: { appointment_type_id: string } | { appointment_id: string };
   onSelect: (scheduledDatetime: string) => void;
-  onAvailabilityChange?: (availability: Availability | null) => void;
   disabled?: boolean;
 }) {
+  const targetQuery = new URLSearchParams(target).toString();
   const today = useMemo(() => {
     const value = new Date();
     value.setHours(0, 0, 0, 0);
@@ -71,19 +73,15 @@ export function AppointmentSlotPicker({
     setAvailability(null);
     setLoadingSlots(true);
     setError("");
-    apiRequest<Availability>(`/appointments/availability?date=${selectedDate}`, { method: "GET" })
+    apiRequest<Availability>(`/appointments/availability?date=${selectedDate}&${targetQuery}`, { method: "GET" })
       .then((body) => {
-        if (!cancelled) {
-          setAvailability(body);
-          onAvailabilityChange?.(body);
-        }
+        if (!cancelled) setAvailability(body);
       })
       .catch((requestError) => {
         if (!cancelled) {
           setError(
             requestError instanceof ApiError ? requestError.message : "Unable to load available slots.",
           );
-          onAvailabilityChange?.(null);
         }
       })
       .finally(() => {
@@ -92,7 +90,7 @@ export function AppointmentSlotPicker({
     return () => {
       cancelled = true;
     };
-  }, [selectedDate, onAvailabilityChange]);
+  }, [selectedDate, targetQuery]);
 
   const calendarDays = useMemo(() => {
     const year = month.getFullYear();

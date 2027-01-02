@@ -104,7 +104,7 @@ describe("F-06 reschedule and cancellation", () => {
     cy.wait("@appointmentList");
     cy.contains("General Checkup").should("be.visible");
     cy.contains("button", "Select").click();
-    cy.wait("@availability");
+    cy.wait("@availability").its("request.query.appointment_id").should("eq", upcomingAppointments[0].appointment_id);
 
     cy.get("button").filter(':contains("Available")').first().click();
     cy.wait("@reschedule").its("request.body").then((body: Record<string, unknown>) => {

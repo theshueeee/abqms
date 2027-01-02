@@ -642,3 +642,38 @@ test("policy limits reports usage and remaining budget", async () => {
   const staffBody = await staffWithPatient.json() as { used: number };
   assert.equal(staffBody.used, 1);
 });
+
+test("availability for a move uses the appointment's own service and doctor, even a deactivated service", async () => {
+  const long = await prisma.appointmentType.create({
+    data: { appointment_type: `${marker} long`, default_duration_minutes: 90, is_active: false },
+  });
+  const appointment = await prisma.appointment.create({
+    data: {
+      patient_id: patientId, appointment_type_id: long.appointment_type_id, doctor_id: doctorId,
+      scheduled_datetime: new Date("2030-03-12T05:00:00.000Z"), booking_channel: "online", status: "confirmed",
+    },
+  });
+  try {
+    const path = `/api/appointments/availability?date=2030-03-13&appointment_id=${appointment.appointment_id}`;
+    const response = await request(path, { headers: { cookie: patientCookie } });
+    assert.equal(response.status, 200);
+    const body = await response.json() as {
+      slots: Array<{ scheduled_datetime: string }>;
+      appointment_type: { appointment_type_id: string };
+      doctor: { doctor_id: string };
+    };
+    assert.equal(body.appointment_type.appointment_type_id, long.appointment_type_id);
+    assert.equal(body.doctor.doctor_id, doctorId);
+    // A 90-minute visit must start by 15:30 to end by 17:00.
+    assert.equal(body.slots.at(-1)?.scheduled_datetime, "2030-03-13T07:30:00.000Z");
+
+    assert.equal((await request(path, { headers: { cookie: otherPatientCookie } })).status, 403);
+    assert.equal((await request(path, { headers: { cookie: staffCookie } })).status, 200);
+    const bad = (id: string) => request(`/api/appointments/availability?date=2030-03-13&appointment_id=${id}`, { headers: { cookie: patientCookie } });
+    assert.equal((await bad("not-a-uuid")).status, 400);
+    assert.equal((await bad("99999999-9999-4999-8999-999999999999")).status, 404);
+  } finally {
+    await prisma.appointment.delete({ where: { appointment_id: appointment.appointment_id } });
+    await prisma.appointmentType.delete({ where: { appointment_type_id: long.appointment_type_id } });
+  }
+});

@@ -4,6 +4,12 @@ const defaultAppointmentType = {
   default_duration_minutes: 30,
 };
 
+const scaling = {
+  appointment_type_id: "10000000-0000-4000-8000-000000000002",
+  appointment_type: "Scaling",
+  default_duration_minutes: 60,
+};
+
 const defaultDoctor = {
   doctor_id: "20000000-0000-4000-8000-000000000001",
   full_name: "General Clinic Doctor",
@@ -55,8 +61,18 @@ function interceptAvailability(slotHour = "04:30") {
   }).as("availability");
 }
 
+function chooseService(name = "General Checkup") {
+  cy.contains("h1", "Choose a service").should("be.visible");
+  cy.contains("button", name).click();
+  cy.contains("h1", "Pick Date & Time").should("have.focus");
+}
+
 describe("F-04 patient booking", () => {
   beforeEach(() => {
+    cy.intercept("GET", "/api/appointment-types", {
+      statusCode: 200,
+      body: { appointment_types: [defaultAppointmentType, scaling] },
+    }).as("services");
     cy.intercept("GET", "/api/auth/me", {
       statusCode: 200,
       body: { user: { id: "patient-id", role: "patient" } },
@@ -123,7 +139,7 @@ describe("F-04 patient booking", () => {
     cy.contains("No upcoming appointments.").should("be.visible");
   });
 
-  it("uses server-side service and doctor defaults and submits an available slot once", () => {
+  it("books the chosen service with the server-side doctor default, once", () => {
     interceptAvailability();
     cy.intercept("POST", "/api/appointments", {
       statusCode: 201,
@@ -131,27 +147,32 @@ describe("F-04 patient booking", () => {
         appointment: {
           appointment_id: "30000000-0000-4000-8000-000000000001",
           scheduled_datetime: "2030-01-11T04:30:00.000Z",
-          appointment_type: defaultAppointmentType,
+          appointment_type: scaling,
           doctor: defaultDoctor,
         },
       },
     }).as("booking");
 
     cy.visit("http://localhost:3000/patient/book");
-    cy.wait(["@patientSession", "@availability"]);
+    cy.wait(["@patientSession", "@services"]);
+    cy.get("[aria-current=step]").should("contain", "Service");
+    cy.contains("button", "Scaling").should("be.visible");
+    cy.get("@availability.all").should("have.length", 0);
+    chooseService("Scaling");
 
-    cy.get("#appointment-type").should("not.exist");
-    cy.get("#doctor").should("not.exist");
-    cy.contains("General Checkup - General Outpatient Clinic").should("be.visible");
+    cy.wait("@availability").its("request.query.appointment_type_id").should("eq", scaling.appointment_type_id);
+    cy.get("[aria-current=step]").should("contain", "Time");
+    cy.contains("Service: Scaling").should("be.visible");
+    cy.contains("General Outpatient Clinic").should("not.exist");
 
     cy.get("button").filter(':contains("Available")').first().click();
     cy.wait("@booking").its("request.body").then((body: Record<string, unknown>) => {
       expect(body).to.have.property("scheduled_datetime");
-      expect(body).to.not.have.property("appointment_type_id");
+      expect(body).to.have.property("appointment_type_id", scaling.appointment_type_id);
       expect(body).to.not.have.property("doctor_id");
     });
     cy.contains("Appointment booked").should("be.visible");
-    cy.contains("General Checkup · General Clinic Doctor").should("be.visible");
+    cy.contains("Scaling · General Clinic Doctor").should("be.visible");
 
     cy.intercept("GET", "/api/appointments", {
       statusCode: 200,
@@ -161,7 +182,7 @@ describe("F-04 patient booking", () => {
             appointment_id: "30000000-0000-4000-8000-000000000001",
             scheduled_datetime: "2030-01-11T04:30:00.000Z",
             status: "confirmed",
-            appointment_type: defaultAppointmentType,
+            appointment_type: scaling,
             doctor: defaultDoctor,
           },
         ],
@@ -169,14 +190,49 @@ describe("F-04 patient booking", () => {
     }).as("appointmentsAfterBooking");
     cy.contains("a", "Return to dashboard").click();
     cy.location("pathname").should("eq", "/patient/dashboard");
-    cy.contains("h3", "General Checkup").should("be.visible");
+    cy.contains("h3", "Scaling").should("be.visible");
     cy.contains("Confirmed").should("be.visible");
+  });
+
+  it("lets the patient change the service and loads its slots", () => {
+    interceptAvailability();
+    cy.visit("http://localhost:3000/patient/book");
+    chooseService();
+    cy.wait("@availability").its("request.query.appointment_type_id").should("eq", defaultAppointmentType.appointment_type_id);
+    cy.contains("button", "Change service").click();
+    chooseService("Scaling");
+    // The latest request: in development React loads twice, so the next one may repeat the first service.
+    cy.get("@availability.all").should((calls) => {
+      const latest = calls[calls.length - 1] as unknown as { request: { query: Record<string, string> } };
+      expect(latest.request.query.appointment_type_id).to.eq(scaling.appointment_type_id);
+    });
+  });
+
+  it("offers a retry when services fail to load, and says when there are none", () => {
+    cy.intercept("GET", "/api/appointment-types", { statusCode: 500, body: { error: "Unable to list appointment types" } });
+    cy.visit("http://localhost:3000/patient/book");
+    cy.contains("[role=alert]", "Unable to list appointment types").should("be.visible");
+    cy.intercept("GET", "/api/appointment-types", { body: { appointment_types: [] } });
+    cy.contains("button", "Try again").click();
+    cy.contains("No services can be booked online right now.").should("be.visible");
+  });
+
+  it("fits a phone screen", () => {
+    interceptAvailability();
+    cy.viewport(320, 700);
+    cy.visit("http://localhost:3000/patient/book");
+    cy.contains("button", "Scaling").should("be.visible");
+    cy.document().its("documentElement.scrollWidth").should("be.lte", 320);
+    chooseService("Scaling");
+    cy.contains("button", "Available").should("exist");
+    cy.document().its("documentElement.scrollWidth").should("be.lte", 320);
   });
 
   it("disables weekends and starts on the next weekday", () => {
     interceptAvailability();
     cy.clock(new Date(2030, 0, 11, 9).getTime(), ["Date"]); // a Friday
     cy.visit("http://localhost:3000/patient/book");
+    chooseService();
     cy.wait("@availability").its("request.query.date").should("eq", "2030-01-14");
     cy.contains("button", /^12$/).should("be.disabled");
     cy.contains("button", /^13$/).should("be.disabled");
@@ -191,6 +247,7 @@ describe("F-04 patient booking", () => {
     });
 
     cy.visit("http://localhost:3000/patient/book");
+    chooseService();
     cy.get("button").filter(':contains("Available")').first().click();
     cy.contains("Time slot is already taken").should("be.visible");
     cy.location("pathname").should("eq", "/patient/book");

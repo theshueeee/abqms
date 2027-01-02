@@ -210,7 +210,11 @@ export default function PatientReschedulePage() {
                 </section>
 
                 {selected ? (
-                  <AppointmentSlotPicker onSelect={submit} disabled={submitting} />
+                  <AppointmentSlotPicker
+                    target={{ appointment_id: selected.appointment_id }}
+                    onSelect={submit}
+                    disabled={submitting}
+                  />
                 ) : null}
               </>
             )}

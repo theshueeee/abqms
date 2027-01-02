@@ -51,7 +51,7 @@ related: [features/F-06-reschedule-and-cancel.md, api/appointments.md, pages/pat
 ## Integration
 
 - API endpoint(s): `GET /api/appointments` (the patient's own list),
-  `GET /api/appointments/availability` (slot picker),
+  `GET /api/appointments/availability` (slot picker, with the visit's `appointment_id`),
   `PATCH /api/appointments/:id/reschedule` (`F-06`).
 - Request/response data: the reschedule request body is `{ scheduled_datetime }`; the response is
   `{ appointment, reschedules_used, reschedules_remaining }`.

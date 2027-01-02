@@ -687,16 +687,31 @@ export function createAppointmentsRouter(): Router {
       return;
       // Stops availability processing.
     }
+    // Set when moving a visit: it keeps its own doctor and service, even one no longer offered (FR-SVC-04).
+    const appointmentId = request.query.appointment_id;
+    if (appointmentId !== undefined && !z.string().uuid().safeParse(appointmentId).success) {
+      response.status(400).json({ error: "Invalid appointment id" });
+      return;
+    }
 
     try {
       // Runs all availability lookups inside a controlled error handler.
       const [year, month, day] = date.split("-").map(Number);
       // Parses the validated date components into numbers.
+      const moving = appointmentId ? await loadAppointment(appointmentId as string) : null;
+      if (appointmentId && !moving) {
+        response.status(404).json({ error: "Appointment not found" });
+        return;
+      }
+      if (moving && request.auth!.actorType === "patient" && moving.patient_id !== request.auth!.patientId) {
+        response.status(403).json({ error: "Cannot reschedule another appointment" });
+        return;
+      }
       const [appointmentType, doctor] = await Promise.all([
         // Resolves the appointment type and doctor concurrently.
-        resolveAppointmentType(prisma, appointmentTypeId),
+        moving ? moving.appointment_type : resolveAppointmentType(prisma, appointmentTypeId),
         // Uses the requested type or the server's default/fallback type.
-        resolveDoctor(prisma, doctorId),
+        resolveDoctor(prisma, moving?.doctor_id ?? doctorId),
         // Uses the requested doctor or the server's default/fallback doctor.
       ]);
       // Finishes both resolution queries.

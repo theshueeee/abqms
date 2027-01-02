@@ -86,7 +86,7 @@ export default function PatientQueuePage() {
   return (
     <PatientShell active="queue">
       <div className="flex min-h-[calc(100dvh-65px)] p-3 sm:p-5 lg:min-h-[100dvh]">
-        <div className="flex min-w-0 flex-1 flex-col rounded-2xl border-t-4 border-amber-400 bg-[#015b59] p-5 text-white sm:p-8">
+        <div className="flex min-w-0 flex-1 flex-col rounded-2xl bg-[#015b59] p-5 text-white sm:p-8">
           <header className="border-b border-white/10 pb-4">
             <h1 className="text-2xl font-black tracking-tight sm:text-3xl">Live Queue Ticket Tracker</h1>
             <p className="mt-1 flex items-center gap-2 text-base font-semibold text-teal-50">

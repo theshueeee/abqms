@@ -83,12 +83,12 @@ function RecordCard({ record }: { record: VisitRecord }) {
       <p className="mt-2 text-sm font-semibold text-slate-600">
         <time dateTime={record.scheduled_datetime}>{formatVisitTime(record.scheduled_datetime)}</time>
       </p>
-      <p className="mt-1 break-words text-sm text-slate-500">{record.doctor.full_name}</p>
-      <p className="mt-1 text-sm text-slate-500">
+      <p className="mt-1 break-words text-sm text-slate-700">{record.doctor.full_name}</p>
+      <p className="mt-1 text-sm text-slate-700">
         {record.booking_channel === "walk_in" ? "Walk-in" : "Booked online"}
       </p>
       {record.queue_ticket && (
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-slate-700">
           Queue number {record.queue_ticket.queue_number} ·{" "}
           {QUEUE_LABELS[record.queue_ticket.queue_status] ?? record.queue_ticket.queue_status}
         </p>
@@ -104,19 +104,19 @@ function RecordCard({ record }: { record: VisitRecord }) {
         </p>
       ))}
       {record.cancellation_reason && (
-        <p className="mt-1 break-words text-sm text-slate-500">
+        <p className="mt-1 break-words text-sm text-slate-700">
           Cancellation reason: {record.cancellation_reason.reason_text}
         </p>
       )}
       {record.reschedule_logs.length > 0 && (
         <div className="mt-3 border-t border-slate-100 pt-3">
-          <h4 className="text-xs font-black uppercase tracking-wide text-slate-500">Reschedule history</h4>
+          <h4 className="text-xs font-black uppercase tracking-wide text-slate-700">Reschedule history</h4>
           <ul className="mt-2 space-y-2 text-sm text-slate-600">
             {record.reschedule_logs.map((log) => (
               <li key={log.rescheduled_at} className="break-words">
                 Moved from {formatVisitTime(log.old_scheduled_datetime)} to{" "}
                 {formatVisitTime(log.new_scheduled_datetime)}
-                <span className="block text-slate-500">Reason: {log.reason}</span>
+                <span className="block text-slate-700">Reason: {log.reason}</span>
               </li>
             ))}
           </ul>
@@ -136,7 +136,7 @@ function RecordSection({ id, title, empty, records }: {
     <section className="mt-8" aria-labelledby={id}>
       <h2 id={id} className="text-lg font-black text-slate-900">{title}</h2>
       {records.length === 0 ? (
-        <p className="mt-4 text-sm text-slate-500">{empty}</p>
+        <p className="mt-4 text-sm text-slate-700">{empty}</p>
       ) : (
         <ul className="mt-4 grid gap-4">
           {records.map((record) => <RecordCard key={record.appointment_id} record={record} />)}
@@ -187,10 +187,10 @@ export default function PatientRecordsPage() {
             </button>
           </div>
         ) : records === null ? (
-          <p role="status" className="mt-6 text-sm text-slate-500">Loading your records...</p>
+          <p role="status" className="mt-6 text-sm text-slate-700">Loading your records...</p>
         ) : records.length === 0 ? (
           <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center">
-            <p className="text-sm text-slate-500">You have no records yet.</p>
+            <p className="text-sm text-slate-700">You have no records yet.</p>
             <Link href="/patient/book" className="mt-4 inline-flex h-10 items-center justify-center rounded-full bg-[#087b78] px-5 text-sm font-black text-white hover:bg-[#066764]">
               Book an appointment
             </Link>

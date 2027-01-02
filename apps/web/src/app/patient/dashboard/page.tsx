@@ -102,7 +102,7 @@ function AppointmentCard({ appointment, now }: { appointment: Appointment; now: 
           dateTime={scheduled}
           className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-slate-50 text-slate-700"
         >
-          <span aria-hidden="true" className="text-[10px] font-black uppercase tracking-wide">
+          <span aria-hidden="true" className="text-xs font-black uppercase tracking-wide">
             {formatClinicDate(scheduled, { month: "short" }).toUpperCase()}
           </span>
           <span aria-hidden="true" className="text-2xl font-black leading-none">
@@ -111,7 +111,7 @@ function AppointmentCard({ appointment, now }: { appointment: Appointment; now: 
           <span className="sr-only">{fullDate}</span>
         </time>
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <h3 className="text-base font-black text-slate-900">{appointment.appointment_type.appointment_type}</h3>
             <StatusChip status={status} />
           </div>
@@ -121,7 +121,7 @@ function AppointmentCard({ appointment, now }: { appointment: Appointment; now: 
               {formatClinicDate(scheduled, { weekday: "short" })}, {formatClinicTime(scheduled)}
             </span>
           </p>
-          <p className="mt-1 flex items-center gap-2 text-sm text-slate-500">
+          <p className="mt-1 flex items-center gap-2 text-sm text-slate-700">
             <DoctorIcon />
             {appointment.doctor.full_name}
           </p>
@@ -150,7 +150,7 @@ function BookAppointmentButton() {
   return (
     <Link
       href="/patient/book"
-      className="mt-6 inline-flex min-h-16 w-full items-center justify-center gap-3 rounded-full bg-[#045a57] px-3 py-3 text-lg font-bold text-white shadow-lg hover:bg-[#034543] sm:w-auto sm:px-10 sm:text-xl"
+      className="mt-6 inline-flex min-h-16 w-full items-center justify-center gap-3 rounded-full bg-[#045a57] px-3 py-3 text-base font-bold text-white shadow-lg hover:bg-[#034543] sm:w-auto sm:px-10 sm:text-xl"
     >
       <svg viewBox="0 0 24 24" className="h-7 w-7 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
         <rect x="3" y="5" width="18" height="16" rx="2" />
@@ -179,7 +179,7 @@ function QuickActionTile({
       className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-[0_10px_30px_rgba(24,33,31,0.05)] hover:border-[#087b78]/40"
     >
       <span className={`flex h-12 w-12 items-center justify-center rounded-xl ${iconStyle}`}>{icon}</span>
-      <span className="text-base font-normal text-slate-900">{label}</span>
+      <span className="text-lg font-bold text-slate-900">{label}</span>
     </Link>
   );
 }
@@ -195,7 +195,7 @@ function PolicyLimitsPanel({
 }) {
   if (loading) {
     return (
-      <p role="status" className="mt-4 text-sm text-slate-500">
+      <p role="status" className="mt-4 text-sm text-slate-700">
         Loading policy limits...
       </p>
     );
@@ -238,7 +238,7 @@ function PolicyLimitsPanel({
       </div>
       <p className="mt-3 flex items-baseline gap-2">
         <span className="text-2xl font-black text-slate-900">{limits.remaining}</span>
-        <span className="text-sm font-bold text-slate-500">
+        <span className="text-sm font-bold text-slate-700">
           {exhausted ? "No reschedules remaining" : "remaining"}
         </span>
       </p>
@@ -328,16 +328,16 @@ function QueueCard() {
       <div className="flex items-center justify-between gap-4">
         <div>
           <p className="text-base font-black uppercase tracking-[0.12em] text-[#087b78] sm:text-lg">Queue status</p>
-          <h2 id="queue-heading" aria-live="polite" className="mt-2 text-xl font-normal text-slate-900">{heading}</h2>
+          <h2 id="queue-heading" aria-live="polite" className="mt-2 text-2xl font-bold text-slate-900">{heading}</h2>
         </div>
-        {chip && <span className="rounded-full border border-slate-200 px-3 py-1 text-xs font-bold text-slate-500">{chip}</span>}
+        {chip && <span className="rounded-full border border-slate-200 px-3 py-1 text-xs font-bold text-slate-700">{chip}</span>}
       </div>
       <div className="mt-8 border-t border-slate-100 pt-8 text-center">
         {outOfDate && (
           <p role="status" className="mb-4 text-sm font-semibold text-amber-700">This may be out of date.</p>
         )}
         {state.view === "loading" ? (
-          <p role="status" className="text-sm text-slate-500">Loading your queue...</p>
+          <p role="status" className="text-sm text-slate-700">Loading your queue...</p>
         ) : state.view === "error" ? (
           <div role="alert" className="text-sm text-red-700">
             <p>{state.message}</p>
@@ -346,7 +346,7 @@ function QueueCard() {
             </button>
           </div>
         ) : (
-          <p className="text-base text-slate-700">You have no active queue ticket today.</p>
+          <p className="text-lg font-semibold text-slate-900">You get a queue number when you check in for your appointment.</p>
         )}
         <BookAppointmentButton />
       </div>
@@ -498,7 +498,7 @@ export default function PatientDashboardPage() {
           </div>
         </section>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
           <section aria-labelledby="upcoming-heading">
             <div className="flex items-center justify-between gap-3">
               <h2 id="upcoming-heading" className="text-lg font-black text-slate-900">
@@ -510,7 +510,7 @@ export default function PatientDashboardPage() {
             </div>
 
             {loadingAppointments ? (
-              <p role="status" className="mt-4 text-sm text-slate-500">Loading appointments...</p>
+              <p role="status" className="mt-4 text-sm text-slate-700">Loading appointments...</p>
             ) : appointmentError ? (
               <div role="alert" className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
                 <p>{appointmentError}</p>
@@ -524,7 +524,7 @@ export default function PatientDashboardPage() {
               </div>
             ) : upcoming.length === 0 ? (
               <div className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center">
-                <p className="text-base text-slate-700">No upcoming appointments.</p>
+                <p className="text-lg font-semibold text-slate-900">No upcoming appointments.</p>
                 <BookAppointmentButton />
               </div>
             ) : (

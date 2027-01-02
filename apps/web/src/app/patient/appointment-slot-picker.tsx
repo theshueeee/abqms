@@ -158,7 +158,7 @@ export function AppointmentSlotPicker({
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-7 text-center text-xs font-bold text-slate-400" aria-hidden="true">
+      <div className="mt-6 grid grid-cols-7 text-center text-xs font-bold text-slate-600" aria-hidden="true">
         {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
           <span key={day}>{day}</span>
         ))}
@@ -196,7 +196,7 @@ export function AppointmentSlotPicker({
           Available slots for {formatDate(parseLocalDate(selectedDate))}
         </h2>
         {loadingSlots ? (
-          <p role="status" className="mt-4 text-sm text-slate-500">
+          <p role="status" className="mt-4 text-sm text-slate-700">
             Loading available slots...
           </p>
         ) : error ? (
@@ -204,7 +204,7 @@ export function AppointmentSlotPicker({
             {error}
           </p>
         ) : gridSlots.length === 0 ? (
-          <p className="mt-4 text-sm text-slate-500">
+          <p className="mt-4 text-sm text-slate-700">
             No PM slots are available for this date. Choose another date.
           </p>
         ) : (
@@ -223,7 +223,7 @@ export function AppointmentSlotPicker({
                   className={`rounded-2xl border px-4 py-4 text-left ${
                     available
                       ? "border-[#087b78] bg-[#087b78] text-white hover:bg-[#066764]"
-                      : "border-slate-200 bg-slate-50 text-slate-400"
+                      : "border-slate-200 bg-slate-50 text-slate-600"
                   } disabled:cursor-not-allowed`}
                 >
                   <span className="block text-base font-black">{formatClinicTime(value)}</span>

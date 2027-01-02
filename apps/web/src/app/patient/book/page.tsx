@@ -100,10 +100,10 @@ export default function PatientBookingPage() {
               {["Service", "Time", "Confirm"].map((label, index) => (
                 <li key={label} className="flex flex-1 items-center">
                   <div className="flex flex-col items-center">
-                    <span className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-black ${index < 1 ? "bg-[#087b78] text-white" : index === 1 ? "border-2 border-[#087b78] bg-white text-[#087b78]" : "border border-slate-300 bg-white text-slate-400"}`}>
+                    <span className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-black ${index < 1 ? "bg-[#087b78] text-white" : index === 1 ? "border-2 border-[#087b78] bg-white text-[#087b78]" : "border border-slate-300 bg-white text-slate-600"}`}>
                       {index < 1 ? "✓" : index + 1}
                     </span>
-                    <span className={`mt-2 text-sm font-bold ${index === 1 ? "text-slate-900" : "text-slate-400"}`}>{label}</span>
+                    <span className={`mt-2 text-sm font-bold ${index === 1 ? "text-slate-900" : "text-slate-600"}`}>{label}</span>
                   </div>
                   {index < 2 ? <span className={`mb-6 h-px flex-1 ${index === 0 ? "bg-[#087b78]" : "bg-slate-300"}`} /> : null}
                 </li>

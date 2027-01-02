@@ -148,7 +148,7 @@ export default function PatientReschedulePage() {
             ) : null}
 
             {loading ? (
-              <p role="status" className="mt-6 text-sm text-slate-500">
+              <p role="status" className="mt-6 text-sm text-slate-700">
                 Loading your appointments...
               </p>
             ) : loadError ? (
@@ -157,7 +157,7 @@ export default function PatientReschedulePage() {
               </p>
             ) : reschedulable.length === 0 ? (
               <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center">
-                <p className="text-sm text-slate-500">No upcoming appointments to reschedule.</p>
+                <p className="text-sm text-slate-700">No upcoming appointments to reschedule.</p>
                 <Link
                   href="/patient/book"
                   className="mt-4 inline-flex h-10 items-center justify-center rounded-full bg-[#087b78] px-5 text-sm font-black text-white"
@@ -194,7 +194,7 @@ export default function PatientReschedulePage() {
                               </span>
                               <span
                                 className={`mt-1 block text-sm ${
-                                  isSelected ? "text-white/80" : "text-slate-500"
+                                  isSelected ? "text-white/80" : "text-slate-700"
                                 }`}
                               >
                                 {formatClinicDate(appointment.scheduled_datetime)} ·{" "}

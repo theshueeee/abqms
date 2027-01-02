@@ -1,6 +1,5 @@
 // BR-02: a patient may reschedule only while fewer than 5 reschedules fall
-// within a rolling 30-day window. The 6th inside the window is refused and
-// the account is flagged (handled by the caller).
+// within a rolling 30-day window. The 6th inside the window is refused.
 //
 // RescheduleLog is the authoritative store (OQ-03). The window is rolling:
 // rescheduled_at > now - 30 days, exclusive lower bound, evaluated in UTC

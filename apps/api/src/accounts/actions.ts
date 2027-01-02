@@ -1,24 +1,19 @@
 import { AccountStatus, ModerationActionType, Prisma, SuspensionOutcome } from "@prisma/client";
 import { prisma } from "../db";
 import { mapStatusFromOutcome } from "../moderation/mapping";
+import { signalReason } from "../moderation/signals";
 import { clinicNow } from "../queue/routes";
 import { decideSummary, lockModeration, openSummary } from "./ai-summary";
-import { isSuggested } from "./review";
+import { behaviourOf, isSuggested } from "./review";
 
-// F-12, F-19 and F-20 review actions. Each action runs in one transaction under a
-// patient-scoped advisory lock, re-reads the account inside it, and writes the
-// SuspensionRecord/Patient change together with one ModerationAction
-// (FR-MED-16, FR-MED-17). Flagging is the exception: its SuspensionRecord is
-// already the timeline event, so it writes no ModerationAction.
+// The two account review actions: suspend a suggested account, and unsuspend it. Each runs in one
+// transaction under a patient-scoped advisory lock, re-reads the account inside it, and writes the
+// SuspensionRecord/Patient change together with one ModerationAction (FR-MED-16, FR-MED-17).
 
-type RecordAction = "suspend" | "warn" | "keep_suspended" | "reinstate";
-export type ReviewAction = RecordAction | "flag" | "dismiss_suggestion";
+export type ReviewAction = "suspend" | "reinstate";
 
 export type ActionInput = {
   staffId: string;
-  notes?: string;
-  // The suspension reason (F-12 contract) or the flagging reason (FR-AIR-04).
-  reason?: string;
   // The status the reviewer saw. A different status means another admin acted first.
   expectedStatus?: AccountStatus;
   // The AI summary on screen when the admin acted (FR-AIR-10).
@@ -26,7 +21,7 @@ export type ActionInput = {
 };
 
 export type ActionResult =
-  | { kind: "ok"; action: ModerationActionType | "flagged"; suspension: Prisma.SuspensionRecordGetPayload<object> | null }
+  | { kind: "ok"; action: "suspended" | "reinstated"; suspension: Prisma.SuspensionRecordGetPayload<object> }
   | { kind: "not_found" }
   | { kind: "changed" }
   | { kind: "conflict"; error: string };
@@ -34,66 +29,6 @@ export type ActionResult =
 export const CHANGED_ERROR = "Account changed. Reload and try again.";
 
 type Tx = Prisma.TransactionClient;
-
-// The records a review resolves: every open record of the current state, so a
-// patient flagged several times is not left with stray pending records.
-async function openRecords(tx: Tx, patientId: string, outcome: SuspensionOutcome) {
-  return tx.suspensionRecord.findMany({
-    where: { patient_id: patientId, outcome },
-    orderBy: { flagged_at: "desc" },
-    select: { suspension_id: true },
-  });
-}
-
-type Plan = {
-  from: SuspensionOutcome | null;
-  to: SuspensionOutcome | null;
-  action: ModerationActionType;
-  patientData: Prisma.PatientUpdateInput | null;
-};
-
-function planFor(action: RecordAction, status: AccountStatus, input: ActionInput): Plan | { error: string } {
-  switch (action) {
-    case "suspend":
-      if (status === "suspended") return { error: "Account is already suspended" };
-      if (status !== "flagged") return { error: "No pending flag to review" };
-      return {
-        from: SuspensionOutcome.pending,
-        to: SuspensionOutcome.suspended,
-        action: ModerationActionType.suspended,
-        patientData: { account_status: mapStatusFromOutcome(SuspensionOutcome.suspended), suspension_reason: input.reason },
-      };
-    case "warn":
-      if (status !== "flagged" && status !== "suspended") return { error: "Account has nothing to warn about" };
-      return {
-        from: status === "flagged" ? SuspensionOutcome.pending : SuspensionOutcome.suspended,
-        to: SuspensionOutcome.warned,
-        action: ModerationActionType.warned,
-        patientData: { account_status: mapStatusFromOutcome(SuspensionOutcome.warned), suspension_reason: null },
-      };
-    case "keep_suspended":
-      if (status !== "suspended") return { error: "Account has no active suspension to review" };
-      return { from: null, to: null, action: ModerationActionType.kept_suspended, patientData: null };
-    case "reinstate":
-      if (status === "suspended") {
-        return {
-          from: SuspensionOutcome.suspended,
-          to: SuspensionOutcome.reinstated,
-          action: ModerationActionType.reinstated,
-          patientData: { account_status: mapStatusFromOutcome(SuspensionOutcome.reinstated) },
-        };
-      }
-      if (status === "flagged") {
-        return {
-          from: SuspensionOutcome.pending,
-          to: SuspensionOutcome.reinstated,
-          action: ModerationActionType.flag_cleared,
-          patientData: { account_status: mapStatusFromOutcome(SuspensionOutcome.reinstated), suspension_reason: null },
-        };
-      }
-      return { error: "Account has no active suspension to review" };
-  }
-}
 
 // One instant for the record review and the action, so the timeline can pair them.
 // It is kept strictly after the patient's previous action (safe under the lock),
@@ -108,40 +43,54 @@ async function nextInstant(tx: Tx, patientId: string): Promise<Date> {
   return previous && previous.created_at >= now ? new Date(previous.created_at.getTime() + 1) : now;
 }
 
-// FR-AIR-04: an admin raises a flag; the account then goes through the usual F-19 review.
-async function flagAccount(tx: Tx, patientId: string, status: AccountStatus, reason: string): Promise<ActionResult> {
-  if (status !== "active") return { kind: "conflict", error: "Only an active account can be flagged" };
+async function suspend(tx: Tx, patientId: string, status: AccountStatus, staffId: string): Promise<ActionResult> {
+  if (status === "suspended") return { kind: "conflict", error: "Account is already suspended" };
+  const now = clinicNow();
+  if (!(await isSuggested(tx, patientId, now))) return { kind: "conflict", error: "Account is not suggested for review" };
+
+  const at = await nextInstant(tx, patientId);
+  const reviewed = { outcome: SuspensionOutcome.suspended, reviewed_by_staff_id: staffId, reviewed_at: at };
+  // Closes any flag left from before flagging was removed.
+  await tx.suspensionRecord.updateMany({ where: { patient_id: patientId, outcome: SuspensionOutcome.pending }, data: reviewed });
+  // The reason is the counts that put the account in Suggested.
+  const reason = signalReason((await behaviourOf(tx, [patientId], now)).get(patientId)!.counts);
   const suspension = await tx.suspensionRecord.create({
-    data: {
-      patient_id: patientId,
-      flagging_reason: reason,
-      triggered_by: "staff",
-      outcome: SuspensionOutcome.pending,
-      flagged_at: await nextInstant(tx, patientId),
-    },
+    data: { patient_id: patientId, flagging_reason: reason, triggered_by: "staff", flagged_at: at, ...reviewed },
   });
   await tx.patient.update({
     where: { patient_id: patientId },
-    data: { account_status: mapStatusFromOutcome(SuspensionOutcome.pending), suspension_reason: reason },
+    data: { account_status: mapStatusFromOutcome(SuspensionOutcome.suspended), suspension_reason: reason },
   });
-  return { kind: "ok", action: "flagged", suspension };
-}
-
-// FR-AIR-03: the dismissal is a review decision, so the patient returns only after a new incident.
-async function dismissSuggestion(tx: Tx, patientId: string, input: ActionInput): Promise<ActionResult> {
-  if (!(await isSuggested(tx, patientId, clinicNow()))) {
-    return { kind: "conflict", error: "Account is not suggested for review" };
-  }
   await tx.moderationAction.create({
     data: {
-      patient_id: patientId,
-      action: ModerationActionType.suggestion_dismissed,
-      staff_id: input.staffId,
-      notes: input.notes ?? null,
-      created_at: await nextInstant(tx, patientId),
+      patient_id: patientId, suspension_id: suspension.suspension_id, action: ModerationActionType.suspended, staff_id: staffId, created_at: at,
     },
   });
-  return { kind: "ok", action: ModerationActionType.suggestion_dismissed, suspension: null };
+  return { kind: "ok", action: "suspended", suspension };
+}
+
+async function reinstate(tx: Tx, patientId: string, status: AccountStatus, staffId: string): Promise<ActionResult> {
+  const open = { patient_id: patientId, outcome: SuspensionOutcome.suspended };
+  const latest = status === "suspended" ? await tx.suspensionRecord.findFirst({ where: open, orderBy: { flagged_at: "desc" } }) : null;
+  if (!latest) return { kind: "conflict", error: "Account is not suspended" };
+
+  const at = await nextInstant(tx, patientId);
+  // Every open suspension is resolved, so none is left behind.
+  await tx.suspensionRecord.updateMany({
+    where: open,
+    data: { outcome: SuspensionOutcome.reinstated, reviewed_by_staff_id: staffId, reviewed_at: at },
+  });
+  await tx.patient.update({
+    where: { patient_id: patientId },
+    data: { account_status: mapStatusFromOutcome(SuspensionOutcome.reinstated), suspension_reason: null },
+  });
+  await tx.moderationAction.create({
+    data: {
+      patient_id: patientId, suspension_id: latest.suspension_id, action: ModerationActionType.reinstated, staff_id: staffId, created_at: at,
+    },
+  });
+  const suspension = await tx.suspensionRecord.findUniqueOrThrow({ where: { suspension_id: latest.suspension_id } });
+  return { kind: "ok", action: "reinstated", suspension };
 }
 
 async function applyAction(tx: Tx, patientId: string, action: ReviewAction, input: ActionInput): Promise<ActionResult> {
@@ -149,41 +98,9 @@ async function applyAction(tx: Tx, patientId: string, action: ReviewAction, inpu
     where: { patient_id: patientId, erased_at: null },
     select: { account_status: true },
   });
-  if (!patient) return { kind: "not_found" as const };
-  if (input.expectedStatus && input.expectedStatus !== patient.account_status) return { kind: "changed" as const };
-
-  if (action === "flag") return flagAccount(tx, patientId, patient.account_status, input.reason!);
-  if (action === "dismiss_suggestion") return dismissSuggestion(tx, patientId, input);
-
-  const plan = planFor(action, patient.account_status, input);
-  if ("error" in plan) return { kind: "conflict" as const, error: plan.error };
-
-  const records = plan.from ? await openRecords(tx, patientId, plan.from) : await openRecords(tx, patientId, SuspensionOutcome.suspended);
-  if (plan.from && records.length === 0) {
-    return { kind: "conflict" as const, error: action === "suspend" ? "No pending flag to review" : "Account has no active suspension to review" };
-  }
-  const latestId = records[0]?.suspension_id ?? null;
-  const reviewedAt = await nextInstant(tx, patientId);
-
-  if (plan.from && plan.to) {
-    await tx.suspensionRecord.updateMany({
-      where: { suspension_id: { in: records.map((record) => record.suspension_id) } },
-      data: { outcome: plan.to, reviewed_by_staff_id: input.staffId, reviewed_at: reviewedAt, admin_notes: input.notes ?? null },
-    });
-  }
-  if (plan.patientData) await tx.patient.update({ where: { patient_id: patientId }, data: plan.patientData });
-  await tx.moderationAction.create({
-    data: {
-      patient_id: patientId,
-      suspension_id: latestId,
-      action: plan.action,
-      staff_id: input.staffId,
-      notes: input.notes ?? input.reason ?? null,
-      created_at: reviewedAt,
-    },
-  });
-  const suspension = latestId ? await tx.suspensionRecord.findUnique({ where: { suspension_id: latestId } }) : null;
-  return { kind: "ok" as const, action: plan.action, suspension };
+  if (!patient) return { kind: "not_found" };
+  if (input.expectedStatus && input.expectedStatus !== patient.account_status) return { kind: "changed" };
+  return (action === "suspend" ? suspend : reinstate)(tx, patientId, patient.account_status, input.staffId);
 }
 
 export async function runReviewAction(patientId: string, action: ReviewAction, input: ActionInput): Promise<ActionResult> {

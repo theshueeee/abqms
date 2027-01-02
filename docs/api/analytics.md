@@ -36,7 +36,7 @@ The request is read-only and is not audited.
     "walk_ins": { "count": 47, "baseline_avg": 42.0, "delta_pct": 12 },
     "no_show": { "rate": 8.3, "no_shows": 1, "due": 12, "target": 5 },
     "avg_wait": { "minutes": 22, "compare_date": "2030-02-12", "compare_minutes": 25, "delta_minutes": -3 },
-    "flagged_accounts": { "count": 3 }
+    "suggested_accounts": { "count": 3 }
   },
   "daily_volume": [
     { "date": "2030-02-11", "weekday": 1, "total": 30, "online": 8, "walk_in": 22, "no_shows": 1 }

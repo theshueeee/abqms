@@ -29,15 +29,11 @@ export function Avatar({ name, large = false }: { name: string; large?: boolean 
 
 const STATUS_STYLES: Record<ReviewStatus, string> = {
   suspended: "border-red-200 bg-red-50 text-red-700",
-  flagged: "border-amber-200 bg-amber-50 text-amber-800",
-  warned: "border-amber-400 bg-white text-amber-800",
   active: "border-teal-200 bg-teal-50 text-teal-800",
 };
 
 const STATUS_LABELS: Record<ReviewStatus, string> = {
   suspended: "Suspended",
-  flagged: "Flagged",
-  warned: "Warned",
   active: "Active",
 };
 
@@ -60,9 +56,9 @@ function signalText(signals: Signals, key: SignalKey): string {
   return `${count} ${SIGNAL_TEXT[key][count === 1 ? 0 : 1]}`;
 }
 
-/** "3 no-shows, 1 late cancellation in 90 days": every non-zero count among `keys`. */
-export function signalSummary(signals: Signals, keys: SignalKey[] = ["no_shows", "late_cancellations", "reschedules"]): string {
-  const parts = keys.filter((key) => signals[key] > 0).map((key) => signalText(signals, key));
+/** "3 no-shows, 1 late cancellation in 90 days": every non-zero count. */
+export function signalSummary(signals: Signals): string {
+  const parts = (["no_shows", "late_cancellations", "reschedules"] as const).filter((key) => signals[key] > 0).map((key) => signalText(signals, key));
   return parts.length ? `${parts.join(", ")} in ${signals.window_days} days` : `No issues in ${signals.window_days} days`;
 }
 
@@ -132,11 +128,8 @@ function LastAction({ action }: { action: ReviewItem["last_action"] }) {
 }
 
 const EMPTY_TEXT: Record<ReviewTab, string> = {
-  all: "No accounts need review.",
   suggested: "No suggested accounts right now.",
-  flagged: "No flagged accounts.",
   suspended: "No suspended accounts.",
-  warned: "No warnings in the last 90 days.",
 };
 
 type TableProps = {
@@ -184,7 +177,7 @@ export function ReviewTable({ items, loading, tab, query, selectedId, onSelect }
           <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
             <th scope="col" className="px-5 py-3">Patient</th>
             <th scope="col" className="px-3 py-3">IC Number</th>
-            <th scope="col" className="px-3 py-3">Flags / Issues</th>
+            <th scope="col" className="px-3 py-3">Issues</th>
             <th scope="col" className="px-3 py-3">Last Action</th>
           </tr>
         </thead>

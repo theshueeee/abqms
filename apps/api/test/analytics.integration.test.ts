@@ -9,7 +9,7 @@ import { prisma } from "../src/db";
 import { consent } from "./fixtures";
 
 // The dashboard reads clinic-wide data, so the seed lives in 2041, which no other test uses, and this
-// file runs on its own (package.json test:unit) so the flagged-account count can't race other files.
+// file runs on its own (package.json test:unit) so the suggested-account count can't race other files.
 const marker = `analytics-test-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const password = "correct horse battery staple";
 const D = "2041-03-13"; // Wednesday. Week 11–17 Mar; window 18 Feb – 17 Mar; baseline 6 Mar, 27 Feb, 20 Feb, 13 Feb.
@@ -251,21 +251,27 @@ test("average wait is the mean of called_at − arrival, compared with the lates
   assert.deepEqual(body.kpis.avg_wait, { minutes: 20, compare_date: "2041-03-06", compare_minutes: 25, delta_minutes: -5 });
 });
 
-test("flagged accounts counts patients flagged now", async () => {
-  const before = (await dashboard()).body.kpis.flagged_accounts.count;
-  for (const suffix of ["f1", "f2"]) {
-    await prisma.patient.create({
+test("suggested accounts counts patients suggested for review now, and not suspended ones", async () => {
+  const before = (await dashboard()).body.kpis.suggested_accounts.count;
+  for (const [suffix, account_status] of [["s1", "active"], ["s2", "active"], ["s3", "suspended"]] as const) {
+    const patient = await prisma.patient.create({
       data: {
         full_name: `${marker} ${suffix}`,
         email: `${marker}-${suffix}@example.com`,
         phone_number: "0120000000",
         password_hash: "unused",
         date_of_birth: new Date("1990-01-01"),
-        account_status: "flagged",
+        account_status,
       },
     });
+    await prisma.appointment.createMany({
+      data: [1, 2].map((days) => ({
+        patient_id: patient.patient_id, appointment_type_id: typeId, doctor_id: doctorA, booking_channel: BookingChannel.online,
+        status: AppointmentStatus.no_show, scheduled_datetime: new Date(Date.now() - days * 24 * 60 * 60 * 1000),
+      })),
+    });
   }
-  assert.equal((await dashboard()).body.kpis.flagged_accounts.count, before + 2);
+  assert.equal((await dashboard()).body.kpis.suggested_accounts.count, before + 2);
 });
 
 test("daily volume covers Mon–Fri plus a weekend day only when it has visits; the week ends are inclusive", async () => {

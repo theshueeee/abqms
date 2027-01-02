@@ -37,7 +37,7 @@ export type SignalCounts = { late_cancellations: number; no_shows: number; resch
 
 export type ConcernLevel = "low" | "medium" | "high";
 
-// FR-AIR-01 (F-20): a fixed rule over the 90-day counts. Reschedules are left out; BR-02 covers them.
+// FR-AIR-01 (F-20): a fixed rule over the 90-day counts. Reschedules are left out; BR-02 limits them.
 export function concernLevel({ no_shows, late_cancellations }: SignalCounts): ConcernLevel {
   const combined = no_shows + late_cancellations;
   if (no_shows >= 3 || combined >= 5) return "high";
@@ -54,4 +54,12 @@ export function strongestSignal(counts: SignalCounts): keyof SignalCounts | null
     if (counts[key] > 0 && (best === null || counts[key] > counts[best])) best = key;
   }
   return best;
+}
+
+/** "3 no-shows, 1 late cancellation in 90 days": the reason saved with a suspension. */
+export function signalReason({ no_shows, late_cancellations }: SignalCounts): string {
+  const parts: string[] = [];
+  if (no_shows) parts.push(`${no_shows} ${no_shows === 1 ? "no-show" : "no-shows"}`);
+  if (late_cancellations) parts.push(`${late_cancellations} ${late_cancellations === 1 ? "late cancellation" : "late cancellations"}`);
+  return `${parts.join(", ")} in ${SIGNAL_WINDOW_DAYS} days`;
 }

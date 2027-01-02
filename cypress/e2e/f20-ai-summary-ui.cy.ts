@@ -7,7 +7,7 @@ const other = "50000000-0000-4000-8000-000000000022";
 const summary = {
   summary_id: "60000000-0000-4000-8000-000000000001",
   summary: "Three visits were missed in <b>two weeks</b>.",
-  suggested_action: "flag",
+  suggested_action: "suspend",
   created_at: "2030-10-12T02:00:00.000Z",
 };
 
@@ -17,12 +17,12 @@ const patient = (patientId: string, name: string, status = "active") => ({
 });
 const row = (person: ReturnType<typeof patient>) => ({ patient: person, review_status: person.account_status, signals, concern: "high", last_action: null });
 const aiman = patient(id, "Aiman Hakim");
-const bella = patient(other, "Bella Tan", "flagged");
+const bella = patient(other, "Bella Tan", "suspended");
 
 function mock(ai: object | undefined = { enabled: true, decided: 0, followed: 0 }, saved: object | null = null) {
   cy.intercept("GET", "/api/auth/me", { body: { user: { id: "staff", role: "admin" } } });
   cy.intercept("GET", "/api/accounts/review*", {
-    body: { items: [row(aiman), row(bella)], counts: { all: 1, suggested: 1, flagged: 1, suspended: 0, warned: 0 }, page: 1, page_size: 10, total: 2, ai },
+    body: { items: [row(aiman), row(bella)], counts: { suggested: 1, suspended: 1 }, page: 1, page_size: 10, total: 2, ai },
   }).as("review");
   for (const person of [aiman, bella]) {
     cy.intercept("GET", `/api/accounts/${person.patient_id}/timeline`, {
@@ -52,16 +52,14 @@ describe("F-20 AI summary", () => {
     cy.visit(`${web}/staff/compliance`);
     open();
     card().contains("button", "Summarise with AI").then(() => expect(calls).to.equal(0));
-    cy.get("#mediation-notes").type("Half-written note");
     card().contains("button", "Summarise with AI").click();
     card().contains("button", "Summarising...").should("be.disabled");
-    cy.contains("button", "Flag account").should("be.enabled");
+    cy.contains("button", "Suspend Account").should("be.enabled");
     cy.wait("@ai");
-    card().should("contain", "Three visits were missed in <b>two weeks</b>.").and("contain", "Suggested action: Flag account")
+    card().should("contain", "Three visits were missed in <b>two weeks</b>.").and("contain", "Suggested action: Suspend Account")
       .and("contain", "AI-generated. Check the timeline before deciding.").find("button").should("not.exist");
     cy.get('[role="dialog"]').should("contain", "High concern").and("contain", "3 no-shows, 1 late cancellation in 90 days");
-    // FR-AIR-08: nothing is pressed, preselected or prefilled.
-    cy.get("#mediation-notes").should("have.value", "Half-written note");
+    // FR-AIR-08: nothing is pressed.
     cy.get('[role="alertdialog"]').should("not.exist");
   });
 
@@ -70,9 +68,10 @@ describe("F-20 AI summary", () => {
     cy.visit(`${web}/staff/compliance`);
     open();
     card().should("contain", "Three visits were missed");
-    cy.intercept("PATCH", `/api/accounts/${id}/dismiss-suggestion`, { body: { action: "suggestion_dismissed" } }).as("dismiss");
-    cy.contains("button", "Dismiss").click();
-    cy.wait("@dismiss").its("request.body").should("deep.equal", { expected_status: "active", summary_id: summary.summary_id });
+    cy.intercept("PATCH", `/api/accounts/${id}/suspend`, { body: { action: "suspended" } }).as("suspend");
+    cy.contains("button", "Suspend Account").click();
+    cy.get('[role="alertdialog"]').contains("button", "Confirm").click();
+    cy.wait("@suspend").its("request.body").should("deep.equal", { expected_status: "active", summary_id: summary.summary_id });
   });
 
   it("explains a failure, offers Try again and keeps the review working", () => {
@@ -83,8 +82,7 @@ describe("F-20 AI summary", () => {
     card().contains("button", "Summarise with AI").click();
     cy.wait("@limit");
     card().contains('[role="alert"]', "The AI service has reached its limit.");
-    cy.contains("button", "Flag account").should("be.enabled");
-    cy.contains("button", "Dismiss").should("be.enabled");
+    cy.contains("button", "Suspend Account").should("be.enabled");
     cy.intercept("POST", `/api/accounts/${id}/ai-summary`, { body: { ai_summary: summary } });
     card().contains("button", "Try again").click();
     card().should("contain", "Three visits were missed").find('[role="alert"]').should("not.exist");
@@ -106,7 +104,7 @@ describe("F-20 AI summary", () => {
     mock({ enabled: false, decided: 0, followed: 0 });
     cy.visit(`${web}/staff/compliance`);
     open();
-    cy.contains("button", "Flag account");
+    cy.contains("button", "Suspend Account");
     card().should("not.exist");
     cy.contains("AI suggestions").should("not.exist");
   });

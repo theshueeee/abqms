@@ -4,12 +4,12 @@ import { consent, adminEmail, adminPassword, signInAsAdmin, web } from "../suppo
 // Needs a disposable database; see "Walk-in end-to-end tests" in readme.md.
 // The test API runs at 11:00 clinic time on 10 February 2030.
 (adminEmail && adminPassword ? describe : describe.skip)("F-19 suspension mediation, end to end", () => {
-  it("BR-02 breach → flagged → suspend → keep suspended → warn → the patient can book", () => {
+  it("late cancellations → suggested → suspend → unsuspend → the patient can book", () => {
     const unique = Date.now();
     const patientName = `Mediation Patient ${unique}`;
     const email = `mediation-${unique}@example.com`;
     const password = "a-long-patient-password";
-    const slot = (hour: number, minute: number) => new Date(Date.UTC(2030, 1, 20, hour - 8, minute)).toISOString();
+    const slot = (hour: number, minute: number) => new Date(Date.UTC(2030, 1, 10, hour - 8, minute)).toISOString();
 
     cy.request("POST", `${web}/api/auth/login`, { email: adminEmail, password: adminPassword });
     cy.request("POST", `${web}/api/doctors`, { full_name: `Dr Mediation ${unique}` }).then(({ body }) => {
@@ -20,54 +20,34 @@ import { consent, adminEmail, adminPassword, signInAsAdmin, web } from "../suppo
         phone_number: "0123456789",
         date_of_birth: "1990-05-05",
         password,
+      }).then(({ body: signup }) => {
+        // The test day is a Sunday, which only staff can book (FR-BOOK-12).
+        cy.request("POST", `${web}/api/auth/login`, { email: adminEmail, password: adminPassword });
+        // Cancelling a visit less than 24 hours ahead is a late cancellation; three make a suggestion.
+        cy.request(`${web}/api/cancellation-reasons`).then(({ body: { cancellation_reasons: reasons } }) => {
+          for (const hour of [13, 14, 15]) {
+            cy.request("POST", `${web}/api/appointments`, { scheduled_datetime: slot(hour, 0), doctor_id: doctorId, patient_id: signup.user.id }).then(({ body: booked }) => {
+              cy.request("PATCH", `${web}/api/appointments/${booked.appointment.appointment_id}/cancel`, { cancellation_reason_id: reasons[0].reason_id });
+            });
+          }
+        });
       });
-      cy.request("POST", `${web}/api/auth/login`, { email, password });
-      cy.request("POST", `${web}/api/appointments`, { scheduled_datetime: slot(12, 0), doctor_id: doctorId }).then(({ body: booked }) => {
-        const appointmentId: string = booked.appointment.appointment_id;
-        // Five reschedules use the BR-02 budget; the sixth is refused and flags the account.
-        const times: [number, number][] = [[12, 30], [13, 0], [13, 30], [14, 0], [14, 30]];
-        for (const [hour, minute] of times) {
-          cy.request("PATCH", `${web}/api/appointments/${appointmentId}/reschedule`, { scheduled_datetime: slot(hour, minute) });
-        }
-        cy.request({
-          method: "PATCH",
-          url: `${web}/api/appointments/${appointmentId}/reschedule`,
-          body: { scheduled_datetime: slot(15, 0) },
-          failOnStatusCode: false,
-        }).its("status").should("eq", 409);
-      });
+      cy.clearCookies();
 
       signInAsAdmin();
-      cy.get('[role="tab"]').contains("Flagged").click();
       cy.get('input[type="search"]').type(patientName);
-      cy.contains("tr", patientName).should("contain", "5 reschedules").and("contain", "System flagged").click();
+      cy.contains("tr", patientName).should("contain", "3 late cancellations").and("contain", "Medium concern").click();
 
       const panel = () => cy.get('[role="dialog"]');
-      panel().contains("Status: Flagged");
-      panel().contains("Flagged automatically");
-      panel().contains("BR-02 reschedule limit exceeded");
-
-      cy.get("#mediation-notes").type("Six reschedule attempts in a week.");
       cy.contains("button", "Suspend Account").click();
       cy.get('[role="alertdialog"]').contains("button", "Confirm").click();
       cy.contains('[role="status"]', `Account suspended: ${patientName}`);
       panel().contains("Status: Suspended");
 
-      cy.get("#mediation-notes").type("Left a voicemail.");
-      cy.contains("button", "Keep Suspended").click();
-      cy.contains('[role="status"]', `Suspension kept for ${patientName}`);
-      panel().contains("ol li", "Kept suspended").should("contain", "Left a voicemail.");
-
-      cy.get("#mediation-notes").type("Patient agreed to book carefully.");
-      cy.contains("button", "Issue Warning").click();
-      cy.get('[role="alertdialog"]').contains("button", "Confirm").click();
-      cy.contains('[role="status"]', `Warning issued to ${patientName}`);
-      panel().contains("Status: Warned");
+      cy.contains("button", "Unsuspend Account").click();
+      cy.contains('[role="status"]', `Account unsuspended: ${patientName}`);
+      panel().contains("Status: Active");
       panel().contains("No action needed. Showing history only.");
-
-      cy.get('[aria-label="Close review"]').click();
-      cy.get('[role="tab"]').contains("Warned").click();
-      cy.contains("tr", patientName).should("contain", `Warned by`);
 
       cy.request("POST", `${web}/api/auth/login`, { email, password });
       cy.request("POST", `${web}/api/appointments`, {

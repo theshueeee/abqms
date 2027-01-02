@@ -47,7 +47,6 @@ endpoint is left alone with the same answer. `204` · `400` · `401` · `403` st
 |---|---|---|---|
 | Booking confirmed | after a successful `POST /appointments` or `POST /appointments/:id/follow-up` | push | `FR-NOTIF-01` |
 | Your appointment is tomorrow | from 08:00 clinic time on the day before | push | `FR-NOTIF-02` |
-| Your account has a warning | after `PATCH /accounts/:id/warn` | push | `FR-NOTIF-15` |
 | Reset your password | after `POST /auth/forgot-password` for a known account | email | `FR-NOTIF-14` |
 
 A push message is JSON `{ title, body, url, tag }`; the service worker shows it and opens `url` when tapped.

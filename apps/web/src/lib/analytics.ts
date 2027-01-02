@@ -11,7 +11,7 @@ export type Dashboard = {
     walk_ins: { count: number; baseline_avg: number; delta_pct: number | null };
     no_show: { rate: number; no_shows: number; due: number; target: number };
     avg_wait: { minutes: number | null; compare_date: string | null; compare_minutes: number | null; delta_minutes: number | null };
-    flagged_accounts: { count: number };
+    suggested_accounts: { count: number };
   };
   daily_volume: { date: string; weekday: number; total: number; online: number; walk_in: number; no_shows: number }[];
   visits_by_doctor: { total: number; doctors: { doctor_id: string; name: string; visits: number }[] };

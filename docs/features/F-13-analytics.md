@@ -13,6 +13,8 @@ last_verified: 2026-12-22
 
 # F-13 — Analytics Dashboard
 
+> **Changed by `F-25` (2027-01-03):** the dashboard tile counts suggested accounts, not flagged ones. See `features/F-25-simpler-account-review.md`.
+
 ## Purpose
 
 Show the clinic's admins how one operational day went and how the last few weeks compare: walk-ins,

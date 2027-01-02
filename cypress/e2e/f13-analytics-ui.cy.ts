@@ -13,7 +13,7 @@ function dashboard(overrides: Record<string, unknown> = {}) {
       walk_ins: { count: 47, baseline_avg: 42, delta_pct: 12 },
       no_show: { rate: 8.3, no_shows: 1, due: 12, target: 5 },
       avg_wait: { minutes: 22, compare_date: "2030-02-12", compare_minutes: 25, delta_minutes: -3 },
-      flagged_accounts: { count: 3 },
+      suggested_accounts: { count: 3 },
     },
     daily_volume: [
       { date: "2030-02-11", weekday: 1, total: 30, online: 8, walk_in: 22, no_shows: 1 },
@@ -60,7 +60,7 @@ const emptyDashboard = () =>
       walk_ins: { count: 0, baseline_avg: 0, delta_pct: null },
       no_show: { rate: 0, no_shows: 0, due: 0, target: 5 },
       avg_wait: { minutes: null, compare_date: null, compare_minutes: null, delta_minutes: null },
-      flagged_accounts: { count: 0 },
+      suggested_accounts: { count: 0 },
     },
     daily_volume: [1, 2, 3, 4, 5].map((weekday) => ({ date: `2030-02-1${weekday}`, weekday, total: 0, online: 0, walk_in: 0, no_shows: 0 })),
     visits_by_doctor: { total: 0, doctors: [] },
@@ -94,28 +94,28 @@ describe("F-13 analytics page", () => {
     cy.get("[data-testid=kpi-no-show]").should("contain", "8.3%").and("contain", "1 of 12 due bookings");
     cy.get("[data-testid=no-show-target]").should("contain", "Above target 5%").and("have.class", "text-amber-700");
     cy.get("[data-testid=kpi-wait]").should("contain", "22 min").and("contain", "−3m from yesterday");
-    cy.get("[data-testid=kpi-flagged]").within(() => {
+    cy.get("[data-testid=kpi-suggested]").within(() => {
       cy.contains("3");
       cy.contains("Action required");
       cy.contains("a", "Review").should("have.attr", "href", "/staff/compliance");
     });
   });
 
-  it("shows the calm states: within target, no wait data, no flags, no baseline", () => {
+  it("shows the calm states: within target, no wait data, no suggestions, no baseline", () => {
     visitReports(
       dashboard({
         kpis: {
           walk_ins: { count: 5, baseline_avg: 0, delta_pct: null },
           no_show: { rate: 4.2, no_shows: 1, due: 24, target: 5 },
           avg_wait: { minutes: null, compare_date: null, compare_minutes: null, delta_minutes: null },
-          flagged_accounts: { count: 0 },
+          suggested_accounts: { count: 0 },
         },
       }),
     );
     cy.get("[data-testid=kpi-walk-ins]").should("contain", "No baseline yet");
     cy.get("[data-testid=no-show-target]").should("contain", "Within target 5%").and("have.class", "text-teal-800");
     cy.get("[data-testid=kpi-wait]").should("contain", "—").and("contain", "No patients called");
-    cy.get("[data-testid=kpi-flagged]").should("contain", "No action needed").find("a").should("not.exist");
+    cy.get("[data-testid=kpi-suggested]").should("contain", "No action needed").find("a").should("not.exist");
   });
 
   it("names the comparison day when it isn't yesterday", () => {

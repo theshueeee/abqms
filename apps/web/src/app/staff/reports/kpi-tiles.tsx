@@ -18,7 +18,7 @@ function Tile({ title, testId, children, bar }: { title: string; testId: string;
 const big = "text-3xl font-black tracking-tight text-slate-900 sm:text-4xl";
 
 export function KpiTiles({ data }: { data: Dashboard }) {
-  const { walk_ins: walkIns, no_show: noShow, avg_wait: wait, flagged_accounts: flagged } = data.kpis;
+  const { walk_ins: walkIns, no_show: noShow, avg_wait: wait, suggested_accounts: suggested } = data.kpis;
   const isToday = data.date === clinicToday();
   const aboveTarget = noShow.rate > noShow.target;
   const walkInFill = walkIns.count === 0 ? 0 : walkIns.count / Math.max(walkIns.count, walkIns.baseline_avg);
@@ -61,9 +61,9 @@ export function KpiTiles({ data }: { data: Dashboard }) {
         </p>
       </Tile>
 
-      <Tile title="Flagged Accounts" testId="kpi-flagged">
-        <p className={`${big} ${flagged.count > 0 ? "!text-red-700" : ""}`}>{flagged.count}</p>
-        {flagged.count > 0 ? (
+      <Tile title="Suggested Reviews" testId="kpi-suggested">
+        <p className={`${big} ${suggested.count > 0 ? "!text-red-700" : ""}`}>{suggested.count}</p>
+        {suggested.count > 0 ? (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-bold text-red-700"><span aria-hidden="true">! </span>Action required</p>
             <Link href="/staff/compliance" className="rounded-full print:hidden border border-red-200 px-2.5 py-0.5 text-xs font-bold text-red-700 hover:bg-red-50">

@@ -82,13 +82,13 @@ describe("F-21 privacy notice and consent", () => {
     const shared = { patient, review_status: "active", signals, concern: "high" };
     cy.intercept("GET", "/api/auth/me", { body: { user: { id: "s", role: "admin" } } });
     cy.intercept("GET", "/api/accounts/review*", {
-      body: { items: [{ ...shared, last_action: null }], counts: { all: 0, suggested: 1, flagged: 0, suspended: 0, warned: 0 }, page: 1, page_size: 10, total: 1, ai: { enabled: true, decided: 0, followed: 0 } },
+      body: { items: [{ ...shared, last_action: null }], counts: { suggested: 1, suspended: 0 }, page: 1, page_size: 10, total: 1, ai: { enabled: true, decided: 0, followed: 0 } },
     });
     cy.intercept("GET", `/api/accounts/${patient.patient_id}/timeline`, { body: { ...shared, suggested: true, ai_consent: false, ai_summary: null, events: [] } });
     cy.visit(`${web}/staff/compliance`);
     cy.contains("tr", "Aiman Hakim").click();
     cy.get('section[aria-label="AI summary"]').should("contain", "Patient has not agreed to AI summaries").find("button").should("not.exist");
-    cy.contains("button", "Flag account").should("be.enabled");
+    cy.contains("button", "Suspend Account").should("be.enabled");
   });
 
   it("fits a phone screen", () => {

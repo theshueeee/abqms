@@ -11,7 +11,7 @@ function item(
   id: string,
   name: string,
   ic: string | null,
-  status: "flagged" | "suspended" | "warned",
+  status: "active" | "suspended",
   signals: { late_cancellations: number; no_shows: number; reschedules: number; strongest: string | null },
   label: string,
 ) {
@@ -22,7 +22,7 @@ function item(
       ic_number: ic,
       phone_number: "+60 12-345 6789",
       email: `${id}@example.com`,
-      account_status: status === "warned" ? "active" : status,
+      account_status: status,
     },
     review_status: status,
     signals: { ...signals, window_days: 90 },
@@ -32,10 +32,10 @@ function item(
 }
 
 const khairul = item(ids.khairul, "Khairul Anwar", "880214-10-5345", "suspended", { late_cancellations: 4, no_shows: 0, reschedules: 1, strongest: "late_cancellations" }, "Suspended by Aminah");
-const jessica = item(ids.jessica, "Jessica Lim", null, "flagged", { late_cancellations: 0, no_shows: 3, reschedules: 0, strongest: "no_shows" }, "System flagged");
-const iqbal = item(ids.iqbal, "Muhammad Iqbal", "951122-08-5431", "warned", { late_cancellations: 0, no_shows: 0, reschedules: 2, strongest: "reschedules" }, "Warned by Aminah");
+const jessica = item(ids.jessica, "Jessica Lim", null, "suspended", { late_cancellations: 0, no_shows: 3, reschedules: 0, strongest: "no_shows" }, "System flagged");
+const iqbal = item(ids.iqbal, "Muhammad Iqbal", "951122-08-5431", "active", { late_cancellations: 0, no_shows: 0, reschedules: 2, strongest: "reschedules" }, "Warned by Aminah");
 
-const counts = { all: 3, suggested: 0, flagged: 1, suspended: 1, warned: 1 };
+const counts = { suggested: 1, suspended: 2 };
 
 function page(items: unknown[], total = items.length, pageNumber = 1) {
   return { items, counts, page: pageNumber, page_size: 10, total };
@@ -53,7 +53,7 @@ function timeline(source: ReturnType<typeof item>, events: unknown[]) {
 }
 
 const khairulTimeline = timeline(khairul, [
-  { type: "suspended", at: "2030-10-12T02:00:00.000Z", source: "Aminah", title: "Account suspended", details: { notes: "Repeated late cancellations" } },
+  { type: "suspended", at: "2030-10-12T02:00:00.000Z", source: "Aminah", title: "Account suspended", details: {} },
   {
     type: "late_cancellation",
     at: "2030-10-10T06:45:00.000Z",
@@ -76,7 +76,7 @@ const jessicaTimeline = timeline(jessica, [
 ]);
 
 const iqbalTimeline = timeline(iqbal, [
-  { type: "warned", at: "2030-10-05T02:00:00.000Z", source: "Aminah", title: "Warning issued", details: { notes: "Spoke to patient" } },
+  { type: "warned", at: "2030-10-05T02:00:00.000Z", source: "Aminah", title: "Warning issued", details: {} },
 ]);
 
 function visitPortal(options: { items?: unknown[]; path?: string } = {}) {
@@ -95,10 +95,10 @@ const panel = () => cy.get('[role="dialog"]');
 describe("F-19 Suspension Mediation Portal", () => {
   it("lists accounts with tabs, counts, IC, signals and last action", () => {
     visitPortal();
-    cy.get('[role="tab"][aria-label="All, 3"]').should("have.attr", "aria-selected", "true");
-    cy.get('[role="tab"][aria-label="Suspended, 1"]').should("exist");
+    cy.get('[role="tab"][aria-label="Suggested, 1"]').should("have.attr", "aria-selected", "true");
+    cy.get('[role="tab"][aria-label="Suspended, 2"]').should("exist");
     cy.get("table").within(() => {
-      cy.contains("th", "Flags / Issues");
+      cy.contains("th", "Issues");
       cy.contains("tr", "Khairul Anwar").within(() => {
         cy.contains("880214-10-5345");
         cy.contains("4 late cancellations");
@@ -115,13 +115,13 @@ describe("F-19 Suspension Mediation Portal", () => {
 
   it("filters by tab and search, and pages with Next", () => {
     visitPortal();
-    cy.get('[role="tab"]').contains("Flagged").click();
-    cy.wait("@review").its("request.url").should("include", "status=flagged").and("include", "page=1");
+    cy.get('[role="tab"]').contains("Suspended").click();
+    cy.wait("@review").its("request.url").should("include", "status=suspended").and("include", "page=1");
 
     cy.get('input[type="search"]').type("8");
     cy.wait(500);
     cy.get('input[type="search"]').type("802");
-    cy.wait("@review").its("request.url").should("include", "q=8802").and("include", "status=flagged");
+    cy.wait("@review").its("request.url").should("include", "q=8802").and("include", "status=suspended");
 
     cy.intercept("GET", "/api/accounts/review*", { body: page([], 0) }).as("emptyReview");
     cy.get('input[type="search"]').clear().type("nobody");
@@ -130,10 +130,10 @@ describe("F-19 Suspension Mediation Portal", () => {
 
     cy.get('input[type="search"]').clear();
     cy.wait("@emptyReview");
-    cy.contains("No flagged accounts.");
+    cy.contains("No suspended accounts.");
 
     cy.intercept("GET", "/api/accounts/review*", { body: page([khairul], 11) }).as("paged");
-    cy.get('[role="tab"]').contains("All").click();
+    cy.get('[role="tab"]').contains("Suggested").click();
     cy.wait("@paged");
     cy.contains("Showing 1 to 10 of 11 entries");
     cy.contains("button", "Next").click();
@@ -155,9 +155,8 @@ describe("F-19 Suspension Mediation Portal", () => {
       cy.contains("Reason: None provided (Cancelled 1 hour prior)");
       cy.contains("Flagged automatically");
       cy.contains("BR-02 reschedule limit exceeded");
-      cy.contains("button", "Reinstate Account");
-      cy.contains("button", "Issue Warning");
-      cy.contains("button", "Keep Suspended");
+      cy.get("footer button").should("have.length", 1).and("contain", "Unsuspend Account");
+      cy.get("textarea").should("not.exist");
       cy.contains("Escalate to Management").should("not.exist");
     });
     cy.location("search").should("include", `patient=${ids.khairul}`);
@@ -171,10 +170,8 @@ describe("F-19 Suspension Mediation Portal", () => {
     cy.contains("tr", "Jessica Lim").focus().type("{enter}");
     cy.wait("@jessicaTimeline");
     panel().within(() => {
-      cy.contains("Status: Flagged");
-      cy.contains("button", "Suspend Account");
-      cy.contains("button", "Issue Warning");
-      cy.contains("button", "Clear flag");
+      cy.contains("Status: Suspended");
+      cy.contains("button", "Unsuspend Account");
     });
     cy.get("body").type("{esc}");
     panel().should("not.exist");
@@ -182,72 +179,35 @@ describe("F-19 Suspension Mediation Portal", () => {
     cy.contains("tr", "Muhammad Iqbal").click();
     cy.wait("@iqbalTimeline");
     panel().within(() => {
-      cy.contains("Status: Warned");
+      cy.contains("Status: Active");
+      cy.contains("Warning issued");
       cy.contains("No action needed. Showing history only.");
       cy.get("textarea").should("not.exist");
       cy.get("footer button").should("not.exist");
     });
   });
 
-  it("requires notes before Issue Warning, Keep Suspended or Suspend", () => {
-    cy.intercept("PATCH", "/api/accounts/**", cy.spy().as("patch"));
+  it("unsuspends with one click and refreshes", () => {
     visitPortal();
     cy.contains("tr", "Khairul Anwar").click();
     cy.wait("@khairulTimeline");
-    cy.contains("button", "Issue Warning").click();
-    cy.contains('[role="alert"]', "Enter notes before issuing a warning");
-    cy.contains("button", "Keep Suspended").click();
-    cy.contains('[role="alert"]', "Enter notes before keeping the suspension");
-    cy.get("@patch").should("not.have.been.called");
-  });
-
-  it("issues a warning after confirmation and refreshes", () => {
-    visitPortal();
-    cy.contains("tr", "Khairul Anwar").click();
-    cy.wait("@khairulTimeline");
-    cy.intercept("PATCH", `/api/accounts/${ids.khairul}/warn`, { body: { action: "warned" } }).as("warn");
-    cy.get("#mediation-notes").type("Called the patient.");
-    cy.contains("button", "Issue Warning").click();
-    cy.get('[role="alertdialog"]').within(() => {
-      cy.contains("Issue a warning to Khairul Anwar?");
-      cy.contains("button", "Confirm").click();
-    });
-    cy.wait("@warn").its("request.body").should("deep.equal", { expected_status: "suspended", admin_notes: "Called the patient." });
-    cy.contains('[role="status"]', "Warning issued to Khairul Anwar");
-    cy.get("#mediation-notes").should("have.value", "");
+    cy.intercept("PATCH", `/api/accounts/${ids.khairul}/reinstate`, { body: { action: "reinstated" } }).as("reinstate");
+    cy.contains("button", "Unsuspend Account").click();
+    cy.wait("@reinstate").its("request.body").should("deep.equal", { expected_status: "suspended" });
+    cy.contains('[role="status"]', "Account unsuspended: Khairul Anwar");
     cy.wait("@review");
     cy.wait("@khairulTimeline");
-  });
-
-  it("clears a flag without notes and suspends with confirmation", () => {
-    visitPortal();
-    cy.contains("tr", "Jessica Lim").click();
-    cy.wait("@jessicaTimeline");
-    cy.intercept("PATCH", `/api/accounts/${ids.jessica}/reinstate`, { body: { action: "flag_cleared" } }).as("clear");
-    cy.contains("button", "Clear flag").click();
-    cy.wait("@clear").its("request.body").should("deep.equal", { expected_status: "flagged" });
-    cy.contains('[role="status"]', "Flag cleared for Jessica Lim");
-
-    cy.intercept("PATCH", `/api/accounts/${ids.jessica}/suspend`, { body: { action: "suspended" } }).as("suspend");
-    cy.get("#mediation-notes").type("No-shows after contact.");
-    cy.contains("button", "Suspend Account").click();
-    cy.get('[role="alertdialog"]').contains("button", "Confirm").click();
-    cy.wait("@suspend")
-      .its("request.body")
-      .should("deep.equal", { expected_status: "flagged", admin_notes: "No-shows after contact.", reason: "No-shows after contact." });
-    cy.contains('[role="status"]', "Account suspended: Jessica Lim");
   });
 
   it("shows a 409 and reloads the panel and table", () => {
     visitPortal();
     cy.contains("tr", "Khairul Anwar").click();
     cy.wait("@khairulTimeline");
-    cy.intercept("PATCH", `/api/accounts/${ids.khairul}/keep-suspended`, {
+    cy.intercept("PATCH", `/api/accounts/${ids.khairul}/reinstate`, {
       statusCode: 409,
       body: { error: "Account changed. Reload and try again." },
     }).as("keep");
-    cy.get("#mediation-notes").type("Still no contact.");
-    cy.contains("button", "Keep Suspended").click();
+    cy.contains("button", "Unsuspend Account").click();
     cy.wait("@keep");
     cy.contains('[role="alert"]', "Account changed. Reload and try again.");
     cy.wait("@review");
@@ -275,9 +235,9 @@ describe("F-19 Suspension Mediation Portal", () => {
 
   it("shows empty states per tab", () => {
     visitPortal({ items: [] });
-    cy.contains("No accounts need review.");
-    cy.get('[role="tab"]').contains("Warned").click();
-    cy.contains("No warnings in the last 90 days.");
+    cy.contains("No suggested accounts right now.");
+    cy.get('[role="tab"]').contains("Suspended").click();
+    cy.contains("No suspended accounts.");
   });
 
   it("sends patients to their dashboard and expired sessions to login", () => {

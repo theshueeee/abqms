@@ -6,7 +6,7 @@ import { AppointmentStatus, Prisma, StaffRole } from "@prisma/client";
 // Imports appointment statuses, Prisma types, and staff roles used throughout booking workflows.
 import { z } from "zod";
 // Imports Zod for validating route parameters and request bodies.
-import { actorFrom, recordAudit, SYSTEM_ACTOR } from "../audit";
+import { actorFrom, recordAudit } from "../audit";
 import { CHECKIN_OPENS_BEFORE_MINUTES, CHECKIN_WINDOW_MINUTES } from "./no-show-sweep";
 // BR-03: the window is shared with the no-show sweep (OQ-24), so both use the same boundary.
 import { lockDoctorDay, queueDateFor } from "../queue/locks";
@@ -1254,22 +1254,6 @@ export function createAppointmentsRouter(): Router {
           },
         });
         if (isRescheduleBudgetExhausted(used)) {
-          if (!(await holdPatient(transaction, appointment.patient_id))) return { kind: "erased" as const };
-          await transaction.suspensionRecord.create({
-            data: {
-              patient_id: appointment.patient_id,
-              flagging_reason: "BR-02 reschedule limit exceeded",
-              triggered_by: "system",
-              outcome: "pending",
-            },
-          });
-          await transaction.patient.update({
-            where: { patient_id: appointment.patient_id },
-            data: {
-              account_status: "flagged",
-              suspension_reason: "BR-02 reschedule limit exceeded",
-            },
-          });
           return { kind: "exhausted" as const, used };
         }
 
@@ -1319,23 +1303,8 @@ export function createAppointmentsRouter(): Router {
       });
 
       if (result.kind === "exhausted") {
-        // BR-02: the flag is the system's decision; the reschedule's actor is kept in details.
-        await recordAudit(
-          SYSTEM_ACTOR,
-          "account.system_flag",
-          "PATCH",
-          `/appointments/${appointmentId}/reschedule`,
-          {
-            appointment_id: appointmentId,
-            patient_id: appointment.patient_id,
-            triggered_by: actorId(request),
-            outcome: "flagged",
-            reschedules_used: result.used,
-          },
-        );
         response.status(409).json({
           error: "Reschedule limit reached",
-          flagged: true,
           reschedules_used: result.used,
           limit: RESCHEDULE_LIMIT,
         });

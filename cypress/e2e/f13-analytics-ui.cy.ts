@@ -18,13 +18,6 @@ function dashboard(overrides: Record<string, unknown> = {}) {
       { date: "2030-02-14", weekday: 4, total: 0, online: 0, walk_in: 0, no_shows: 0 },
       { date: "2030-02-15", weekday: 5, total: 0, online: 0, walk_in: 0, no_shows: 0 },
     ],
-    visits_by_doctor: {
-      total: 123,
-      doctors: [
-        { doctor_id: "d1", name: "Dr. Aisha Rahman", visits: 70 },
-        { doctor_id: "d2", name: "Dr. Daniel Tan", visits: 53 },
-      ],
-    },
     cancel_vs_reschedule: [
       { week_start: "2030-01-21", cancellations: 4, reschedules: 6 },
       { week_start: "2030-01-28", cancellations: 3, reschedules: 7 },
@@ -42,7 +35,6 @@ const emptyDashboard = () =>
       no_show: { rate: 0, no_shows: 0, due: 0, target: 5 },
     },
     daily_volume: [1, 2, 3, 4, 5].map((weekday) => ({ date: `2030-02-1${weekday}`, weekday, total: 0, online: 0, walk_in: 0, no_shows: 0 })),
-    visits_by_doctor: { total: 0, doctors: [] },
     cancel_vs_reschedule: ["2030-01-21", "2030-01-28", "2030-02-04", "2030-02-11"].map((week_start) => ({ week_start, cancellations: 0, reschedules: 0 })),
   });
 
@@ -109,12 +101,6 @@ describe("F-13 analytics page", () => {
       cy.contains("table tr", "Wed 13 Feb 2030").should("contain", "59").and("contain", "47");
       cy.get("svg.recharts-surface").should("exist");
     });
-    cy.get("[data-testid=doctor-donut]").within(() => {
-      cy.contains("Visits by doctor");
-      cy.contains("123");
-      cy.contains("li", "Dr. Aisha Rahman").should("contain", "70 (57%)");
-      cy.contains("li", "Dr. Daniel Tan").should("contain", "53 (43%)");
-    });
     cy.get("[data-testid=cancel-chart]").within(() => {
       cy.contains("Cancel vs Reschedule");
       cy.contains(".recharts-legend-wrapper", "Cancel").and("contain", "Reschedule");
@@ -122,18 +108,11 @@ describe("F-13 analytics page", () => {
     });
   });
 
-  it("groups doctors beyond the fifth as Others", () => {
-    const doctors = Array.from({ length: 7 }, (_, index) => ({ doctor_id: `d${index}`, name: `Doctor ${index + 1}`, visits: 10 - index }));
-    visitReports(dashboard({ visits_by_doctor: { total: doctors.reduce((sum, doctor) => sum + doctor.visits, 0), doctors } }));
-    cy.get("[data-testid=doctor-donut] li").should("have.length", 6).last().should("contain", "Others").and("contain", "9");
-  });
-
   it("renders a zeroed dashboard for an empty period", () => {
     visitReports(emptyDashboard());
     cy.get("[data-testid=kpi-walk-ins]").should("contain", "0");
     cy.get("[data-testid=kpi-no-show]").should("contain", "0.0%");
     cy.contains("No visits in this period");
-    cy.contains("No visits this week");
   });
 
   it("shows an error with retry and no stale figures", () => {

@@ -10,7 +10,6 @@ const SUNDAY = 7;
 type Dashboard = {
   kpis: { walk_ins: { count: number } };
   daily_volume: { weekday: number; total: number; walk_in: number }[];
-  visits_by_doctor: { doctors: { doctor_id: string; name: string; visits: number }[] };
 };
 
 function dashboard() {
@@ -62,7 +61,6 @@ const sundayVisits = (body: Dashboard) => body.daily_volume.find((day) => day.we
                   dashboard().then((after) => {
                     expect(after.kpis.walk_ins.count - before.kpis.walk_ins.count, "walk-ins added").to.equal(3);
                     expect(sundayVisits(after) - sundayVisits(before), "Sunday visits added").to.equal(3);
-                    expect(after.visits_by_doctor.doctors.find((row) => row.doctor_id === doctorId)?.visits).to.equal(3);
 
                     // The page shows the same figures for that day.
                     cy.clock(Date.parse(`${DAY}T03:00:00.000Z`), ["Date"]);

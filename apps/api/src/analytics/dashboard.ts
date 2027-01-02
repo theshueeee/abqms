@@ -39,17 +39,6 @@ async function visitRows(periods: DashboardPeriods): Promise<VisitRow[]> {
     GROUP BY 1, 2, 3`;
 }
 
-async function doctorRows(periods: DashboardPeriods) {
-  const range = instantRange(periods.week.start, periods.week.end);
-  return prisma.$queryRaw<{ doctor_id: string; name: string; visits: number }[]>`
-    SELECT a."doctor_id"::text AS doctor_id, d."full_name" AS name, count(*)::int AS visits
-    FROM "Appointment" a JOIN "Doctor" d ON d."doctor_id" = a."doctor_id"
-    WHERE a."status" <> 'cancelled'
-      AND a."scheduled_datetime" >= ${range.start}::timestamp AND a."scheduled_datetime" < ${range.end}::timestamp
-    GROUP BY 1, 2
-    ORDER BY visits DESC, name ASC, doctor_id ASC`;
-}
-
 async function cancellationDays(periods: DashboardPeriods) {
   const range = instantRange(periods.window.start, periods.window.end);
   return prisma.$queryRaw<{ day: string; n: number }[]>`
@@ -72,9 +61,8 @@ const DUE_STATUSES = new Set(["completed", "checked_in", "no_show"]);
 
 export async function loadDashboard(date: ClinicDay) {
   const periods = dashboardPeriods(date);
-  const [visits, doctors, cancellations, reschedules] = await Promise.all([
+  const [visits, cancellations, reschedules] = await Promise.all([
     visitRows(periods),
-    doctorRows(periods),
     cancellationDays(periods),
     rescheduleDays(periods),
   ]);
@@ -124,10 +112,6 @@ export async function loadDashboard(date: ClinicDay) {
       no_show: { rate: ratePct(noShows, due), no_shows: noShows, due, target: NO_SHOW_TARGET_PCT },
     },
     daily_volume: dailyVolume,
-    visits_by_doctor: {
-      total: doctors.reduce((sum, row) => sum + row.visits, 0),
-      doctors: doctors.map((row) => ({ doctor_id: row.doctor_id, name: row.name, visits: row.visits })),
-    },
     cancel_vs_reschedule: cancelVsReschedule,
   };
 }

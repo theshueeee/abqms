@@ -38,7 +38,7 @@ Book a follow-up if needed, otherwise end. → `F-16-followup-booking.md`
 | Time-block management (lock/release the calendar for leave / academic duties) | `F-11-timeblock-management.md` | — |
 | Afternoon schedule: see every doctor's PM day, book a patient into a slot, block a doctor's time from the grid | `F-18-staff-schedule-calendar.md` | — |
 | Account review: open a suggested patient, read the incident timeline, then suspend; unsuspend from the Suspended tab | `F-25-simpler-account-review.md` | — |
-| Analytics dashboard (traffic, no-show rate, visits by doctor) | `F-13-analytics.md` | `OQ-17` |
+| Analytics dashboard (traffic, no-show rate, cancellations) | `F-13-analytics.md` | `OQ-17` |
 | Reading the audit trail (`/staff/audit`) | `F-15-audit-logging.md` | — |
 | Add / edit / delete doctors and visiting rooms in Settings (built last) | `F-17-doctor-room-management.md` | — |
 

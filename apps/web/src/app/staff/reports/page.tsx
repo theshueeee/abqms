@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, apiRequest } from "@/lib/api";
 import { clinicToday, formatDay, getDashboard, type Dashboard } from "@/lib/analytics";
 import { StaffNavigation } from "../staff-navigation";
-import { CancelRescheduleChart, DoctorDonut, VolumeChart } from "./charts";
+import { CancelRescheduleChart, VolumeChart } from "./charts";
 import { KpiTiles } from "./kpi-tiles";
 
 // F-13 Admin Analytics / Operations Overview (docs/frontend/pages/staff-analytics.md). Admin only (BR-07).
@@ -196,8 +196,7 @@ export default function ReportsPage() {
                   <div className="lg:col-span-2 print:break-inside-avoid">
                     <VolumeChart data={data} printWidth={printWidth} />
                   </div>
-                  <div className="space-y-4 print:break-inside-avoid">
-                    <DoctorDonut data={data} printWidth={printWidth} />
+                  <div className="print:break-inside-avoid">
                     <CancelRescheduleChart data={data} printWidth={printWidth} />
                   </div>
                 </div>

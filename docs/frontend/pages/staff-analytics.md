@@ -20,12 +20,12 @@ last_verified: 2027-01-03
   - The subtitle is "Metrics for the selected operational day." The screenshot says "Real-time", but the
     page does not poll.
   - **Today** opens a date picker. The screenshot shows only a button.
-  - **Patient Category** (Public / Staff / Student) becomes **Visits by doctor**. Patients have no category
-    field.
+  - **Patient Category** (Public / Staff / Student) is not built. Patients have no category field.
   - **Daily Patient Volume** draws both Total and No-shows. The screenshot shows only the No-shows line.
     Saturday and Sunday are added only when that week has weekend visits.
   - The **Avg. Wait Time** and **Flagged Accounts** tiles and the **Peak Hours Heatmap** are not shown
-    (removed 2027-01-03, with the later Emergency overrides card, to keep the page focused).
+    (removed 2027-01-03, with the later Visits by doctor and Emergency overrides cards, to keep the page
+    focused).
   - **Export Report** prints the page (print to PDF). There is no file download.
 
 ## Application mapping
@@ -52,11 +52,9 @@ last_verified: 2027-01-03
   - **No-Show Rate:** `8.3%`, then "Above target 5%" (amber, warning icon, amber bar) or "Within target 5%"
     (teal), with the fraction "1 of 12 due bookings" as small text.
 - **Row 2:** **Daily Patient Volume** (wide; a legend reading Total (teal solid) and No-shows (amber dashed); x =
-  weekday short names, D's weekday in bold teal; y from 0) beside a right-hand column of two cards:
-  - **Visits by doctor:** a donut with the week's total in the centre and a legend listing each doctor with
-    count and share; doctors beyond the 5th are grouped as "Others".
-  - **Cancel vs Reschedule:** two lines over W1–W4 (Cancel teal solid, Reschedule grey dashed), with a
-    legend and the x labels W1…W4, each with a tooltip giving the week's Monday.
+  weekday short names, D's weekday in bold teal; y from 0) beside
+  **Cancel vs Reschedule:** two lines over W1–W4 (Cancel teal solid, Reschedule grey dashed), with a
+  legend and the x labels W1…W4, each with a tooltip giving the week's Monday.
 
 ### Mobile (< 768px)
 
@@ -72,8 +70,7 @@ last_verified: 2027-01-03
 - **Error:** an alert showing the API message, with **Try again**; no stale figures are shown beside it.
 - **Implementation:** `apps/web/src/app/staff/reports/` (`page.tsx`, `kpi-tiles.tsx`, `charts.tsx` with
   Recharts) and `apps/web/src/lib/analytics.ts`. Line colours were checked with the dataviz
-  palette validator: teal `#0a8f7f` and amber `#f2a600`; the donut uses teal, orange, blue, yellow and violet in
-  that fixed order, plus grey for Others.
+  palette validator: teal `#0a8f7f` and amber `#f2a600`.
 - **Accessibility:** each chart has an `aria-label` summary and a visually hidden table holding the same
   numbers.
 - **Print (`Export Report`):** calls `window.print()`. The print stylesheet hides the navigation, the date
@@ -86,7 +83,7 @@ last_verified: 2027-01-03
 
 - KPI tiles: deltas, amber vs teal target
 - changing the date sends `?date=` and re-renders
-- the charts' accessible tables (volume, donut, cancel vs reschedule)
+- the charts' accessible tables (volume, cancel vs reschedule)
 - the empty-period and error states, with retry
 - the patient redirect
 - the mobile layout

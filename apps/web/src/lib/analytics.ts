@@ -12,7 +12,6 @@ export type Dashboard = {
     no_show: { rate: number; no_shows: number; due: number; target: number };
   };
   daily_volume: { date: string; weekday: number; total: number; online: number; walk_in: number; no_shows: number }[];
-  visits_by_doctor: { total: number; doctors: { doctor_id: string; name: string; visits: number }[] };
   cancel_vs_reschedule: { week_start: string; cancellations: number; reschedules: number }[];
 };
 
@@ -48,13 +47,3 @@ export const SERIES = {
   cancel: "#0a8f7f",
   reschedule: "#8a94a3",
 } as const;
-
-/** Donut slots in fixed order; the sixth ("Others") is a neutral grey. */
-export const DOCTOR_SLOTS = ["#0a8f7f", "#f47230", "#257de0", "#f2a600", "#6a4ce2"] as const;
-export const OTHERS_COLOR = "#8a94a3";
-
-export function doctorSlices(doctors: Dashboard["visits_by_doctor"]["doctors"]) {
-  const top = doctors.slice(0, 5).map((doctor, index) => ({ key: doctor.doctor_id, name: doctor.name, visits: doctor.visits, color: DOCTOR_SLOTS[index] }));
-  const rest = doctors.slice(5).reduce((sum, doctor) => sum + doctor.visits, 0);
-  return rest > 0 ? [...top, { key: "others", name: "Others", visits: rest, color: OTHERS_COLOR }] : top;
-}

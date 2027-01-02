@@ -19,8 +19,7 @@ let baseUrl: string;
 let adminCookie: string;
 let patientId: string;
 let patientCookie: string;
-let doctorA: string;
-let doctorB: string;
+let doctorId: string;
 let typeId: string;
 let reasonId: string;
 
@@ -46,14 +45,13 @@ async function visit(options: {
   when: Date;
   channel: BookingChannel;
   status: AppointmentStatus;
-  doctor?: string;
   cancelledAt?: Date;
 }): Promise<string> {
   const appointment = await prisma.appointment.create({
     data: {
       patient_id: patientId,
       appointment_type_id: typeId,
-      doctor_id: options.doctor ?? doctorA,
+      doctor_id: doctorId,
       scheduled_datetime: options.when,
       booking_channel: options.channel,
       status: options.status,
@@ -83,12 +81,12 @@ async function seed(): Promise<void> {
   await visit({ when: at(D, "15:00"), channel: online, status: "confirmed" });
   await visit({ when: at(D, "15:30"), channel: online, status: "cancelled", cancelledAt: at(D, "11:00") });
 
-  // Rest of D's week, for doctor B: Monday 00:00 (inclusive start) and a Saturday walk-in that adds a
+  // Rest of D's week: Monday 00:00 (inclusive start) and a Saturday walk-in that adds a
   // Saturday row to the volume. Just outside the week on both sides: not counted.
-  await visit({ when: at("2041-03-11", "00:00"), channel: online, status: "completed", doctor: doctorB });
-  await visit({ when: at("2041-03-16", "10:00"), channel: walkIn, status: "completed", doctor: doctorB });
-  await visit({ when: new Date(at("2041-03-11", "00:00").getTime() - 1), channel: online, status: "completed", doctor: doctorB });
-  await visit({ when: at("2041-03-18", "00:00"), channel: online, status: "completed", doctor: doctorB });
+  await visit({ when: at("2041-03-11", "00:00"), channel: online, status: "completed" });
+  await visit({ when: at("2041-03-16", "10:00"), channel: walkIn, status: "completed" });
+  await visit({ when: new Date(at("2041-03-11", "00:00").getTime() - 1), channel: online, status: "completed" });
+  await visit({ when: at("2041-03-18", "00:00"), channel: online, status: "completed" });
 
   // Baseline walk-ins: 6 Mar 2, 27 Feb 2, 20 Feb 0, 13 Feb 4 → mean 2.0 → +50%.
   await visit({ when: at("2041-03-06", "10:00"), channel: walkIn, status: "completed" });
@@ -167,8 +165,7 @@ before(async () => {
   }));
   patientId = (await prisma.patient.findUniqueOrThrow({ where: { email } })).patient_id;
 
-  doctorA = (await prisma.doctor.create({ data: { full_name: `${marker} Doctor A` } })).doctor_id;
-  doctorB = (await prisma.doctor.create({ data: { full_name: `${marker} Doctor B` } })).doctor_id;
+  doctorId = (await prisma.doctor.create({ data: { full_name: `${marker} Doctor` } })).doctor_id;
   typeId = (await prisma.appointmentType.create({
     data: { appointment_type: `${marker} Check`, default_duration_minutes: 15, is_active: true },
   })).appointment_type_id;
@@ -214,17 +211,6 @@ test("daily volume covers Mon–Fri plus a weekend day only when it has visits; 
   ]);
 });
 
-test("visits by doctor covers D's week, most first", async () => {
-  const { body } = await dashboard();
-  assert.deepEqual(body.visits_by_doctor, {
-    total: 10,
-    doctors: [
-      { doctor_id: doctorA, name: `${marker} Doctor A`, visits: 8 },
-      { doctor_id: doctorB, name: `${marker} Doctor B`, visits: 2 },
-    ],
-  });
-});
-
 test("cancel vs reschedule buckets the 4 window weeks by cancelled_at and rescheduled_at", async () => {
   const { body } = await dashboard();
   assert.deepEqual(body.cancel_vs_reschedule, [
@@ -242,7 +228,6 @@ test("an empty period returns a zero-filled payload", async () => {
   assert.deepEqual(body.kpis.no_show, { rate: 0, no_shows: 0, due: 0, target: 5 });
   assert.equal(body.daily_volume.length, 5);
   assert.ok(body.daily_volume.every((day: any) => day.total === 0 && day.no_shows === 0));
-  assert.deepEqual(body.visits_by_doctor, { total: 0, doctors: [] });
   assert.equal(body.cancel_vs_reschedule.length, 4);
   assert.ok(body.cancel_vs_reschedule.every((week: any) => week.cancellations === 0 && week.reschedules === 0));
 });

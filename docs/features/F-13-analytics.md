@@ -18,7 +18,7 @@ last_verified: 2027-01-03
 ## Purpose
 
 Show the clinic's admins how one operational day went and how the last few weeks compare: walk-ins,
-no-show rate, daily volume, visits by doctor, cancellations and reschedules.
+no-show rate, daily volume, cancellations and reschedules.
 
 ## In scope
 
@@ -31,12 +31,12 @@ no-show rate, daily volume, visits by doctor, cancellations and reschedules.
 
 - Live queue surfaces (`F-08`, `F-09`). The dashboard does not poll.
 - Compliance decisions (`F-12`, `F-19`).
-- Average wait, flagged-account count, peak-hours heatmap and emergency-override counts. They were built
+- Average wait, flagged-account count, peak-hours heatmap, visits by doctor and emergency-override counts. They were built
   on 2026-12-22 and removed on 2027-01-03 to keep the page focused. Overrides stay in the audit log (`F-15`) and
   suggested accounts on the Account review page (`F-25`).
 - Server-side export files (CSV/PDF endpoints) and caching.
-- A patient category (public/staff/student). No such field exists, so the screenshot's donut shows visits
-  by doctor instead.
+- A patient category (public/staff/student). No such field exists, so the screenshot's donut is
+  not built.
 - Marking appointments `no_show`. The dashboard only reads the status, which `F-05` sets (`OQ-24`).
 
 ## Definitions (`OQ-17`, decided 2026-12-22)
@@ -57,7 +57,6 @@ Monday to Sunday. Ranges include both their first and last day.
 | Walk-ins (KPI) | Visits on D with `booking_channel = walk_in`. Baseline = the mean of the same count on the 4 previous same weekdays (D−7, D−14, D−21, D−28), days with none counting as 0, rounded to 1 dp. `delta_pct = round((count − baseline) / baseline × 100)`; `null` when the baseline is 0. |
 | No-show rate (KPI) | `no_show ÷ due bookings` for appointments on D, × 100, rounded half-up to 1 dp. `0.0` when there are no due bookings. Walk-ins never count. Target = **5.0%** (a fixed constant). |
 | Daily volume | For each day of the week: `total` visits, split into `online` and `walk_in`, plus `no_shows` (appointments with `status = no_show`). Monday to Friday always appear; Saturday and Sunday appear only when that day has at least one visit. |
-| Visits by doctor | Visits in the week, grouped by doctor, most first (ties broken by name). Doctors with no visits are left out. |
 | Cancel vs reschedule | For each of the 4 weeks in the window, oldest first: `cancellations` = appointments whose `cancelled_at` falls in that week (cancelled by a patient or by staff); `reschedules` = `RescheduleLog` rows whose `rescheduled_at` falls in that week. |
 
 **Where `no_show` comes from (`OQ-24`, decided 2026-12-23).** `F-05` sweeps every `pending` or `confirmed`
@@ -74,7 +73,7 @@ yet a due booking, so today's rate can lag the clock by up to that window.
 | `FR-AN-03` | *Removed 2027-01-03.* Peak hours | — |
 | `FR-AN-04` | An optional `date` parameter (default: clinic today) anchors D, the week and the window; invalid dates return `400` | same |
 | `FR-AN-05` | Aggregates only: no patient name, IC, contact detail or patient id in the response | same |
-| `FR-AN-06` | Visits per doctor for the week (replaces cap utilisation: `BR-01` was removed by `OQ-15`) | same |
+| `FR-AN-06` | *Removed 2027-01-03.* Visits per doctor | — |
 | `FR-AN-07` | *Removed 2027-01-03.* Emergency-override counts; overrides stay in the audit log (`F-15`) | — |
 | `FR-AN-08` | Only admins may read analytics (`BR-07`): `401` without a session, `403` for a patient | same |
 | `FR-AN-09` | Walk-ins against their baseline (average wait and the flagged-account count were removed 2027-01-03) | same |

@@ -345,12 +345,12 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-AN-03` | peak hours | — | removed 2027-01-03 |
 | `FR-AN-04` | `date` anchor, week and window | `analytics.integration.test.ts` (boundaries, default date, `400`) | tested |
 | `FR-AN-05` | aggregate-only payload | `analytics.integration.test.ts` (PII scan) | tested |
-| `FR-AN-06` | visits by doctor | `analytics.integration.test.ts` | tested |
+| `FR-AN-06` | visits by doctor | — | removed 2027-01-03 |
 | `FR-AN-07` | override counts per staff | — | removed 2027-01-03 |
 | `FR-AN-08` | role guard | `analytics.integration.test.ts`, access-control sweep | tested |
 | `FR-AN-09` | walk-in baseline | `analytics.integration.test.ts`, `analytics-metrics.test.ts` | tested |
 | `FR-AN-10` | weekly cancellations and reschedules | `analytics.integration.test.ts` | tested |
-| `FR-AN-11` | `/staff/reports` page and print | `f13-analytics-ui.cy.ts` (10), `f13-analytics-e2e.cy.ts` | tested |
+| `FR-AN-11` | `/staff/reports` page and print | `f13-analytics-ui.cy.ts` (9), `f13-analytics-e2e.cy.ts` | tested |
 
 ### `F-14` Notifications — `features/F-14-notifications.md`
 

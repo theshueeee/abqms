@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <main className="patient-text flex min-h-screen items-center justify-center bg-[#f7f9f8] px-5 py-10 sm:px-8">
+    <main className="flex min-h-screen items-center justify-center bg-[#f7f9f8] px-5 py-10 sm:px-8">
       <section className="w-full max-w-[500px] overflow-hidden rounded-2xl border border-[#dfe8e4] bg-white shadow-[0_12px_35px_rgba(24,33,31,0.06)]">
         <header className="flex flex-col items-center border-b border-[#e4ebe8] bg-[#fbfcfb] px-6 py-8 text-center">
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#087b78] text-[#cfff72]" aria-hidden="true">

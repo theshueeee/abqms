@@ -84,14 +84,14 @@ export default function PatientPrivacyPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-black tracking-tight">Patient privacy</h1>
+      <h1 className="text-3xl font-black tracking-tight text-slate-900">Patient privacy</h1>
       <p className="mt-1 text-sm text-slate-600">
         Delete a patient’s personal data when they ask for it. Check who is asking first. Patients who can sign in can do this
         themselves in My Data.
       </p>
 
       <section aria-labelledby="delete-heading" className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_8px_24px_rgba(24,33,31,0.04)]">
-        <h2 id="delete-heading" className="text-base font-black">Delete patient data</h2>
+        <h2 id="delete-heading" className="text-lg font-black text-slate-900">Delete patient data</h2>
         <form onSubmit={(event) => void search(event)} className="mt-4 flex flex-wrap items-end gap-3">
           <div className="min-w-0 flex-1 basis-60">
             <label htmlFor="privacy-search" className="mb-1.5 block text-sm font-semibold">Find a patient</label>
@@ -141,7 +141,7 @@ export default function PatientPrivacyPage() {
       </section>
 
       <section aria-labelledby="inactive-heading" className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_8px_24px_rgba(24,33,31,0.04)]">
-        <h2 id="inactive-heading" className="text-base font-black">Inactive patients{inactive ? ` (${inactive.total})` : ""}</h2>
+        <h2 id="inactive-heading" className="text-lg font-black text-slate-900">Inactive patients{inactive ? ` (${inactive.total})` : ""}</h2>
         <p className="mt-1 text-sm text-slate-600">
           No visit or sign-in for 24 months. Delete the ones the clinic no longer needs to keep. Nobody is deleted automatically.
         </p>

@@ -48,7 +48,7 @@ export default function SettingsLayout({ children }: { children: ReactNode }) {
       <main className="min-w-0 lg:ml-60">
         <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-6 sm:px-7 lg:flex-row lg:gap-8 lg:px-9 lg:py-8">
           <nav aria-label="Settings sections" className="shrink-0 lg:w-44">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Settings</p>
+            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Settings</p>
             <ul className="mt-2 flex flex-wrap gap-1 lg:flex-col">
               {settingsSections.map((section) => {
                 const isCurrent = pathname === section.href;

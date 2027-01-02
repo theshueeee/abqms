@@ -95,7 +95,7 @@ export default function AdminAccountsPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-black tracking-tight">Admin accounts</h1>
+      <h1 className="text-3xl font-black tracking-tight text-slate-900">Admin accounts</h1>
       <p className="mt-1 text-sm text-slate-600">Everyone listed as active has full admin access.</p>
 
       <section
@@ -103,7 +103,7 @@ export default function AdminAccountsPage() {
         className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_8px_24px_rgba(24,33,31,0.04)]"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
-          <h2 id="admins-heading" className="text-base font-black">Admins</h2>
+          <h2 id="admins-heading" className="text-lg font-black text-slate-900">Admins</h2>
           {admins ? (
             <button type="button" onClick={(event) => open({ kind: "add" }, event.currentTarget)} className={primaryButtonClass}>
               + Add admin

@@ -234,10 +234,10 @@ export function BookingPanel({
       onKeyDown={(event) => {
         if (event.key === "Escape" && !busy && !(event.target instanceof HTMLInputElement && results)) onClose();
       }}
-      className="fixed inset-0 z-30 flex flex-col bg-white shadow-[0_18px_50px_rgba(24,33,31,0.18)] md:inset-y-0 md:left-auto md:right-0 md:w-[360px] md:border-l md:border-slate-200"
+      className="fixed inset-0 z-30 flex flex-col bg-white shadow-[0_18px_50px_rgba(24,33,31,0.18)] md:inset-y-0 md:left-auto md:right-0 md:w-[400px] md:border-l md:border-slate-200"
     >
       <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-        <h2 className="text-lg font-black">{followUpOf ? "Book Follow-up" : "Book Appointment"}</h2>
+        <h2 className="text-lg font-black text-slate-900">{followUpOf ? "Book Follow-up" : "Book Appointment"}</h2>
         <button type="button" onClick={onClose} disabled={busy} aria-label="Close" className="flex h-10 w-10 items-center justify-center rounded-full text-xl text-slate-500 hover:bg-slate-100">
           ×
         </button>

@@ -243,7 +243,7 @@ function SchedulePage() {
         </Link>
         <div className="mt-2 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-5">
-            <h1 ref={heading} tabIndex={-1} className="text-2xl font-black tracking-tight sm:text-3xl">Afternoon Schedule</h1>
+            <h1 ref={heading} tabIndex={-1} className="text-3xl font-black tracking-tight text-slate-900">Afternoon Schedule</h1>
             <div className="flex items-center gap-1" role="group" aria-label="Date">
               <button type="button" onClick={() => goTo(shiftDate(date, -1))} aria-label="Previous day" className="flex h-10 w-10 items-center justify-center rounded-full text-xl hover:bg-slate-200">
                 ‹

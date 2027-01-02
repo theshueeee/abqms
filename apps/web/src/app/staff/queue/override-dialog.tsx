@@ -134,7 +134,7 @@ export function OverrideDialog({
       className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg flex-col overflow-hidden rounded-2xl bg-white p-0 open:flex text-slate-900 shadow-[0_18px_50px_rgba(24,33,31,0.25)] backdrop:bg-slate-900/50"
     >
       <header className="flex shrink-0 items-center justify-between gap-3 bg-gradient-to-r from-red-700 to-red-600 px-5 py-4 text-white">
-        <h2 id={titleId} className="flex items-center gap-2 text-lg font-bold">
+        <h2 id={titleId} className="flex items-center gap-2 text-lg font-black">
           <span aria-hidden="true">⚠</span> Emergency Queue Override
         </h2>
         <button
@@ -218,7 +218,7 @@ export function OverrideDialog({
             className="rounded-xl border border-red-200 bg-red-50 px-4 py-3"
             data-cy="override-impact"
           >
-            <h3 id={`${titleId}-impact`} className="flex items-center gap-2 font-bold text-red-700">
+            <h3 id={`${titleId}-impact`} className="flex items-center gap-2 text-base font-black text-red-700">
               <span aria-hidden="true">❗</span> Queue Impact Preview
             </h3>
             {preview.view === "loading" ? (

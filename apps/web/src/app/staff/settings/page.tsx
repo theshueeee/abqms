@@ -6,7 +6,7 @@ import { ResourceCard } from "./resource-card";
 export default function DoctorsAndRoomsPage() {
   return (
     <>
-      <h1 className="text-2xl font-black tracking-tight text-teal-900 sm:text-3xl">Doctors &amp; rooms</h1>
+      <h1 className="text-3xl font-black tracking-tight text-slate-900">Doctors &amp; rooms</h1>
       <p className="mt-1 text-sm text-slate-600">Manage who and where walk-in patients can be assigned to.</p>
       <div className="mt-6 grid gap-5 lg:grid-cols-2 lg:items-start">
         <ResourceCard

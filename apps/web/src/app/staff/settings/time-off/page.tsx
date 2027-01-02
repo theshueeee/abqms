@@ -69,7 +69,7 @@ export default function TimeOffPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-black tracking-tight text-teal-900 sm:text-3xl">Doctor time off</h1>
+      <h1 className="text-3xl font-black tracking-tight text-slate-900">Doctor time off</h1>
       <p className="mt-1 text-sm text-slate-600">
         Patients can&apos;t book, and walk-ins can&apos;t be registered, while a doctor is away. Times are clinic time.
       </p>
@@ -79,7 +79,7 @@ export default function TimeOffPage() {
         className="mt-6 min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_8px_24px_rgba(24,33,31,0.04)]"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
-          <h2 id="time-off-heading" ref={heading} tabIndex={-1} className="text-base font-black">
+          <h2 id="time-off-heading" ref={heading} tabIndex={-1} className="text-lg font-black text-slate-900">
             Current and upcoming
           </h2>
           {data ? (

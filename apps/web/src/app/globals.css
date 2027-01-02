@@ -15,21 +15,7 @@ body {
   background: #f7f8f6;
   color: #18211f;
   font-family: var(--font-montserrat), Arial, Helvetica, sans-serif;
-}
-
-/* The patient portal uses larger text than the staff pages, for patients with weak eyesight. */
-.patient-text {
   font-weight: 500;
-  --text-xs: 0.875rem;
-  --leading-xs: 1.25rem;
-  --text-sm: 1rem;
-  --leading-sm: 1.5rem;
-  --text-base: 1.125rem;
-  --leading-base: 1.75rem;
-  --text-lg: 1.25rem;
-  --leading-lg: 1.75rem;
-  --text-xl: 1.375rem;
-  --leading-xl: 1.875rem;
 }
 
 button,
@@ -59,5 +45,20 @@ button:focus-visible {
     background: #fff;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+
+  /* Compact text, so the report still fits the page. */
+  .report-page {
+    font-weight: 400;
+    --text-xs: 0.75rem;
+    --leading-xs: 1rem;
+    --text-sm: 0.875rem;
+    --leading-sm: 1.25rem;
+    --text-base: 1rem;
+    --leading-base: 1.5rem;
+    --text-lg: 1rem;
+    --leading-lg: 1.5rem;
+    --text-xl: 1.25rem;
+    --leading-xl: 1.75rem;
   }
 }

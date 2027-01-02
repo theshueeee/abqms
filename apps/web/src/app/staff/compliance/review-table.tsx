@@ -174,7 +174,7 @@ export function ReviewTable({ items, loading, tab, query, selectedId, onSelect }
     <>
       <table className="hidden w-full text-left md:table">
         <thead>
-          <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
+          <tr className="border-b border-slate-200 text-xs font-bold text-slate-500">
             <th scope="col" className="px-5 py-3">Patient</th>
             <th scope="col" className="px-3 py-3">IC Number</th>
             <th scope="col" className="px-3 py-3">Issues</th>

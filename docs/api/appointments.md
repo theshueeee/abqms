@@ -38,7 +38,7 @@ reschedule, cancel and follow-up creation.
 - `FR-BOOK-11` Availability excludes PM slots that have already started in `Asia/Kuala_Lumpur`.
 - `FR-BOOK-12` Patients cannot book or reschedule onto a Saturday or Sunday (`Asia/Kuala_Lumpur`): `409`.
   Their availability for those dates has no slots. Staff requests are not restricted.
-- `FR-CHKIN-01` Check-in is accepted only inside the 15-minute window (`BR-03`).
+- `FR-CHKIN-01` Check-in is accepted only from 30 minutes before to 15 minutes after the slot (`BR-03`).
 - `FR-CHKIN-02` Missing the window moves the appointment to `no_show` and prompts a reschedule.
 - `FR-CHKIN-03` Declining the reschedule cancels the appointment.
 - `FR-RESCH-01` Reschedule is rejected once `BR-02` is breached (fewer than 5 per rolling 30 days).
@@ -178,8 +178,8 @@ projected after check-in and queue transitions.
 `POST /appointments/:id/checkin` takes no request body. The actor may be the owning patient or any
 active staff member (`OQ-21`); a patient checking in another patient's appointment is refused.
 
-The accepted window is `[scheduled_datetime - 15 minutes, scheduled_datetime + 15 minutes]`
-and both boundaries are inclusive — a check-in at exactly -15:00 or +15:00 succeeds. An earlier
+The accepted window is `[scheduled_datetime - 30 minutes, scheduled_datetime + 15 minutes]`
+and both boundaries are inclusive — a check-in at exactly -30:00 or +15:00 succeeds. An earlier
 check-in is refused. The window semantics are fixed in
 `features/F-05-checkin-and-late-handling.md`.
 
@@ -187,7 +187,7 @@ check-in is refused. The window semantics are fixed in
 |---|---|---|
 | Checked in | `200` | `{ appointment }` with `status = checked_in` |
 | Window missed | `409` | `{ error, appointment, reschedule_required: true }`, `status = no_show` |
-| Check-in not yet open | `409` | `{ error, appointment }` — more than 15 minutes before the slot |
+| Check-in not yet open | `409` | `{ error, appointment }` — more than 30 minutes before the slot |
 | Already checked in | `409` | `{ error, appointment }` |
 | Terminal status | `409` | `{ error, appointment }` — `cancelled` / `no_show` / `completed` |
 | Not the owner | `403` | `{ error }` |

@@ -33,7 +33,7 @@ export function MissedVisitPrompt({ withMessage = false }: { withMessage?: boole
     <div data-testid="missed-visit">
       {withMessage && (
         <p className="mb-3 text-sm font-semibold text-slate-700">
-          You didn't check in within 15 minutes of your slot, so this visit was recorded as missed.
+          You didn't check in by 15 minutes after your slot, so this visit was recorded as missed.
         </p>
       )}
       <Link href="/patient/book" className={primaryClass}>Book a new time</Link>
@@ -41,8 +41,8 @@ export function MissedVisitPrompt({ withMessage = false }: { withMessage?: boole
   );
 }
 
-/** Check-in opens 15 minutes before the slot (BR-03); matches the API's CHECKIN_OPENS_BEFORE_MINUTES. */
-const OPENS_BEFORE_MS = 15 * 60_000;
+/** Check-in opens 30 minutes before the slot (BR-03); matches the API's CHECKIN_OPENS_BEFORE_MINUTES. */
+const OPENS_BEFORE_MS = 30 * 60_000;
 
 /** Today's check-in for one confirmed visit. The server, not this clock, decides the outcome. */
 export function CheckInPanel({ appointmentId, scheduled, now, result, onResult }: {

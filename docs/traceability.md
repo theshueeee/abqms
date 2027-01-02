@@ -61,7 +61,7 @@ booking panel. Their confirmation notifications (`FR-SBOOK-07`, `FR-FUP-06`) arr
 | `BR-02` | <5 reschedules / rolling 30 days | `F-06`, `F-12` | implemented — counted from `RescheduleLog` (`OQ-03` decided 2026-11-22) |
 | `BR-03` | Check-in window (30 minutes before to 15 after) | `F-05` | implemented — window semantics fixed in `features/F-05-checkin-and-late-handling.md` |
 | `BR-04` | AM = walk-in, PM = booked | `F-04`, `F-07` | PM `[12:00,17:00)` scheduled-time window (`OQ-06`); request not clock-gated |
-| `BR-05` | Override needs reason + audit | `F-10`, `F-13`, `F-15` | implemented — reason required, audited as `POST /queue/emergency-override` (`F-10`) |
+| `BR-05` | Override needs reason + audit | `F-10`, `F-15` | implemented — reason required, audited as `POST /queue/emergency-override` (`F-10`) |
 | `BR-06` | Audit is silent and non-blocking | `F-15` | implemented — `recordAudit` on every mutating route and auth event; sink-failure resilience tested (`audit.integration.test.ts`); admin reader `/staff/audit` |
 | `BR-07` | Server-side RBAC on every route | `F-03` | implemented — `requireAuth` guard on every route + 401/403 sweep tested |
 | `BR-08` | Doctors are not system users | `F-03`, `F-16`, `F-17`, `F-18` | `OQ-02` decided 2026-12-15: separate `Doctor` table, built in `F-17` |
@@ -301,7 +301,7 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-OVR-02` | reorder behind earlier emergencies | `queue-override.integration.test.ts`, `f10-override-e2e.cy.ts` | tested |
 | `FR-OVR-03` | `GET /queue/emergency-override/preview` | side-effect-free + stale `409` integration, `f10-override-ui.cy.ts` | tested |
 | `FR-OVR-04` | override fields | `queue-override.integration.test.ts` | tested |
-| `FR-OVR-05` | audit row; `F-15`, `F-13` read it | `queue-override.integration.test.ts` (audit), `analytics.integration.test.ts` (overrides) | tested |
+| `FR-OVR-05` | audit row; `F-15` reads it | `queue-override.integration.test.ts` (audit) | tested |
 | `FR-OVR-06` | doctor/day scope | `queue-override.integration.test.ts` (other day `404`) | tested |
 | `FR-OVR-07` | role guard | `queue-override.integration.test.ts`, `access-control.integration.test.ts` | tested |
 
@@ -332,7 +332,7 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 | `FR-MOD-06` | all patient write routes | suspended-blocked sweep | tested |
 | `FR-MOD-07` | suspend | manual-flag integration | tested |
 | `FR-MOD-08` | audit hook | integration | tested |
-| `FR-MOD-09` | → `F-13` (`FR-AN-07`) | `analytics.integration.test.ts` (overrides) | tested |
+| `FR-MOD-09` | → `F-15` (audit log) | `queue-override.integration.test.ts` (audit) | tested |
 | `FR-MOD-10` | `GET /accounts/suspended` | suspended listing integration | tested |
 | `FR-MOD-11` | `GET /auth/me` | role-gating integration | tested |
 
@@ -342,15 +342,15 @@ and cancel refusals): `appointments.integration.test.ts`, `reschedule-cancel.int
 |---|---|---|---|
 | `FR-AN-01` | `GET /analytics/dashboard` daily volume | `analytics.integration.test.ts` | tested |
 | `FR-AN-02` | no-show rate vs 5% target | `analytics.integration.test.ts`, `analytics-metrics.test.ts` | tested |
-| `FR-AN-03` | peak hours (weekday × 08–16) | `analytics-metrics.test.ts`, `analytics.integration.test.ts` (07:59/08:00/16:59/17:00) | tested |
+| `FR-AN-03` | peak hours | — | removed 2027-01-03 |
 | `FR-AN-04` | `date` anchor, week and window | `analytics.integration.test.ts` (boundaries, default date, `400`) | tested |
 | `FR-AN-05` | aggregate-only payload | `analytics.integration.test.ts` (PII scan) | tested |
-| `FR-AN-06` | visits by doctor | `analytics.integration.test.ts` | tested |
-| `FR-AN-07` | override counts per staff | `analytics.integration.test.ts` | tested |
+| `FR-AN-06` | visits by doctor | — | removed 2027-01-03 |
+| `FR-AN-07` | override counts per staff | — | removed 2027-01-03 |
 | `FR-AN-08` | role guard | `analytics.integration.test.ts`, access-control sweep | tested |
-| `FR-AN-09` | walk-in baseline, avg wait, flagged count | `analytics.integration.test.ts`, `analytics-metrics.test.ts` | tested |
+| `FR-AN-09` | walk-in baseline | `analytics.integration.test.ts`, `analytics-metrics.test.ts` | tested |
 | `FR-AN-10` | weekly cancellations and reschedules | `analytics.integration.test.ts` | tested |
-| `FR-AN-11` | `/staff/reports` page and print | `f13-analytics-ui.cy.ts` (13), `f13-analytics-e2e.cy.ts` | tested |
+| `FR-AN-11` | `/staff/reports` page and print | `f13-analytics-ui.cy.ts` (9), `f13-analytics-e2e.cy.ts` | tested |
 
 ### `F-14` Notifications — `features/F-14-notifications.md`
 

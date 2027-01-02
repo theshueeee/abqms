@@ -321,6 +321,8 @@ Peak hours count arrivals (`coalesce(arrived_at, created_at)`) by weekday and cl
 (the mean of the 4 previous same weekdays) and weekly cancellations and reschedules. The full formulas,
 including rounding and empty cases, are in `features/F-13-analytics.md` § Definitions. Unattended
 bookings reach `no_show` through the `OQ-24` sweep (decided 2026-12-23).
+**Amended 2027-01-03:** peak hours, average wait, the flagged-account count and override counts were removed from
+the dashboard to simplify it. The other definitions stand.
 
 ## OQ-18 — Realtime transport is undecided
 
@@ -430,8 +432,8 @@ hourly, and audit IP addresses are cleared after 24 months. How long the law req
 for the clinic to confirm.
 
 **Status: analytics bound decided 2026-12-22 (`F-13`).** `GET /analytics/dashboard` runs aggregate queries
-only, in parallel, never loads per-patient rows, and bounds every query (28-day window, 4 baseline days, a
-28-day look-back for the wait comparison). There is no caching. No latency number is set; `NFR-PERF-01`
+only, in parallel, never loads per-patient rows, and bounds every query (28-day window, 4 baseline days).
+There is no caching. No latency number is set; `NFR-PERF-01`
 stays open.
 
 **Problem:** The spec states five qualitative constraints (`NFR-RT-01`, `NFR-AUTO-01`, `NFR-AUD-01`,

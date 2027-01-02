@@ -295,9 +295,6 @@ async function suggestedRows(now: Date): Promise<ListRow[]> {
     .sort((a, b) => high(b) - high(a) || incidentAt(b) - incidentAt(a) || a.patient.full_name.localeCompare(b.patient.full_name));
 }
 
-/** The dashboard figure: accounts suggested for review right now. */
-export const countSuggested = async (now: Date): Promise<number> => (await suggestedRows(now)).length;
-
 export type ReviewQuery = { status: ReviewTab; q?: string; page: number };
 
 export async function listReview(query: ReviewQuery, now: Date) {

@@ -16,13 +16,15 @@ export type CellRef = { doctorId: string; time: string };
 export type GridItem =
   | { kind: "appointment"; appointment: ScheduleAppointment }
   | { kind: "block"; block: ScheduleBlock };
+type PlacedItem = { item: GridItem; span: { column: number; span: number } };
 type Segment =
   | { kind: "empty"; column: number }
-  | { kind: "items"; column: number; span: number; items: GridItem[] };
+  | { kind: "items"; column: number; span: number; items: PlacedItem[] };
 
 /**
  * Splits a doctor's afternoon into runs of columns: an empty slot, or a run covered by one or more cards and
- * blocks. Overlapping items (a checked-in visit under later time off, say) share one run.
+ * blocks. Overlapping items (a checked-in visit under later time off, say) share one run;
+ * each keeps its own columns so the table can draw it at its real length.
  */
 function segments(date: string, doctor: ScheduleDoctor): Segment[] {
   const placed = [
@@ -35,7 +37,7 @@ function segments(date: string, doctor: ScheduleDoctor): Segment[] {
       span: gridSpan(date, block.start_datetime, block.end_datetime),
     })),
   ]
-    .filter((entry): entry is { item: GridItem; span: { column: number; span: number } } => entry.span !== null)
+    .filter((entry): entry is PlacedItem => entry.span !== null)
     .sort((a, b) => a.span.column - b.span.column);
 
   const result: Segment[] = [];
@@ -45,11 +47,11 @@ function segments(date: string, doctor: ScheduleDoctor): Segment[] {
     if (index < placed.length && placed[index].span.column <= column) {
       const start = placed[index].span.column;
       let end = start + placed[index].span.span;
-      const items = [placed[index].item];
+      const items = [placed[index]];
       index += 1;
       while (index < placed.length && placed[index].span.column < end) {
         end = Math.max(end, placed[index].span.column + placed[index].span.span);
-        items.push(placed[index].item);
+        items.push(placed[index]);
         index += 1;
       }
       end = Math.min(end, SLOT_TIMES.length);
@@ -296,14 +298,23 @@ export function ScheduleTable(props: GridProps) {
                   {segment.kind === "empty" ? (
                     <EmptySlot doctor={doctor} time={SLOT_TIMES[segment.column]} props={props} className="min-h-[5.5rem]" />
                   ) : (
-                    <div className="flex h-full flex-col gap-1">
-                      {segment.items.map((item) => (
-                        <ItemButton
+                    // The column gap equals the cell's side padding, so items line up with the table's own columns.
+                    <div
+                      className="grid h-full grid-flow-row-dense gap-x-2 gap-y-1"
+                      style={{ gridTemplateColumns: `repeat(${segment.span}, minmax(0, 1fr))` }}
+                    >
+                      {segment.items.map(({ item, span }) => (
+                        <div
                           key={item.kind === "block" ? item.block.block_id : item.appointment.appointment_id}
-                          item={item}
-                          doctorName={doctor.full_name}
-                          onOpen={(chosen, opener) => props.onOpenItem(chosen, doctor, opener)}
-                        />
+                          className="flex min-w-0"
+                          style={{ gridColumn: `${span.column - segment.column + 1} / span ${span.span}` }}
+                        >
+                          <ItemButton
+                            item={item}
+                            doctorName={doctor.full_name}
+                            onOpen={(chosen, opener) => props.onOpenItem(chosen, doctor, opener)}
+                          />
+                        </div>
                       ))}
                     </div>
                   )}
@@ -338,7 +349,7 @@ export function ScheduleList(props: GridProps & { doctor: ScheduleDoctor }) {
                 <EmptySlot doctor={doctor} time={start} props={props} className="min-h-12 border border-dashed border-slate-200" />
               ) : (
                 <div className="flex min-w-0 flex-col gap-1">
-                  {segment.items.map((item) => (
+                  {segment.items.map(({ item }) => (
                     <ItemButton
                       key={item.kind === "block" ? item.block.block_id : item.appointment.appointment_id}
                       item={item}

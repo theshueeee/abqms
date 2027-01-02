@@ -7,7 +7,7 @@ const myData = {
   title: null, gender: "Male", nationality: null, registration_no: "RN-1", registration_date: null, is_external_patient: false, referred_by: null,
   last_known_id_type: "ic", last_known_id_number: "900505101234", use_parent_id_number: false,
   home_address: "1 Jalan Satu", home_postcode: null, home_city: "Kajang", home_state: null, home_office_phone: null, mobile_phone: null,
-  matric_no: null, year_of_study: null, faculty: null, account_status: "flagged", suspension_reason: "3 no-shows",
+  matric_no: null, year_of_study: null, faculty: null, account_status: "suspended", suspension_reason: "3 no-shows",
   privacy_notice_version: "2027-01-01", privacy_consent_at: "2027-01-01T03:00:00.000Z", consent_guardian_name: null, ai_consent_at: null,
   created_at: "2026-12-01T03:00:00.000Z", next_of_kin: { name: "Siti", relationship: "Mother", contact: "0198765432", email: null, address: null },
 };
@@ -23,7 +23,7 @@ describe("F-23 My Data", () => {
   it("shows everything the clinic holds, and prints it", () => {
     openMyData();
     cy.get('nav[aria-label="Patient navigation"] [aria-current="page"]').should("contain", "My Data");
-    for (const text of ["Aiman Hakim", "5 May 1990", "1 Jalan Satu, Kajang", "Siti", "IC 900505101234", "RN-1", "Under review", "3 no-shows"]) {
+    for (const text of ["Aiman Hakim", "5 May 1990", "1 Jalan Satu, Kajang", "Siti", "IC 900505101234", "RN-1", "Suspended", "3 no-shows"]) {
       cy.contains("dd", text).should("be.visible");
     }
     cy.contains("dt", "Faculty").should("not.exist");

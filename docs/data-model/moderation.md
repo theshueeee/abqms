@@ -32,10 +32,8 @@ The projection is enforced by `apps/api/src/moderation/mapping.ts` and applied b
 a suspended patient's fresh login is refused and any pre-existing session is rejected by the auth
 middleware (`FR-MOD-06`).
 
-**Narrow slice decided 2026-11-22 (`OQ-10`).** `F-06` creates the first `SuspensionRecord`: a
-`BR-02` breach writes `triggered_by = system`, `outcome = pending`, and sets
-`Patient.account_status = flagged`. The review actions (suspend, reinstate) and the other two
-moderation signals stay with `F-12`.
+**Since `F-25` (2027-01-03)** nothing writes `pending` or `warned`, `flagged` accounts, or notes. Suspending creates the
+`SuspensionRecord` directly as `suspended`. The other values and the notes columns hold older history only.
 
 ## `ModerationAction` (`F-19`, migration `20261221000000_f19_mediation`)
 
@@ -98,4 +96,4 @@ Seeded reasons: `Schedule conflict`, `Feeling unwell`, `No longer needed`, `Othe
 Compliance review watches for: suspicious cancellations · excessive reschedules · emergency-override
 abuse (`BR-05` logging exists precisely to support the third one). Only the reschedule signal has a
 numeric trigger (`BR-02`, fewer than 5 per 30 days); the other two are **manual-review-only**
-(`OQ-10`, decided 2026-11-22) — a reviewer raises a staff flag instead of a threshold firing.
+(`OQ-10`, decided 2026-11-22) — with one fixed rule suggesting accounts for review (`FR-AIR-01`).

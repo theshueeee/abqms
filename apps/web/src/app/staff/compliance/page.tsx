@@ -20,21 +20,13 @@ import { ReviewTable } from "./review-table";
 // F-19 Suspension Mediation Portal with F-20 suggestions (docs/frontend/pages/staff-compliance.md).
 
 const TABS: { id: ReviewTab; label: string }[] = [
-  { id: "all", label: "All" },
   { id: "suggested", label: "Suggested" },
-  { id: "flagged", label: "Flagged" },
   { id: "suspended", label: "Suspended" },
-  { id: "warned", label: "Warned" },
 ];
 
-const SUCCESS: Record<MediationAction | "clear", (name: string) => string> = {
+const SUCCESS: Record<MediationAction, (name: string) => string> = {
   suspend: (name) => `Account suspended: ${name}`,
-  warn: (name) => `Warning issued to ${name}`,
-  "keep-suspended": (name) => `Suspension kept for ${name}`,
-  reinstate: (name) => `Account reinstated: ${name}`,
-  flag: (name) => `Account flagged: ${name}`,
-  "dismiss-suggestion": (name) => `Suggestion dismissed for ${name}`,
-  clear: (name) => `Flag cleared for ${name}`,
+  reinstate: (name) => `Account unsuspended: ${name}`,
 };
 
 type UrlState = { tab: ReviewTab; q: string; page: number; patient: string | null };
@@ -44,7 +36,7 @@ function readUrl(): UrlState {
   const tab = params.get("tab");
   const page = Number(params.get("page"));
   return {
-    tab: TABS.some((entry) => entry.id === tab) ? (tab as ReviewTab) : "all",
+    tab: TABS.some((entry) => entry.id === tab) ? (tab as ReviewTab) : "suggested",
     q: params.get("q") ?? "",
     page: Number.isInteger(page) && page > 0 ? page : 1,
     patient: params.get("patient"),
@@ -53,7 +45,7 @@ function readUrl(): UrlState {
 
 function writeUrl(state: UrlState): void {
   const params = new URLSearchParams();
-  if (state.tab !== "all") params.set("tab", state.tab);
+  if (state.tab !== "suggested") params.set("tab", state.tab);
   if (state.q) params.set("q", state.q);
   if (state.page > 1) params.set("page", String(state.page));
   if (state.patient) params.set("patient", state.patient);
@@ -72,7 +64,7 @@ function messageOf(error: unknown, fallback: string): string {
 export default function CompliancePage() {
   const [role, setRole] = useState<"admin" | "guest" | "pending">("pending");
   const [sessionError, setSessionError] = useState("");
-  const [tab, setTab] = useState<ReviewTab>("all");
+  const [tab, setTab] = useState<ReviewTab>("suggested");
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -216,9 +208,9 @@ export default function CompliancePage() {
   }, [selectedId]);
 
   const act = useCallback(
-    async (action: MediationAction, notes: string): Promise<boolean> => {
-      if (!timeline) return false;
-      const { patient, review_status } = timeline;
+    async (action: MediationAction): Promise<void> => {
+      if (!timeline) return;
+      const { patient } = timeline;
       setSaving(true);
       // The action changes what a summary would be based on, so a pending one is dropped.
       summaryRequest.current += 1;
@@ -227,13 +219,10 @@ export default function CompliancePage() {
       setMessage("");
       setActionError("");
       try {
-        await submitAction(patient.patient_id, action, notes, patient.account_status, timeline.ai_summary?.summary_id);
-        const kind = action === "reinstate" && review_status === "flagged" ? "clear" : action;
-        setMessage(SUCCESS[kind](patient.full_name));
-        return true;
+        await submitAction(patient.patient_id, action, patient.account_status, timeline.ai_summary?.summary_id);
+        setMessage(SUCCESS[action](patient.full_name));
       } catch (error) {
         setActionError(messageOf(error, "The action could not be completed."));
-        return false;
       } finally {
         setSaving(false);
         // Success and 409 both refetch, so the panel and table show the current state.
@@ -263,9 +252,9 @@ export default function CompliancePage() {
     <div className="min-h-screen overflow-x-hidden bg-[#f7f8f6] lg:pl-60">
       <StaffNavigation active="compliance" />
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-5">
-        <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Suspension Mediation Portal</h1>
+        <h1 className="text-3xl font-black tracking-tight text-slate-900">Suspension Mediation Portal</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Manage flagged patient accounts, review cancellation patterns, and decide on reinstatement.
+          Review accounts suggested for missed visits and late cancellations, and suspend or unsuspend them.
         </p>
         {ai && (ai.enabled || ai.decided > 0) ? (
           <p className="mt-1 text-sm text-slate-600">

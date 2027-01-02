@@ -41,13 +41,13 @@ function Details({ entry }: { entry: AuditEntry }) {
   return (
     <dl className="grid gap-x-6 gap-y-1 text-xs text-slate-600 sm:grid-cols-[max-content_1fr]">
       <dt className="font-semibold text-slate-500">Request</dt>
-      <dd className="break-all font-mono">{entry.action} {entry.resource}</dd>
+      <dd className="break-all">{entry.action} {entry.resource}</dd>
       <dt className="font-semibold text-slate-500">Actor type</dt>
       <dd>{entry.actor_type}</dd>
       {details.map(([key, value]) => (
         <Fragment key={key}>
           <dt className="font-semibold text-slate-500">{key}</dt>
-          <dd className="break-all font-mono">{value === null ? "—" : String(value)}</dd>
+          <dd className="break-all">{value === null ? "—" : String(value)}</dd>
         </Fragment>
       ))}
     </dl>
@@ -160,7 +160,7 @@ export default function AuditLogsPage() {
           <>
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div>
-                <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">System Audit Logs</h1>
+                <h1 className="text-3xl font-black tracking-tight text-slate-900">System Audit Logs</h1>
                 <p className="mt-1 max-w-md text-sm text-slate-600">
                   Review system activities, user actions, and administrative overrides.
                 </p>
@@ -222,13 +222,13 @@ export default function AuditLogsPage() {
               {/* Desktop table */}
               <div className="hidden md:block">
                 <table className="w-full table-fixed text-left">
-                  <thead className="bg-[#f2f6f3] text-xs font-semibold text-slate-600">
+                  <thead className="bg-[#f2f6f3] text-xs font-bold text-slate-600">
                     <tr>
-                      <th scope="col" className="w-[22%] px-5 py-3">Timestamp</th>
-                      <th scope="col" className="w-[20%] px-5 py-3">User</th>
-                      <th scope="col" className="w-[18%] px-5 py-3">Action</th>
-                      <th scope="col" className="w-[20%] px-5 py-3">Module</th>
-                      <th scope="col" className="w-[20%] px-5 py-3">IP Address</th>
+                      <th scope="col" className="w-[22%] px-4 py-3">Timestamp</th>
+                      <th scope="col" className="w-[20%] px-4 py-3">User</th>
+                      <th scope="col" className="w-[18%] px-4 py-3">Action</th>
+                      <th scope="col" className="w-[20%] px-4 py-3">Module</th>
+                      <th scope="col" className="w-[20%] px-4 py-3">IP Address</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -240,8 +240,8 @@ export default function AuditLogsPage() {
                             className="cursor-pointer text-sm hover:bg-slate-50"
                             onClick={() => setExpanded(isOpen ? null : entry.log_id)}
                           >
-                            <td className="px-5 py-3.5 tabular-nums text-slate-600">{formatAuditTimestamp(entry.created_at)}</td>
-                            <td className="truncate px-5 py-3.5 font-medium text-slate-900">
+                            <td className="px-4 py-3.5 tabular-nums text-slate-600">{formatAuditTimestamp(entry.created_at)}</td>
+                            <td className="truncate px-4 py-3.5 font-medium text-slate-900">
                               <button
                                 type="button"
                                 aria-expanded={isOpen}
@@ -254,13 +254,13 @@ export default function AuditLogsPage() {
                                 {actorLabel(entry)}
                               </button>
                             </td>
-                            <td className="px-5 py-3.5"><ActionBadge event={entry.event} /></td>
-                            <td className="px-5 py-3.5 text-slate-700">{moduleLabel(entry.module)}</td>
-                            <td className="px-5 py-3.5 font-mono text-xs text-slate-600">{entry.ip_address ?? "—"}</td>
+                            <td className="px-4 py-3.5"><ActionBadge event={entry.event} /></td>
+                            <td className="px-4 py-3.5 text-slate-700">{moduleLabel(entry.module)}</td>
+                            <td className="px-4 py-3.5 text-xs tabular-nums text-slate-600 [overflow-wrap:anywhere]">{entry.ip_address ?? "—"}</td>
                           </tr>
                           {isOpen ? (
                             <tr className="bg-slate-50">
-                              <td colSpan={5} className="px-5 py-3"><Details entry={entry} /></td>
+                              <td colSpan={5} className="px-4 py-3"><Details entry={entry} /></td>
                             </tr>
                           ) : null}
                         </Fragment>
@@ -289,7 +289,7 @@ export default function AuditLogsPage() {
                         <p className="mt-1 text-sm text-slate-700">{moduleLabel(entry.module)}</p>
                         <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-slate-500">
                           <span className="tabular-nums">{formatAuditTimestamp(entry.created_at)}</span>
-                          <span className="font-mono">{entry.ip_address ?? "—"}</span>
+                          <span className="tabular-nums">{entry.ip_address ?? "—"}</span>
                         </p>
                       </button>
                       {isOpen ? <div className="mt-3 rounded-lg bg-slate-50 p-3"><Details entry={entry} /></div> : null}

@@ -16,7 +16,7 @@ const primaryClass =
 const secondaryClass =
   "inline-flex h-11 items-center justify-center rounded-full border border-slate-300 px-6 text-sm font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-60";
 
-const STATUS: Record<MyData["account_status"], string> = { active: "Active", flagged: "Under review", suspended: "Suspended" };
+const STATUS: Record<MyData["account_status"], string> = { active: "Active", flagged: "Active", suspended: "Suspended" };
 const ID_TYPES: Record<string, string> = { ic: "IC", matric: "Matric card", passport: "Passport" };
 
 function day(value: string | null): string | null {

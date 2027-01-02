@@ -43,7 +43,7 @@ reschedule, cancel and follow-up creation.
 - `FR-CHKIN-03` Declining the reschedule cancels the appointment.
 - `FR-RESCH-01` Reschedule is rejected once `BR-02` is breached (fewer than 5 per rolling 30 days).
 - `FR-RESCH-02` Every reschedule writes a `RescheduleLog` row.
-- `FR-RESCH-03` Breaching `BR-02` flags the account (handoff to `F-12`).
+- `FR-RESCH-03` Breaching `BR-02` refuses the reschedule and changes nothing else (`F-25`).
 - `FR-RESCH-04` Cancel **requires** `cancellation_reason_id` even though the column is nullable
   today (`OQ-09`).
 - `FR-RESCH-05` Cancellation records exactly one actor: `cancelled_by_patient_id` or
@@ -220,7 +220,7 @@ The new slot is validated with the same rules as booking: PM window `[12:00,17:0
 | Outcome | Status | Body |
 |---|---|---|
 | Rescheduled | `200` | `{ appointment, reschedules_used, reschedules_remaining }` |
-| Budget exhausted | `409` | `{ error: "Reschedule limit reached", flagged: true, reschedules_used, limit: 5 }` |
+| Budget exhausted | `409` | `{ error: "Reschedule limit reached", reschedules_used, limit: 5 }` |
 | Outside PM hours | `409` | `{ error: "Scheduled time must be within PM hours" }` |
 | Off the slot grid | `400` | `{ error: "Scheduled time must use the 30-minute slot grid" }` |
 | In the past | `400` | `{ error: "Scheduled time must be in the future" }` |
@@ -231,8 +231,7 @@ The new slot is validated with the same rules as booking: PM window `[12:00,17:0
 | Unknown id | `404` | `{ error: "Appointment not found" }` |
 | Malformed id | `400` | `{ error: "Invalid appointment id" }` |
 
-A breach writes a `SuspensionRecord` with `triggered_by = system`, `outcome = pending`, sets
-`Patient.account_status = flagged`, and leaves the booking unchanged (`OQ-10` narrow slice).
+A breach leaves the booking and the account unchanged (`F-25`).
 
 ## F-06 cancellation contract
 

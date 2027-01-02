@@ -86,7 +86,7 @@ export function CameraDialog({ onClose, onPhoto }: { onClose: () => void; onPhot
       }}
       className="m-auto w-[calc(100%-1rem)] max-w-3xl rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-[0_18px_50px_rgba(24,33,31,0.18)] backdrop:bg-slate-900/60 sm:p-6"
     >
-      <h2 id="camera-title" className="text-lg font-black">Scan IC with camera</h2>
+      <h2 id="camera-title" className="text-lg font-black text-slate-900">Scan IC with camera</h2>
       {problem ? (
         <p role="alert" className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{problem}</p>
       ) : (

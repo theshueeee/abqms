@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { Server } from "node:http";
 import { after, afterEach, before, beforeEach, test } from "node:test";
-import { StaffRole, SuspensionOutcome } from "@prisma/client";
+import { StaffRole } from "@prisma/client";
 import { createApp } from "../src/app";
 import { prisma } from "../src/db";
 import { hashPassword } from "../src/auth/security";
@@ -272,23 +272,6 @@ test("a patient with no subscription gets nothing, and the booking succeeds", as
   assert.equal((await book(patientCookie)).status, 201);
   await settleNotificationsForTest();
   assert.equal(pushCalls.length, 0);
-});
-
-test("FR-MED-12: Issue Warning sends one fixed warning, never the admin's notes", async () => {
-  await prisma.patient.update({ where: { patient_id: patientId }, data: { account_status: "suspended" } });
-  await prisma.suspensionRecord.create({
-    data: { patient_id: patientId, flagging_reason: "BR-02 reschedule limit exceeded", triggered_by: "system", outcome: SuspensionOutcome.suspended, flagged_at: new Date(MOCK_NOW) },
-  });
-  await prisma.pushSubscription.create({ data: { patient_id: patientId, endpoint: ENDPOINT("phone"), ...KEYS } });
-
-  const notes = `Secret mediation notes ${marker}`;
-  const warned = await call(`/accounts/${patientId}/warn`, { method: "PATCH", cookie: adminCookie, body: { admin_notes: notes, expected_status: "suspended" } });
-  assert.equal(warned.status, 200, JSON.stringify(warned.body));
-  await settleNotificationsForTest();
-
-  assert.equal(pushCalls.length, 1);
-  assert.equal(pushCalls[0].message.title, "Your account has a warning");
-  assert.doesNotMatch(JSON.stringify(pushCalls[0].message), /Secret mediation notes/);
 });
 
 test("FR-NOTIF-14: forgot-password emails a working reset link, and only to a known account", async () => {

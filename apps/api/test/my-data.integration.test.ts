@@ -289,7 +289,7 @@ test("an admin deletes a suspended patient, who then appears nowhere (FR-DATA-05
     assert.ok(!body.patients.some((row: { patient_id: string }) => row.patient_id === patient.id), q);
   }
   assert.equal((await call("GET", `/accounts/${patient.id}/timeline`, admin.cookie)).status, 404);
-  assert.equal((await call("PATCH", `/accounts/${patient.id}/flag`, admin.cookie, { reason: "x" })).status, 404);
+  assert.equal((await call("PATCH", `/accounts/${patient.id}/suspend`, admin.cookie, {})).status, 404);
   assert.equal((await call("POST", `/accounts/${patient.id}/ai-summary`, admin.cookie)).status, 404);
   assert.equal((await call("POST", "/appointments", admin.cookie, {
     patient_id: patient.id, doctor_id: doctorId, appointment_type_id: TYPE_ID, scheduled_datetime: "2030-02-15T05:00:00.000Z",

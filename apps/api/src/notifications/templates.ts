@@ -48,15 +48,6 @@ export function dayBeforeReminder(visit: VisitDetails): PushMessage {
   };
 }
 
-export function accountWarning(): PushMessage {
-  return {
-    title: "Your account has a warning",
-    body: "The clinic reviewed your account and restored access with a warning. Further late changes or missed visits may lead to suspension.",
-    url: DASHBOARD_URL,
-    tag: "account-warning",
-  };
-}
-
 export function passwordResetEmail(link: string, validMinutes: number): EmailMessage {
   return {
     subject: "Reset your DentaQueue password",

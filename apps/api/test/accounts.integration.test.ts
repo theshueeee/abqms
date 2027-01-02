@@ -2,7 +2,7 @@
 import { createServer } from "node:http";
 import type { Server } from "node:http";
 import { after, before, beforeEach, test } from "node:test";
-import { SuspensionOutcome, SuspensionTrigger, StaffRole } from "@prisma/client";
+import { SuspensionOutcome, StaffRole } from "@prisma/client";
 import { createApp } from "../src/app";
 import { prisma } from "../src/db";
 import { consent, createDoctorWithId } from "./fixtures";
@@ -19,7 +19,7 @@ let baseUrl: string;
 let adminCookie: string;
 let adminId: string;
 let doctorId: string;
-let flaggedPatientId: string;
+let suggestedPatientId: string;
 let patientId: string;
 let appointmentTypeId: string;
 
@@ -58,21 +58,14 @@ async function createStaff(
   return { id: staff.staff_id, cookie: cookieFrom(login) };
 }
 
-// FR-MOD-01: both a system and a staff trigger produce a pending record plus a
-// flagged account; reviewers select the resulting queue row in F-12.
-async function seedFlag(patientUuid: string, triggeredBy: SuspensionTrigger): Promise<string> {
-  const reason =
-    triggeredBy === SuspensionTrigger.system
-      ? "BR-02 reschedule limit exceeded"
-      : "Staff-raised abuse concern";
-  const record = await prisma.suspensionRecord.create({
-    data: { patient_id: patientUuid, flagging_reason: reason, triggered_by: triggeredBy, outcome: "pending" },
+// FR-AIR-02: three recent no-shows put an account in Suggested.
+async function seedSuggested(patientUuid: string): Promise<void> {
+  await prisma.appointment.createMany({
+    data: [1, 2, 3].map((days) => ({
+      patient_id: patientUuid, appointment_type_id: appointmentTypeId, doctor_id: doctorId, booking_channel: "online" as const,
+      status: "no_show" as const, scheduled_datetime: new Date(Date.parse(NOW) - days * 24 * 60 * 60 * 1000),
+    })),
   });
-  await prisma.patient.update({
-    where: { patient_id: patientUuid },
-    data: { account_status: "flagged", suspension_reason: reason },
-  });
-  return record.suspension_id;
 }
 
 async function createPatient(label: string): Promise<string> {
@@ -143,7 +136,7 @@ before(async () => {
   doctorId = doctor.staff_id;
   await createDoctorWithId(doctorId, marker);
 
-  flaggedPatientId = await createPatient("flagged");
+  suggestedPatientId = await createPatient("flagged");
   patientId = await createPatient("regular");
 
   const appointmentType = await prisma.appointmentType.create({
@@ -153,21 +146,24 @@ before(async () => {
 });
 
 beforeEach(async () => {
-  await prisma.suspensionRecord.deleteMany({ where: { patient_id: { in: [flaggedPatientId, patientId] } } });
+  await prisma.moderationAction.deleteMany({ where: { patient_id: { in: [suggestedPatientId, patientId] } } });
+  await prisma.appointment.deleteMany({ where: { patient_id: { in: [suggestedPatientId, patientId] } } });
+  await prisma.suspensionRecord.deleteMany({ where: { patient_id: { in: [suggestedPatientId, patientId] } } });
   await prisma.auditLog.deleteMany({ where: { resource: { startsWith: "/accounts/" } } });
   await prisma.patient.updateMany({
-    where: { patient_id: { in: [flaggedPatientId, patientId] } },
+    where: { patient_id: { in: [suggestedPatientId, patientId] } },
     data: { account_status: "active", suspension_reason: null },
   });
 });
 
 after(async () => {
-  await prisma.suspensionRecord.deleteMany({ where: { patient_id: { in: [flaggedPatientId, patientId] } } });
-  await prisma.appointment.deleteMany({ where: { patient_id: { in: [flaggedPatientId, patientId] } } });
+  await prisma.moderationAction.deleteMany({ where: { patient_id: { in: [suggestedPatientId, patientId] } } });
+  await prisma.suspensionRecord.deleteMany({ where: { patient_id: { in: [suggestedPatientId, patientId] } } });
+  await prisma.appointment.deleteMany({ where: { patient_id: { in: [suggestedPatientId, patientId] } } });
   await prisma.appointmentType.deleteMany({ where: { appointment_type_id: appointmentTypeId } });
   await prisma.auditLog.deleteMany({ where: { resource: { startsWith: "/accounts/" } } });
   await prisma.session.deleteMany({ where: { staff_id: { in: [adminId, doctorId] } } });
-  await prisma.patient.deleteMany({ where: { patient_id: { in: [flaggedPatientId, patientId] } } });
+  await prisma.patient.deleteMany({ where: { patient_id: { in: [suggestedPatientId, patientId] } } });
   await prisma.doctor.deleteMany({ where: { doctor_id: doctorId } });
   await prisma.staff.deleteMany({ where: { staff_id: { in: [adminId, doctorId] } } });
   await prisma.$disconnect();
@@ -186,103 +182,61 @@ test("OQ-10 maps each review outcome to the account status it produces", () => {
   assert.equal(mapStatusFromOutcome(SuspensionOutcome.reinstated), "active");
 });
 
-test("the flagged queue is inaccessible to patients and unauthenticated callers", async () => {
-  const signup = await request("/api/auth/signup", {
+test("the suspended queue is inaccessible to patients and unauthenticated callers", async () => {
+  const login = await request("/api/auth/login", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      ...consent, full_name: "Probe Patient",
-      email: email("probe"),
-      phone_number: "0123456789",
-      date_of_birth: "1992-06-15",
-      password,
-    }),
+    body: JSON.stringify({ email: email("regular"), password }),
   });
-  const patientCookie = cookieFrom(signup);
-  const patientCall = await request("/api/accounts/flagged", { headers: { cookie: patientCookie } });
-  assert.equal(patientCall.status, 403);
-
-  const anonymous = await request("/api/accounts/flagged");
-  assert.equal(anonymous.status, 401);
-});
-
-test("the flagged queue lists patients with a pending flag and hides clean ones", async () => {
-  await seedFlag(flaggedPatientId, SuspensionTrigger.system);
-
-  const response = await request("/api/accounts/flagged", { headers: { cookie: adminCookie } });
-  assert.equal(response.status, 200);
-  const body = (await response.json()) as {
-    flagged: Array<{ patient: { patient_id: string }; flag: { flagging_reason: string } }>;
-  };
-  assert.ok(body.flagged.some((row) => row.patient.patient_id === flaggedPatientId), JSON.stringify(body));
-  assert.ok(!body.flagged.some((row) => row.patient.patient_id === patientId), JSON.stringify(body));
-  const flaggedRow = body.flagged.find((row) => row.patient.patient_id === flaggedPatientId)!;
-  assert.equal(flaggedRow.flag.flagging_reason, "BR-02 reschedule limit exceeded");
+  assert.equal((await request("/api/accounts/suspended", { headers: { cookie: cookieFrom(login) } })).status, 403);
+  assert.equal((await request("/api/accounts/suspended")).status, 401);
 });
 
 test("suspended accounts are listed for reinstate review and clean ones are hidden", async () => {
-  await seedFlag(flaggedPatientId, SuspensionTrigger.system);
-  await suspend(flaggedPatientId, adminCookie, { reason: "Active for review" });
+  await seedSuggested(suggestedPatientId);
+  await suspend(suggestedPatientId, adminCookie, { reason: "Active for review" });
 
   const response = await request("/api/accounts/suspended", { headers: { cookie: adminCookie } });
   assert.equal(response.status, 200);
   const body = (await response.json()) as {
     suspended: Array<{ patient: { patient_id: string }; record: { flagging_reason: string } }>;
   };
-  assert.ok(body.suspended.some((row) => row.patient.patient_id === flaggedPatientId), JSON.stringify(body));
+  assert.ok(body.suspended.some((row) => row.patient.patient_id === suggestedPatientId), JSON.stringify(body));
   assert.ok(!body.suspended.some((row) => row.patient.patient_id === patientId), JSON.stringify(body));
-  const suspendedRow = body.suspended.find((row) => row.patient.patient_id === flaggedPatientId)!;
+  const suspendedRow = body.suspended.find((row) => row.patient.patient_id === suggestedPatientId)!;
   assert.ok(suspendedRow.record?.flagging_reason, "expected the suspending record");
 });
 
-test("suspend consumes the pending flag and records the review, audited", async () => {
-  const recordId = await seedFlag(flaggedPatientId, SuspensionTrigger.staff);
-
-  const result = await suspend(flaggedPatientId, adminCookie, {
-    reason: "Repeat Booking Abuse",
-    admin_notes: "Three flags in a month",
-  });
+test("suspend records the counts as the reason and ignores notes, audited", async () => {
+  await seedSuggested(suggestedPatientId);
+  const result = await suspend(suggestedPatientId, adminCookie, { reason: "typed", admin_notes: "typed" });
   assert.equal(result.status, 200, JSON.stringify(result.body));
 
-  const stored = await prisma.patient.findUniqueOrThrow({ where: { patient_id: flaggedPatientId } });
+  const stored = await prisma.patient.findUniqueOrThrow({ where: { patient_id: suggestedPatientId } });
   assert.equal(stored.account_status, "suspended");
-  assert.equal(stored.suspension_reason, "Repeat Booking Abuse");
+  assert.equal(stored.suspension_reason, "3 no-shows in 90 days");
 
-  const record = await prisma.suspensionRecord.findUniqueOrThrow({ where: { suspension_id: recordId } });
-  assert.equal(record.outcome, "suspended");
-  assert.equal(record.reviewed_by_staff_id, adminId);
+  const record = await prisma.suspensionRecord.findFirstOrThrow({ where: { patient_id: suggestedPatientId } });
+  assert.deepEqual([record.outcome, record.flagging_reason, record.reviewed_by_staff_id, record.admin_notes], ["suspended", "3 no-shows in 90 days", adminId, null]);
   assert.ok(record.reviewed_at);
-  assert.equal(record.admin_notes, "Three flags in a month");
-
-  const audit = await prisma.auditLog.findFirst({
-    where: { resource: `/accounts/${flaggedPatientId}/suspend` },
-  });
-  assert.ok(audit, "expected a suspend audit row");
+  assert.ok(await prisma.auditLog.findFirst({ where: { resource: `/accounts/${suggestedPatientId}/suspend` } }), "expected a suspend audit row");
 });
 
-test("reinstate returns a suspended account to active and audited outcome", async () => {
-  const recordId = await seedFlag(flaggedPatientId, SuspensionTrigger.system);
-  await suspend(flaggedPatientId, adminCookie, { reason: "Breach of BR-02" });
-
-  const result = await reinstate(flaggedPatientId, adminCookie, { admin_notes: "Cleared on appeal" });
+test("reinstate returns a suspended account to active, audited", async () => {
+  await seedSuggested(suggestedPatientId);
+  await suspend(suggestedPatientId, adminCookie, {});
+  const result = await reinstate(suggestedPatientId, adminCookie, {});
   assert.equal(result.status, 200, JSON.stringify(result.body));
 
-  const stored = await prisma.patient.findUniqueOrThrow({ where: { patient_id: flaggedPatientId } });
-  assert.equal(stored.account_status, "active");
-
-  const record = await prisma.suspensionRecord.findUniqueOrThrow({ where: { suspension_id: recordId } });
+  const stored = await prisma.patient.findUniqueOrThrow({ where: { patient_id: suggestedPatientId } });
+  assert.deepEqual([stored.account_status, stored.suspension_reason], ["active", null]);
+  const record = await prisma.suspensionRecord.findFirstOrThrow({ where: { patient_id: suggestedPatientId } });
   assert.equal(record.outcome, "reinstated");
-  assert.ok(record.reviewed_at);
-  assert.equal(record.admin_notes, "Cleared on appeal");
-
-  const audit = await prisma.auditLog.findFirst({
-    where: { resource: `/accounts/${flaggedPatientId}/reinstate` },
-  });
-  assert.ok(audit, "expected a reinstate audit row");
+  assert.ok(await prisma.auditLog.findFirst({ where: { resource: `/accounts/${suggestedPatientId}/reinstate` } }), "expected a reinstate audit row");
 });
 
 test("a patient cannot suspend or reinstate (BR-07: admin only)", async () => {
-  await seedFlag(flaggedPatientId, SuspensionTrigger.staff);
+  await seedSuggested(suggestedPatientId);
   const login = await request("/api/auth/login", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -290,10 +244,10 @@ test("a patient cannot suspend or reinstate (BR-07: admin only)", async () => {
   });
   const patientCookie = cookieFrom(login);
 
-  const suspendResult = await suspend(flaggedPatientId, patientCookie, { reason: "attempt" });
+  const suspendResult = await suspend(suggestedPatientId, patientCookie, { reason: "attempt" });
   assert.equal(suspendResult.status, 403, JSON.stringify(suspendResult.body));
 
-  const reinstateResult = await reinstate(flaggedPatientId, patientCookie, {});
+  const reinstateResult = await reinstate(suggestedPatientId, patientCookie, {});
   assert.equal(reinstateResult.status, 403, JSON.stringify(reinstateResult.body));
 });
 
@@ -307,8 +261,8 @@ test("a suspended patient cannot log in and existing sessions are blocked (FR-MO
   });
   const activeCookie = cookieFrom(activeLogin);
 
-  await seedFlag(flaggedPatientId, SuspensionTrigger.system);
-  await suspend(flaggedPatientId, adminCookie, { reason: "Active suspension" });
+  await seedSuggested(suggestedPatientId);
+  await suspend(suggestedPatientId, adminCookie, { reason: "Active suspension" });
 
   // A fresh login attempt is refused once the account is suspended.
   const suspendedLogin = await request("/api/auth/login", {
@@ -330,17 +284,17 @@ test("a suspended patient cannot log in and existing sessions are blocked (FR-MO
   });
   assert.equal(booking.status, 403, JSON.stringify(await booking.json()));
 });
-test("suspend on a clean (no pending flag) account is refused", async () => {
+test("suspend on an account that is not suggested is refused", async () => {
   const result = await suspend(patientId, adminCookie, { reason: "Not warranted" });
   assert.equal(result.status, 409, JSON.stringify(result.body));
-  assert.equal(result.body.error, "No pending flag to review");
+  assert.equal(result.body.error, "Account is not suggested for review");
 });
 
 test("suspend on an already-suspended account is refused", async () => {
-  await seedFlag(flaggedPatientId, SuspensionTrigger.system);
-  await suspend(flaggedPatientId, adminCookie, { reason: "First suspension" });
+  await seedSuggested(suggestedPatientId);
+  await suspend(suggestedPatientId, adminCookie, { reason: "First suspension" });
 
-  const second = await suspend(flaggedPatientId, adminCookie, { reason: "Second suspension" });
+  const second = await suspend(suggestedPatientId, adminCookie, { reason: "Second suspension" });
   assert.equal(second.status, 409, JSON.stringify(second.body));
   assert.equal(second.body.error, "Account is already suspended");
 });
@@ -348,12 +302,12 @@ test("suspend on an already-suspended account is refused", async () => {
 test("reinstate without an active suspension is refused (no record / double reinstate)", async () => {
   const first = await reinstate(patientId, adminCookie, {});
   assert.equal(first.status, 409, JSON.stringify(first.body));
-  assert.equal(first.body.error, "Account has no active suspension to review");
+  assert.equal(first.body.error, "Account is not suspended");
 
-  await seedFlag(flaggedPatientId, SuspensionTrigger.system);
-  await suspend(flaggedPatientId, adminCookie, { reason: "Temporary" });
-  await reinstate(flaggedPatientId, adminCookie, {});
-  const second = await reinstate(flaggedPatientId, adminCookie, {});
+  await seedSuggested(suggestedPatientId);
+  await suspend(suggestedPatientId, adminCookie, { reason: "Temporary" });
+  await reinstate(suggestedPatientId, adminCookie, {});
+  const second = await reinstate(suggestedPatientId, adminCookie, {});
   assert.equal(second.status, 409, JSON.stringify(second.body));
 });
 

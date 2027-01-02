@@ -20,7 +20,7 @@ const TYPE_ID = "10000000-0000-4000-8000-000000000001";
 const DOCTOR_ID = "20000000-0000-4000-8000-000000000001";
 
 type Json = Record<string, any>;
-type Status = "active" | "flagged" | "suspended";
+type Status = "active" | "suspended";
 
 let server: Server;
 let stub: Server;
@@ -87,8 +87,8 @@ async function createPatient(status: Status = "active", noShows = 2, extra: Json
     await prisma.suspensionRecord.create({
       data: {
         patient_id: id, flagging_reason: "SECRET-FLAG-REASON", triggered_by: "system", flagged_at: new Date(NOW.getTime() - 5 * DAY),
-        outcome: status === "flagged" ? SuspensionOutcome.pending : SuspensionOutcome.suspended,
-        ...(status === "suspended" ? { reviewed_at: new Date(NOW.getTime() - 4 * DAY), reviewed_by_staff_id: adminId, admin_notes: "SECRET-ADMIN-NOTE" } : {}),
+        outcome: SuspensionOutcome.suspended,
+        reviewed_at: new Date(NOW.getTime() - 4 * DAY), reviewed_by_staff_id: adminId, admin_notes: "SECRET-ADMIN-NOTE",
       },
     });
   }
@@ -138,7 +138,7 @@ before(async () => {
 
 beforeEach(() => {
   captured.length = 0;
-  reply = good("flag");
+  reply = good("suspend");
   useStub();
 });
 
@@ -160,13 +160,13 @@ after(async () => {
 
 test("FR-AIR-07: only a valid reply for the account's status is accepted", () => {
   const every = [...new Set(Object.values(ALLOWED_ACTIONS).flat())];
-  for (const status of ["active", "flagged", "suspended"] as const) {
+  for (const status of ["active", "suspended"] as const) {
     for (const action of every) {
       const accepted = parseReply(JSON.stringify({ summary: "Text.", suggested_action: action }), status) !== null;
       assert.equal(accepted, ALLOWED_ACTIONS[status].includes(action), `${status} ${action}`);
     }
   }
-  const reply = (summary: unknown) => parseReply(JSON.stringify({ summary, suggested_action: "flag" }), "active");
+  const reply = (summary: unknown) => parseReply(JSON.stringify({ summary, suggested_action: "suspend" }), "active");
   assert.equal(reply("x".repeat(600))?.summary.length, 600);
   for (const bad of ["", "   ", "x".repeat(601), 5, null, undefined]) assert.equal(reply(bad), null);
   for (const bad of [undefined, null, 5, "", "not json", "null", "[]", "{}", '{"summary":"Text."}']) assert.equal(parseReply(bad, "active"), null);
@@ -222,11 +222,11 @@ test("FR-AIR-06: the request holds only the allowed facts", async () => {
 
 test("FR-AIR-05/08/13: a summary is saved and audited, and changes nothing else", async () => {
   const patient = await createPatient();
-  reply = good("flag", "  <b>Two</b> missed visits.  ");
+  reply = good("suspend", "  <b>Two</b> missed visits.  ");
   const { status, body } = await summarise(patient.id);
   assert.equal(status, 200, JSON.stringify(body));
   assert.deepEqual(Object.keys(body.ai_summary).sort(), ["created_at", "suggested_action", "summary", "summary_id"]);
-  assert.deepEqual([body.ai_summary.summary, body.ai_summary.suggested_action], ["<b>Two</b> missed visits.", "flag"]);
+  assert.deepEqual([body.ai_summary.summary, body.ai_summary.suggested_action], ["<b>Two</b> missed visits.", "suspend"]);
   const [row] = await stored(patient.id);
   assert.deepEqual([row.model, row.requested_by_staff_id, row.admin_action], ["test-model", adminId, null]);
 
@@ -254,14 +254,15 @@ test("FR-AIR-09: a summary is reused until events, level or status change", asyn
   const second = (await summarise(patient.id)).body.ai_summary;
   assert.notEqual(second.summary_id, first.summary_id);
   assert.equal(captured.length, 2);
-  await act(patient.id, "flag", { reason: "3 no-shows" });
+  await act(patient.id, "suspend", {});
   assert.equal((await timeline(patient.id)).ai_summary, null);
 });
 
 test("FR-AIR-07/12: a failed, invalid, limited or slow service saves nothing and leaves reviews working", async () => {
   const patient = await createPatient();
   const cases: [string, typeof reply, number][] = [
-    ["wrong action", good("suspend"), 502],
+    ["wrong action", good("reinstate"), 502],
+    ["retired action", good("flag"), 502],
     ["not json", { content: "Sure! The patient..." }, 502],
     ["empty body", { raw: "{}" }, 502],
     ["null body", { raw: "null" }, 502],
@@ -289,7 +290,7 @@ test("FR-AIR-07/12: a failed, invalid, limited or slow service saves nothing and
   assert.equal((await aiFigures()).enabled, false);
   assert.deepEqual(await stored(patient.id), []);
   assert.equal(await prisma.auditLog.count({ where: { resource: `/accounts/${patient.id}/ai-summary` } }), 0);
-  assert.equal((await act(patient.id, "dismiss-suggestion", {})).status, 200);
+  assert.equal((await act(patient.id, "suspend", {})).status, 200);
 });
 
 test("only an admin can ask, and only for an account with something to review", async () => {
@@ -305,28 +306,24 @@ test("only an admin can ask, and only for an account with something to review", 
 test("FR-AIR-10/11: every admin action is recorded against the summary on screen", async () => {
   const start = await aiFigures();
   assert.equal(start.enabled, true);
-  // status, suggested, route, body, recorded
-  const cases: [Status, string, string, Json, string][] = [
-    ["active", "flag", "flag", { reason: "2 no-shows" }, "flag"],
-    ["active", "flag", "dismiss-suggestion", {}, "dismiss"],
-    ["flagged", "warn", "suspend", { reason: "Repeated" }, "suspend"],
-    ["flagged", "warn", "warn", { admin_notes: "Called." }, "warn"],
-    ["flagged", "clear_flag", "reinstate", {}, "clear_flag"],
-    ["suspended", "reinstate", "reinstate", {}, "reinstate"],
-    ["suspended", "reinstate", "keep-suspended", { admin_notes: "Not yet." }, "keep_suspended"],
+  const cases: [Status, string, string][] = [
+    ["active", "suspend", "suspend"],
+    ["active", "dismiss", "suspend"],
+    ["suspended", "reinstate", "reinstate"],
+    ["suspended", "keep_suspended", "reinstate"],
   ];
-  for (const [status, suggested, route, body, recorded] of cases) {
+  for (const [status, suggested, route] of cases) {
     const patient = await createPatient(status);
     reply = good(suggested);
     const { summary_id } = (await summarise(patient.id)).body.ai_summary;
-    const response = await act(patient.id, route, { ...body, summary_id, expected_status: status });
+    const response = await act(patient.id, route, { summary_id, expected_status: status });
     assert.equal(response.status, 200, JSON.stringify(response.body));
     const [row] = await stored(patient.id);
-    assert.deepEqual([row.suggested_action, row.admin_action, row.decided_by_staff_id], [suggested, recorded, adminId], route);
+    assert.deepEqual([row.suggested_action, row.admin_action, row.decided_by_staff_id], [suggested, route, adminId], `${suggested} ${route}`);
     assert.ok(row.decided_at);
   }
   const end = await aiFigures();
-  assert.deepEqual([end.decided - start.decided, end.followed - start.followed], [7, 4]);
+  assert.deepEqual([end.decided - start.decided, end.followed - start.followed], [4, 2]);
 });
 
 test("FR-AIR-10: a summary that does not fit is ignored and never blocks the action", async () => {
@@ -336,7 +333,7 @@ test("FR-AIR-10: a summary that does not fit is ignored and never blocks the act
     const patient = await createPatient();
     const mine = (await summarise(patient.id)).body.ai_summary.summary_id;
     assert.notEqual(mine, otherId);
-    assert.equal((await act(patient.id, "dismiss-suggestion", { summary_id })).status, 200, String(summary_id));
+    assert.equal((await act(patient.id, "suspend", { summary_id })).status, 200, String(summary_id));
     assert.equal((await stored(patient.id))[0].admin_action, null);
   }
   assert.equal((await stored(other.id))[0].admin_action, null);
@@ -344,31 +341,31 @@ test("FR-AIR-10: a summary that does not fit is ignored and never blocks the act
   const stale = await createPatient();
   const staleId = (await summarise(stale.id)).body.ai_summary.summary_id;
   await visit(stale.id, 1, AppointmentStatus.no_show);
-  assert.equal((await act(stale.id, "flag", { reason: "3 no-shows", summary_id: staleId })).status, 200);
+  assert.equal((await act(stale.id, "suspend", { summary_id: staleId })).status, 200);
   assert.equal((await stored(stale.id))[0].admin_action, null, "out of date");
 
   const decided = await createPatient();
   const decidedId = (await summarise(decided.id)).body.ai_summary.summary_id;
-  assert.equal((await act(decided.id, "flag", { reason: "2 no-shows", summary_id: decidedId })).status, 200);
+  assert.equal((await act(decided.id, "suspend", { summary_id: decidedId })).status, 200);
   assert.equal((await act(decided.id, "reinstate", { summary_id: decidedId })).status, 200);
-  assert.equal((await stored(decided.id))[0].admin_action, "flag", "already decided");
+  assert.equal((await stored(decided.id))[0].admin_action, "suspend", "already decided");
 
   const refused = await createPatient();
   const refusedId = (await summarise(refused.id)).body.ai_summary.summary_id;
-  assert.equal((await act(refused.id, "suspend", { reason: "x", summary_id: refusedId })).status, 409);
+  assert.equal((await act(refused.id, "reinstate", { summary_id: refusedId })).status, 409);
   assert.equal((await stored(refused.id))[0].admin_action, null, "a refused action decides nothing");
 });
 
 test("an account reviewed during the AI call gets no summary, and two requests share one", async () => {
   const patient = await createPatient();
-  reply = { ...good("flag"), during: () => act(patient.id, "flag", { reason: "Flagged meanwhile" }) };
+  reply = { ...good("suspend"), during: () => act(patient.id, "suspend", {}) };
   const changed = await summarise(patient.id);
   assert.equal(changed.status, 409);
   assert.equal(changed.body.error, "Account changed. Reload and try again.");
   assert.deepEqual(await stored(patient.id), []);
 
   const shared = await createPatient();
-  reply = good("flag");
+  reply = good("suspend");
   const both = await Promise.all([summarise(shared.id), summarise(shared.id)]);
   assert.deepEqual(both.map((result) => result.status), [200, 200]);
   assert.equal(both[0].body.ai_summary.summary_id, both[1].body.ai_summary.summary_id);
@@ -383,7 +380,7 @@ test("without AI consent nothing is sent, and the review still works (FR-PRIV-07
   assert.equal(captured.length, 0);
   assert.equal((await stored(id)).length, 0);
   assert.equal((await timeline(id)).ai_consent, false);
-  assert.equal((await act(id, "flag", { reason: "2 no-shows", expected_status: "active" })).status, 200);
+  assert.equal((await act(id, "suspend", { expected_status: "active" })).status, 200);
 });
 
 test("withdrawing AI consent deletes saved summaries; agreeing again allows a new one", async () => {
@@ -402,7 +399,7 @@ test("withdrawing AI consent deletes saved summaries; agreeing again allows a ne
 
 test("consent withdrawn while the AI is answering saves nothing", async () => {
   const { id, email } = await createPatient();
-  reply = { ...good("flag"), during: () => answerAiConsent(email, false) };
+  reply = { ...good("suspend"), during: () => answerAiConsent(email, false) };
   assert.equal((await summarise(id)).status, 409);
   assert.equal((await stored(id)).length, 0);
 });

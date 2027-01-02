@@ -2,8 +2,8 @@ import { apiRequest } from "./api";
 
 // F-19 suspension mediation portal and F-20 suggestions client (api/accounts.md).
 
-export type ReviewTab = "all" | "suggested" | "flagged" | "suspended" | "warned";
-export type ReviewStatus = "flagged" | "suspended" | "warned" | "active";
+export type ReviewTab = "suggested" | "suspended";
+export type ReviewStatus = "suspended" | "active";
 export type AccountStatus = "active" | "flagged" | "suspended";
 export type SignalKey = "late_cancellations" | "no_shows" | "reschedules";
 export type Signals = Record<SignalKey, number> & { strongest: SignalKey | null; window_days: number };
@@ -20,14 +20,13 @@ export type ReviewPatient = {
 
 export type ReviewItem = {
   patient: ReviewPatient;
-  // Only a suggested patient can be "active" here.
   review_status: ReviewStatus;
   signals: Signals;
   concern: ConcernLevel;
   last_action: { label: string; at: string; by: string | null } | null;
 };
 
-export type AiAction = "flag" | "dismiss" | "suspend" | "warn" | "clear_flag" | "reinstate" | "keep_suspended";
+export type AiAction = "dismiss" | "suspend" | "reinstate" | "keep_suspended";
 
 export type AiSummary = { summary_id: string; summary: string; suggested_action: AiAction; created_at: string };
 
@@ -41,6 +40,7 @@ export type ReviewPage = {
   ai?: { enabled: boolean; decided: number; followed: number };
 };
 
+// Flags, warnings and dismissals can no longer be made, but old ones stay in the timeline.
 export type TimelineEvent = {
   type:
     | "flagged"
@@ -59,7 +59,6 @@ export type TimelineEvent = {
   title: string;
   details: {
     reason?: string;
-    notes?: string | null;
     service?: string;
     doctor?: string;
     scheduled_datetime?: string;
@@ -83,7 +82,7 @@ export type Timeline = {
   events: TimelineEvent[];
 };
 
-export type MediationAction = "suspend" | "warn" | "keep-suspended" | "reinstate" | "flag" | "dismiss-suggestion";
+export type MediationAction = "suspend" | "reinstate";
 
 export const MODERATION_EVENTS = new Set<TimelineEvent["type"]>([
   "flagged",
@@ -113,16 +112,11 @@ export async function requestAiSummary(patientId: string): Promise<AiSummary> {
 export function submitAction(
   patientId: string,
   action: MediationAction,
-  notes: string,
   expectedStatus: AccountStatus,
   summaryId?: string,
 ): Promise<unknown> {
   const body: Record<string, string> = { expected_status: expectedStatus };
   // Records whether the admin followed the summary on screen (FR-AIR-10).
   if (summaryId) body.summary_id = summaryId;
-  // Flagging sends only the reason the admin confirmed (FR-AIR-04).
-  if (notes && action !== "flag") body.admin_notes = notes;
-  // The F-12 suspend contract needs a reason; the portal uses the notes for it.
-  if (action === "suspend" || action === "flag") body.reason = notes;
   return apiRequest(`/accounts/${patientId}/${action}`, { method: "PATCH", body: JSON.stringify(body) });
 }

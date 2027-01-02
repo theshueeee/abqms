@@ -25,10 +25,10 @@ export function StaffNavigation({ active }: { active: StaffSection }) {
         key={link.section}
         href={link.href}
         aria-current={isActive ? "page" : undefined}
-        className={`flex h-10 items-center rounded-lg px-3 text-sm ${
+        className={`flex h-10 items-center rounded-lg px-3 text-sm font-bold lg:text-base ${
           isActive
-            ? "bg-teal-800 font-bold text-white"
-            : "font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+            ? "bg-teal-800 text-white"
+            : "text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
         }`}
       >
         {link.label}
@@ -41,7 +41,7 @@ export function StaffNavigation({ active }: { active: StaffSection }) {
       type="button"
       onClick={() => void signOut()}
       disabled={signingOut}
-      className="flex h-10 items-center rounded-lg px-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 disabled:opacity-60"
+      className="flex h-10 items-center rounded-lg px-3 text-sm font-bold text-slate-600 lg:text-base transition hover:bg-slate-100 hover:text-slate-900 disabled:opacity-60"
     >
       {signingOut ? "Signing out…" : "Sign out"}
     </button>
@@ -50,7 +50,7 @@ export function StaffNavigation({ active }: { active: StaffSection }) {
   return (
     <>
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-slate-200 bg-[#f7f9f8] px-4 py-6 lg:flex print:!hidden">
-        <Link href="/staff/walk-ins" className="px-2 text-sm font-black leading-tight text-slate-900">
+        <Link href="/staff/walk-ins" className="px-2 text-xl font-black leading-tight tracking-tight text-slate-900">
           Faculty Management
           <span className="mt-1 block text-xs font-medium text-slate-500">Clinical Operations</span>
         </Link>

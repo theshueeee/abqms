@@ -38,9 +38,6 @@ function EventDetails({ event }: { event: TimelineEvent }) {
       </span>
     ) : null;
   }
-  if (MODERATION_EVENTS.has(event.type)) {
-    return details.notes ? <p className="mt-1 text-sm text-slate-600">Notes: &ldquo;{details.notes}&rdquo;</p> : null;
-  }
   if (event.type === "late_cancellation" || event.type === "cancellation") {
     const lead = details.minutes_before == null ? "" : ` (${leadText(details.minutes_before)})`;
     return (
@@ -68,67 +65,28 @@ function EventDetails({ event }: { event: TimelineEvent }) {
   return null;
 }
 
-type ActionConfig = { action: MediationAction; label: string; notesRequired: boolean; verb: string; confirm?: string; asksReason?: boolean };
+type ActionConfig = { action: MediationAction; label: string; confirm?: string };
 
-function actionsFor(timeline: Timeline): { primary: ActionConfig; secondary: ActionConfig[]; danger: boolean } | null {
-  const name = timeline.patient.full_name;
-  const warn: ActionConfig = {
-    action: "warn",
-    label: "Issue Warning",
-    notesRequired: true,
-    verb: "issuing a warning",
-    confirm: `Issue a warning to ${name}? Their access is restored, the warning is added to their history, and they get a notification if they have notifications turned on.`,
+function actionFor(timeline: Timeline): ActionConfig | null {
+  if (timeline.review_status === "suspended") return { action: "reinstate", label: "Unsuspend Account" };
+  if (!timeline.suggested) return null;
+  return {
+    action: "suspend",
+    label: "Suspend Account",
+    confirm: `Suspend ${timeline.patient.full_name}? They will not be able to sign in or book until unsuspended.`,
   };
-  if (timeline.review_status === "suspended") {
-    return {
-      primary: { action: "reinstate", label: "Reinstate Account", notesRequired: false, verb: "reinstating" },
-      secondary: [warn, { action: "keep-suspended", label: "Keep Suspended", notesRequired: true, verb: "keeping the suspension" }],
-      danger: false,
-    };
-  }
-  if (timeline.review_status === "flagged") {
-    return {
-      primary: {
-        action: "suspend",
-        label: "Suspend Account",
-        notesRequired: true,
-        verb: "suspending",
-        confirm: `Suspend ${name}? They will not be able to sign in or book until reinstated.`,
-      },
-      secondary: [warn, { action: "reinstate", label: "Clear flag", notesRequired: false, verb: "clearing the flag" }],
-      danger: true,
-    };
-  }
-  if (timeline.suggested) {
-    return {
-      primary: {
-        action: "flag",
-        label: "Flag account",
-        notesRequired: false,
-        verb: "flagging",
-        confirm: `Flag ${name} for review? They can still sign in and book.`,
-        asksReason: true,
-      },
-      secondary: [{ action: "dismiss-suggestion", label: "Dismiss", notesRequired: false, verb: "dismissing" }],
-      danger: false,
-    };
-  }
-  return null;
 }
 
 const AI_ACTIONS: Record<AiAction, string> = {
-  flag: "Flag account",
-  dismiss: "Dismiss",
+  dismiss: "No action needed",
   suspend: "Suspend Account",
-  warn: "Issue Warning",
-  clear_flag: "Clear flag",
-  reinstate: "Reinstate Account",
-  keep_suspended: "Keep Suspended",
+  reinstate: "Unsuspend Account",
+  keep_suspended: "Keep suspended",
 };
 
 type AiCardProps = { timeline: Timeline; enabled: boolean; summarising: boolean; error: string; saving: boolean; onSummarise: () => void };
 
-// FR-AIR-05/08/12: text only. The suggested action presses, preselects and prefills nothing.
+// FR-AIR-05/08/12: text only. The suggested action presses nothing.
 function AiCard({ timeline, enabled, summarising, error, saving, onSummarise }: AiCardProps) {
   const summary = timeline.ai_summary;
   if (!summary && !enabled) return null;
@@ -136,7 +94,7 @@ function AiCard({ timeline, enabled, summarising, error, saving, onSummarise }: 
     <section aria-label="AI summary" aria-live="polite" className="mt-4 rounded-xl border border-slate-200 p-4">
       {summary ? (
         <div>
-          <h3 className="text-sm font-bold text-slate-900">AI summary</h3>
+          <h3 className="text-base font-black text-slate-900">AI summary</h3>
           <p className="mt-2 break-words text-sm text-slate-700">{summary.summary}</p>
           <p className="mt-2 text-sm text-slate-900">
             Suggested action: <strong>{AI_ACTIONS[summary.suggested_action]}</strong>
@@ -175,7 +133,7 @@ type PanelProps = {
   actionError: string;
   onRetry: () => void;
   onClose: () => void;
-  onAction: (action: MediationAction, notes: string) => Promise<boolean>;
+  onAction: (action: MediationAction) => Promise<void>;
   aiEnabled: boolean;
   summarising: boolean;
   summaryError: string;
@@ -197,16 +155,11 @@ export function ReviewPanel({
   summaryError,
   onSummarise,
 }: PanelProps) {
-  const [notes, setNotes] = useState("");
-  const [validation, setValidation] = useState("");
   const [confirming, setConfirming] = useState<ActionConfig | null>(null);
-  const [reason, setReason] = useState("");
   const headingRef = useRef<HTMLHeadingElement>(null);
   const patientId = timeline?.patient.patient_id;
 
   useEffect(() => {
-    setNotes("");
-    setValidation("");
     setConfirming(null);
   }, [patientId]);
 
@@ -225,25 +178,12 @@ export function ReviewPanel({
     return () => window.removeEventListener("keydown", onKey);
   }, [confirming, onClose, saving]);
 
-  async function run(config: ActionConfig) {
+  function run(config: ActionConfig) {
     setConfirming(null);
-    const done = await onAction(config.action, (config.asksReason ? reason : notes).trim());
-    if (done) setNotes("");
+    void onAction(config.action);
   }
 
-  function press(config: ActionConfig) {
-    if (config.notesRequired && !notes.trim()) {
-      setValidation(`Enter notes before ${config.verb}`);
-      return;
-    }
-    setValidation("");
-    // FR-AIR-04: the reason starts from the counts behind the concern level.
-    if (config.asksReason && timeline) setReason(signalSummary(timeline.signals, ["no_shows", "late_cancellations"]));
-    if (config.confirm) setConfirming(config);
-    else void run(config);
-  }
-
-  const actions = timeline ? actionsFor(timeline) : null;
+  const action = timeline ? actionFor(timeline) : null;
   const label = timeline ? `Mediation review for ${timeline.patient.full_name}` : "Mediation review";
 
   return (
@@ -260,7 +200,7 @@ export function ReviewPanel({
         >
           ← Back
         </button>
-        <h2 className="flex-1 text-lg font-bold text-slate-900">Mediation Review</h2>
+        <h2 className="flex-1 text-lg font-black text-slate-900">Mediation Review</h2>
         <button
           type="button"
           onClick={onClose}
@@ -291,7 +231,7 @@ export function ReviewPanel({
             <section className="flex items-start gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
               <Avatar name={timeline.patient.full_name} large />
               <div className="min-w-0">
-                <h3 ref={headingRef} tabIndex={-1} className="break-words text-lg font-bold text-slate-900 outline-none">
+                <h3 ref={headingRef} tabIndex={-1} className="break-words text-lg font-black text-slate-900 outline-none">
                   {timeline.patient.full_name}
                 </h3>
                 <p className="break-words text-sm text-slate-600">
@@ -305,7 +245,7 @@ export function ReviewPanel({
               </div>
             </section>
 
-            {actions ? (
+            {action ? (
               <AiCard
                 timeline={timeline}
                 enabled={aiEnabled}
@@ -316,7 +256,7 @@ export function ReviewPanel({
               />
             ) : null}
 
-            <h3 className="mt-6 text-sm font-bold text-slate-900">Incident Timeline</h3>
+            <h3 className="mt-6 text-base font-black text-slate-900">Incident Timeline</h3>
             {timeline.events.length === 0 ? (
               <p className="mt-3 text-sm text-slate-500">No incidents recorded.</p>
             ) : (
@@ -340,32 +280,6 @@ export function ReviewPanel({
               </ol>
             )}
 
-            {actions ? (
-              <div className="mt-6">
-                <label htmlFor="mediation-notes" className="text-sm font-bold text-slate-900">
-                  Mediation Notes
-                </label>
-                <textarea
-                  id="mediation-notes"
-                  value={notes}
-                  onChange={(event) => {
-                    setNotes(event.target.value);
-                    if (validation) setValidation("");
-                  }}
-                  disabled={saving}
-                  maxLength={1000}
-                  rows={4}
-                  aria-describedby={validation ? "mediation-notes-error" : undefined}
-                  placeholder="Add notes regarding patient contact, warnings given, or reinstatement conditions..."
-                  className="mt-2 w-full rounded-xl border border-[#cbd8d4] bg-slate-50 px-3 py-2 text-base outline-none focus:border-[#087b78] focus:ring-2 focus:ring-[#087b78]/20"
-                />
-                {validation ? (
-                  <p id="mediation-notes-error" role="alert" className="mt-1 text-sm text-red-700">
-                    {validation}
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
           </>
         )}
       </div>
@@ -382,32 +296,17 @@ export function ReviewPanel({
               {actionError}
             </p>
           ) : null}
-          {actions ? (
-            <>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => press(actions.primary)}
-                className={`h-11 w-full rounded-full text-sm font-bold text-white disabled:opacity-60 ${
-                  actions.danger ? "bg-red-600 hover:bg-red-700" : "bg-[#0b5b57] hover:bg-[#08504c]"
-                }`}
-              >
-                {saving ? "Saving..." : actions.primary.label}
-              </button>
-              <div className={`grid gap-2 ${actions.secondary.length > 1 ? "grid-cols-2" : ""}`}>
-                {actions.secondary.map((config) => (
-                  <button
-                    key={config.label}
-                    type="button"
-                    disabled={saving}
-                    onClick={() => press(config)}
-                    className="h-10 rounded-full border border-[#0b5b57] text-sm font-semibold text-[#0b5b57] hover:bg-teal-50 disabled:opacity-60"
-                  >
-                    {config.label}
-                  </button>
-                ))}
-              </div>
-            </>
+          {action ? (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => (action.confirm ? setConfirming(action) : run(action))}
+              className={`h-11 w-full rounded-full text-sm font-bold text-white disabled:opacity-60 ${
+                action.action === "suspend" ? "bg-red-600 hover:bg-red-700" : "bg-[#0b5b57] hover:bg-[#08504c]"
+              }`}
+            >
+              {saving ? "Saving..." : action.label}
+            </button>
           ) : (
             <p className="text-center text-sm text-slate-500">No action needed. Showing history only.</p>
           )}
@@ -417,26 +316,10 @@ export function ReviewPanel({
       {confirming ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
           <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
-            <h3 id="confirm-title" className="text-base font-bold text-slate-900">
+            <h3 id="confirm-title" className="text-base font-black text-slate-900">
               {confirming.label}
             </h3>
             <p className="mt-2 text-sm text-slate-600">{confirming.confirm}</p>
-            {confirming.asksReason ? (
-              <>
-                <label htmlFor="flag-reason" className="mt-4 block text-sm font-bold text-slate-900">
-                  Reason
-                </label>
-                <textarea
-                  id="flag-reason"
-                  value={reason}
-                  onChange={(event) => setReason(event.target.value)}
-                  maxLength={500}
-                  rows={3}
-                  required
-                  className="mt-1 w-full rounded-xl border border-[#cbd8d4] bg-slate-50 px-3 py-2 text-base outline-none focus:border-[#087b78] focus:ring-2 focus:ring-[#087b78]/20"
-                />
-              </>
-            ) : null}
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={() => setConfirming(null)} className="h-10 rounded-full px-4 text-sm font-semibold text-slate-700 hover:bg-slate-100">
                 Cancel
@@ -444,9 +327,8 @@ export function ReviewPanel({
               <button
                 type="button"
                 autoFocus
-                disabled={confirming.asksReason && !reason.trim()}
-                onClick={() => void run(confirming)}
-                className={`h-10 rounded-full px-4 text-sm font-bold text-white disabled:opacity-60 ${confirming.action === "suspend" ? "bg-red-600" : "bg-[#0b5b57]"}`}
+                onClick={() => run(confirming)}
+                className="h-10 rounded-full bg-red-600 px-4 text-sm font-bold text-white"
               >
                 Confirm
               </button>

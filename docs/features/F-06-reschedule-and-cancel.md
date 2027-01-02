@@ -13,6 +13,8 @@ last_verified: 2026-12-21
 
 # F-06 — Reschedule & Cancellation
 
+> **Changed by `F-25` (2027-01-03):** a `BR-02` breach is refused but no longer flags the account. See `features/F-25-simpler-account-review.md`.
+
 ## Purpose
 
 Move or cancel a booking while enforcing the reschedule budget and capturing reasons for compliance.

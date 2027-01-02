@@ -13,6 +13,8 @@ last_verified: 2027-01-03
 
 # F-13 — Analytics Dashboard
 
+> **Changed by `F-25` (2027-01-03):** the dashboard tile counts suggested accounts, not flagged ones. See `features/F-25-simpler-account-review.md`.
+
 ## Purpose
 
 Show the clinic's admins how one operational day went and how the last few weeks compare: walk-ins,
@@ -31,7 +33,7 @@ no-show rate, daily volume, visits by doctor, cancellations and reschedules.
 - Compliance decisions (`F-12`, `F-19`).
 - Average wait, flagged-account count, peak-hours heatmap and emergency-override counts. They were built
   on 2026-12-22 and removed on 2027-01-03 to keep the page focused. Overrides stay in the audit log (`F-15`) and
-  flagged accounts on the compliance page (`F-12`).
+  suggested accounts on the Account review page (`F-25`).
 - Server-side export files (CSV/PDF endpoints) and caching.
 - A patient category (public/staff/student). No such field exists, so the screenshot's donut shows visits
   by doctor instead.

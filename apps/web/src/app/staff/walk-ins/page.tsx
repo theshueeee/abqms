@@ -216,7 +216,7 @@ function SectionCard({
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_8px_24px_rgba(24,33,31,0.04)] sm:p-6">
       <div className="border-b border-slate-200 pb-3">
-        <h2 className="text-base font-black text-slate-900">{title}</h2>
+        <h2 className="text-lg font-black text-slate-900">{title}</h2>
         {description ? <p className="mt-1 text-sm text-slate-500">{description}</p> : null}
       </div>
       <div className="mt-4">{children}</div>
@@ -247,7 +247,7 @@ function QueueSuccess({
       <h2 className="mt-5 text-2xl font-black text-slate-900">Walk-in registered</h2>
       <p className="mt-2 text-sm text-slate-600">The patient has been added to the waiting queue.</p>
       <div className="mt-6 rounded-xl bg-teal-50 px-5 py-4">
-        <p className="text-xs font-bold uppercase tracking-wider text-teal-800">Queue number</p>
+        <p className="text-xs font-bold uppercase tracking-wide text-teal-800">Queue number</p>
         <p className="mt-1 text-3xl font-black tracking-wide text-teal-900">{registration.queue_ticket.queue_number}</p>
         <p className="mt-2 text-sm text-teal-800">Assigned to {doctorName} in {roomName}</p>
       </div>
@@ -547,7 +547,7 @@ export default function WalkinRegistrationPage() {
         <div className="mx-auto max-w-6xl px-4 py-6 sm:px-7 lg:px-9 lg:py-8">
           <div className="mb-6">
             <p className="text-xs font-semibold text-slate-500">Dashboard <span className="px-1">›</span> Walk-ins</p>
-            <h1 className="mt-2 text-2xl font-black tracking-tight text-teal-900 sm:text-3xl">Walk-In Registration</h1>
+            <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-900">Walk-In Registration</h1>
             <p className="mt-1 text-sm text-slate-600">Verify the patient’s identity and add them to the clinic queue.</p>
           </div>
 

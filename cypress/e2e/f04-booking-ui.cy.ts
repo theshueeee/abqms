@@ -101,7 +101,7 @@ describe("F-04 patient booking", () => {
     cy.intercept("GET", "/api/appointments", {}).as("patientAppointments");
     cy.intercept("GET", "/api/accounts/review*", {
       statusCode: 200,
-      body: { items: [], counts: { all: 0, flagged: 0, suspended: 0, warned: 0 }, page: 1, page_size: 10, total: 0 },
+      body: { items: [], counts: { suggested: 0, suspended: 0 }, page: 1, page_size: 10, total: 0 },
     });
 
     cy.visit("http://localhost:3000/patient/dashboard");

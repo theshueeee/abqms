@@ -13,11 +13,12 @@ import {
 
 // F-19 read side: the mediation portal table (`GET /accounts/review`) and one
 // patient's incident timeline (`GET /accounts/:id/timeline`). F-20 adds the concern
-// level and the Suggested tab.
+// level and the Suggested tab. Flags and warnings can no longer be made, but old ones
+// stay in the timeline, and an account still marked `flagged` counts as active.
 
 export const PAGE_SIZE = 10;
-export type ReviewTab = "all" | "suggested" | "flagged" | "suspended" | "warned";
-export type ReviewStatus = "flagged" | "suspended" | "warned" | "active";
+export type ReviewTab = "suggested" | "suspended";
+export type ReviewStatus = "suspended" | "active";
 
 // The patient fields the portal shows. The ID type, password hash and
 // suspension_reason stay internal (api/accounts.md).
@@ -37,14 +38,12 @@ const recordFields = {
   flagged_at: true,
   reviewed_at: true,
   outcome: true,
-  admin_notes: true,
   reviewed_by: { select: { full_name: true } },
 } satisfies Prisma.SuspensionRecordSelect;
 
 const actionFields = {
   action_id: true,
   action: true,
-  notes: true,
   created_at: true,
   suspension_id: true,
   staff: { select: { full_name: true } },
@@ -65,16 +64,8 @@ export function publicPatient(patient: PatientRow) {
   };
 }
 
-// Flagged and Suspended come from account_status. Warned means the latest
-// record (by flagged_at) is `warned` and was reviewed within the window.
-export function reviewStatusOf(patient: PatientRow, records: RecordRow[], windowStart: Date): ReviewStatus {
-  if (patient.account_status === "flagged") return "flagged";
-  if (patient.account_status === "suspended") return "suspended";
-  const latest = [...records].sort((a, b) => b.flagged_at.getTime() - a.flagged_at.getTime())[0];
-  if (latest?.outcome === SuspensionOutcome.warned && latest.reviewed_at && latest.reviewed_at >= windowStart) {
-    return "warned";
-  }
-  return "active";
+export function reviewStatusOf(patient: Pick<PatientRow, "account_status">): ReviewStatus {
+  return patient.account_status === "suspended" ? "suspended" : "active";
 }
 
 const ACTION_TITLES: Record<ModerationActionType, string> = {
@@ -95,6 +86,13 @@ const ACTION_LABELS: Record<ModerationActionType, string> = {
   suggestion_dismissed: "Suggestion dismissed by",
 };
 
+/** When each record was suspended. Equal to `flagged_at` for a suspension made straight from Suggested. */
+export function suspensionTimes(actions: Pick<ActionRow, "action" | "suspension_id" | "created_at">[]): Map<string | null, number> {
+  return new Map(
+    actions.filter((action) => action.action === ModerationActionType.suspended).map((action) => [action.suspension_id, action.created_at.getTime()]),
+  );
+}
+
 type ModerationEvent = {
   type: "flagged" | ModerationActionType;
   at: Date;
@@ -102,7 +100,7 @@ type ModerationEvent = {
   by: string | null;
   title: string;
   label: string;
-  details: Record<string, string | null>;
+  details: Record<string, string>;
 };
 
 // Moderation events for one patient. Reviews made before F-19 have no
@@ -111,17 +109,21 @@ type ModerationEvent = {
 function moderationEvents(records: RecordRow[], actions: ActionRow[]): ModerationEvent[] {
   const events: ModerationEvent[] = [];
   const actionTimes = new Set(actions.map((action) => action.created_at.getTime()));
+  const suspendedAt = suspensionTimes(actions);
   for (const record of records) {
-    const system = record.triggered_by === "system";
-    events.push({
-      type: "flagged",
-      at: record.flagged_at,
-      source: system ? "System" : "Staff",
-      by: null,
-      title: system ? "Flagged automatically" : "Flagged by staff",
-      label: system ? "System flagged" : "Flagged by staff",
-      details: { reason: record.flagging_reason },
-    });
+    // A suspension made straight from Suggested was never flagged first.
+    if (record.flagged_at.getTime() !== suspendedAt.get(record.suspension_id)) {
+      const system = record.triggered_by === "system";
+      events.push({
+        type: "flagged",
+        at: record.flagged_at,
+        source: system ? "System" : "Staff",
+        by: null,
+        title: system ? "Flagged automatically" : "Flagged by staff",
+        label: system ? "System flagged" : "Flagged by staff",
+        details: { reason: record.flagging_reason },
+      });
+    }
     const legacy = record.reviewed_at && !actionTimes.has(record.reviewed_at.getTime());
     if (legacy && record.outcome !== SuspensionOutcome.pending) {
       const type = record.outcome as ModerationActionType;
@@ -133,7 +135,7 @@ function moderationEvents(records: RecordRow[], actions: ActionRow[]): Moderatio
         by: name,
         title: ACTION_TITLES[type],
         label: `${ACTION_LABELS[type]} ${name}`,
-        details: { notes: record.admin_notes },
+        details: {},
       });
     }
   }
@@ -146,7 +148,7 @@ function moderationEvents(records: RecordRow[], actions: ActionRow[]): Moderatio
       by: name,
       title: ACTION_TITLES[action.action],
       label: `${ACTION_LABELS[action.action]} ${name}`,
-      details: { notes: action.notes },
+      details: {},
     });
   }
   // Newest first; on a tie an action outranks the flag it reviewed.
@@ -220,11 +222,11 @@ const publicSignals = (counts: SignalCounts) => ({
 });
 
 /**
- * FR-AIR-02: an active account at Medium or High with an incident since its last review decision,
- * so a warned, cleared or dismissed patient comes back only after something new happens.
+ * FR-AIR-02: an account at Medium or High, not suspended, with an incident since its last review
+ * decision, so an unsuspended patient comes back only after something new happens.
  */
 function needsReview(status: AccountStatus, behaviour: Behaviour, decisions: (Date | null)[]): boolean {
-  if (status !== "active" || !behaviour.latestIncident || concernLevel(behaviour.counts) === "low") return false;
+  if (status === "suspended" || !behaviour.latestIncident || concernLevel(behaviour.counts) === "low") return false;
   return decisions.every((decision) => !decision || behaviour.latestIncident! > decision);
 }
 
@@ -248,15 +250,15 @@ export async function isSuggested(client: Prisma.TransactionClient, patientId: s
 const listFields = {
   ...patientFields,
   suspension_records: { select: recordFields },
-  moderation_actions: { select: actionFields, orderBy: { created_at: "desc" }, take: 1 },
+  moderation_actions: { select: actionFields, orderBy: { created_at: "desc" } },
 } satisfies Prisma.PatientSelect;
 
 type ListedPatient = Prisma.PatientGetPayload<{ select: typeof listFields }>;
 
-function listRow({ suspension_records, moderation_actions, ...patient }: ListedPatient, windowStart: Date) {
+function listRow({ suspension_records, moderation_actions, ...patient }: ListedPatient) {
   return {
     patient,
-    status: reviewStatusOf(patient, suspension_records, windowStart),
+    status: reviewStatusOf(patient),
     latest: moderationEvents(suspension_records, moderation_actions)[0],
   };
 }
@@ -268,7 +270,7 @@ async function suggestedRows(now: Date): Promise<ListRow[]> {
   const windowStart = signalWindowStart(now);
   const candidates = await prisma.patient.findMany({
     where: {
-      account_status: "active",
+      account_status: { not: "suspended" },
       erased_at: null,
       appointments: {
         some: {
@@ -289,32 +291,20 @@ async function suggestedRows(now: Date): Promise<ListRow[]> {
       ...patient.moderation_actions.map((action) => action.created_at),
       ...patient.suspension_records.map((record) => record.reviewed_at),
     ]))
-    .map((patient) => listRow(patient, windowStart))
+    .map(listRow)
     .sort((a, b) => high(b) - high(a) || incidentAt(b) - incidentAt(a) || a.patient.full_name.localeCompare(b.patient.full_name));
 }
 
 export type ReviewQuery = { status: ReviewTab; q?: string; page: number };
 
 export async function listReview(query: ReviewQuery, now: Date) {
-  const windowStart = signalWindowStart(now);
-  const [suggested, candidates] = await Promise.all([suggestedRows(now), prisma.patient.findMany({
-    where: {
-      OR: [
-        { account_status: { in: ["flagged", "suspended"] } },
-        { suspension_records: { some: { outcome: SuspensionOutcome.warned, reviewed_at: { gte: windowStart } } } },
-      ],
-    },
-    select: listFields,
-  })]);
-
-  const rows = candidates.map((patient) => listRow(patient, windowStart)).filter((row) => row.status !== "active");
-
-  // Suggestions are not under review yet, so All leaves them out.
-  const counts = { all: rows.length, suggested: suggested.length, flagged: 0, suspended: 0, warned: 0 };
-  for (const row of rows) counts[row.status as Exclude<ReviewStatus, "active">] += 1;
-
-  const listed = query.status === "suggested" ? suggested : rows
-    .filter((row) => query.status === "all" || row.status === query.status)
+  const [suggested, suspendedPatients] = await Promise.all([
+    suggestedRows(now),
+    prisma.patient.findMany({ where: { account_status: "suspended" }, select: listFields }),
+  ]);
+  const counts = { suggested: suggested.length, suspended: suspendedPatients.length };
+  const listed = query.status === "suggested" ? suggested : suspendedPatients
+    .map(listRow)
     .sort((a, b) => (b.latest?.at.getTime() ?? 0) - (a.latest?.at.getTime() ?? 0) || a.patient.full_name.localeCompare(b.patient.full_name));
   const filtered = listed.filter((row) => !query.q || matchesQuery(row.patient, query.q));
 
@@ -457,7 +447,7 @@ export async function patientTimeline(patientId: string, now: Date) {
   return {
     patient: publicPatient(base),
     ai_consent: ai_consent_at !== null,
-    review_status: reviewStatusOf(base, suspension_records, windowStart),
+    review_status: reviewStatusOf(base),
     signals: publicSignals(counts),
     concern: concernLevel(counts),
     suggested,

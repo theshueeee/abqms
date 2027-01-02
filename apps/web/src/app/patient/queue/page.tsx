@@ -61,7 +61,7 @@ function UpNext({ entries }: { entries: LiveQueue["up_next"] }) {
           return (
             <li key={entry.queue_number} className={`relative rounded-lg px-4 py-3 ${tone}`}>
               {entry.is_you && (
-                <span className="absolute right-0 top-0 rounded-bl-lg rounded-tr-md bg-teal-200 px-2 py-0.5 text-[10px] font-black text-[#015b59]">
+                <span className="absolute -top-3 right-2 rounded-full bg-teal-200 px-2 text-xs font-black text-[#015b59]">
                   YOU
                 </span>
               )}

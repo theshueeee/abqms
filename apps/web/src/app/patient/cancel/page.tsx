@@ -143,7 +143,7 @@ export default function PatientCancelPage() {
             ) : null}
 
             {loading ? (
-              <p role="status" className="mt-6 text-sm text-slate-500">
+              <p role="status" className="mt-6 text-sm text-slate-700">
                 Loading your appointments...
               </p>
             ) : loadError ? (
@@ -152,7 +152,7 @@ export default function PatientCancelPage() {
               </p>
             ) : cancellable.length === 0 ? (
               <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center">
-                <p className="text-sm text-slate-500">No upcoming appointments to cancel.</p>
+                <p className="text-sm text-slate-700">No upcoming appointments to cancel.</p>
               </div>
             ) : (
               <>
@@ -182,7 +182,7 @@ export default function PatientCancelPage() {
                               </span>
                               <span
                                 className={`mt-1 block text-sm ${
-                                  isSelected ? "text-white/80" : "text-slate-500"
+                                  isSelected ? "text-white/80" : "text-slate-700"
                                 }`}
                               >
                                 {formatClinicDate(appointment.scheduled_datetime)} ·{" "}

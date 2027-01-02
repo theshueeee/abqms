@@ -47,7 +47,7 @@ function Facts({ rows }: { rows: [string, string | number | null][] }) {
     <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
       {rows.filter(([, value]) => value !== null && value !== "").map(([label, value]) => (
         <div key={label} className="min-w-0">
-          <dt className="text-xs font-bold uppercase tracking-wide text-slate-500">{label}</dt>
+          <dt className="text-xs font-bold uppercase tracking-wide text-slate-700">{label}</dt>
           <dd className="mt-0.5 break-words text-sm text-slate-900">{value}</dd>
         </div>
       ))}
@@ -305,7 +305,7 @@ export default function MyDataPage() {
             <button type="button" onClick={() => void load()} className="mt-3 inline-flex h-10 items-center rounded-full border border-red-300 px-4 font-bold">Try again</button>
           </div>
         ) : data === null ? (
-          <p role="status" className="mt-6 text-sm text-slate-500">Loading your data…</p>
+          <p role="status" className="mt-6 text-sm text-slate-700">Loading your data…</p>
         ) : (
           <>
             <Section title="My details">

@@ -5,6 +5,14 @@ import { ApiError, apiRequest } from "@/lib/api";
 import { ConsentScreen } from "./consent-screen";
 
 export default function PatientLayout({ children }: { children: ReactNode }) {
+  return (
+    <div className="patient-text">
+      <PatientGate>{children}</PatientGate>
+    </div>
+  );
+}
+
+function PatientGate({ children }: { children: ReactNode }) {
   const [authorized, setAuthorized] = useState(false);
   const [consent, setConsent] = useState({ required: false, minor: false });
   const [authError, setAuthError] = useState("");

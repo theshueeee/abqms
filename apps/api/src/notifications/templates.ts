@@ -33,7 +33,7 @@ function visitLine(visit: VisitDetails): string {
 export function bookingConfirmation(visit: VisitDetails): PushMessage {
   return {
     title: "Booking confirmed",
-    body: `${visitLine(visit)} Please check in within 15 minutes of your time.`,
+    body: `${visitLine(visit)} Check-in opens 30 minutes before your time and closes 15 minutes after it.`,
     url: DASHBOARD_URL,
     tag: `confirmation-${visit.appointment_id}`,
   };
@@ -42,7 +42,7 @@ export function bookingConfirmation(visit: VisitDetails): PushMessage {
 export function dayBeforeReminder(visit: VisitDetails): PushMessage {
   return {
     title: "Your appointment is tomorrow",
-    body: `${visitLine(visit)} Please check in within 15 minutes of your time.`,
+    body: `${visitLine(visit)} Check-in opens 30 minutes before your time and closes 15 minutes after it.`,
     url: DASHBOARD_URL,
     tag: `reminder-${visit.appointment_id}`,
   };

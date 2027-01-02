@@ -23,7 +23,7 @@ Terms used across the spec. If a term is defined here, no feature file re-define
 | **Call next patient** | The single staff action that completes the current consultation and starts the next queued patient (`NFR-UX-01`). |
 | **Emergency override** | A staff action that moves a patient to the front of the queue, requiring a reason and logging the actor (`BR-05`). |
 | **Queue position** | A ticket's ordinal rank. Tracked as `original_position` (at issue) and `current_position` (after overrides). |
-| **Check-in** | Confirming an AM walk-in arrival or a PM booked patient's arrival. PM check-in is bounded by the 15-minute window (`BR-03`). |
+| **Check-in** | Confirming an AM walk-in arrival or a PM booked patient's arrival. PM check-in is bounded by the window from 30 minutes before to 15 minutes after the slot (`BR-03`). |
 | **No-show** | A booked patient who did not check in within the window; prompts a reschedule offer. |
 | **Slot** | A bookable PM time interval. Slot generation rules are **undecided** — `OQ-15`. |
 | **Time-block** | A calendar lock placed on a doctor resource (leave, academic duty) that removes availability. |

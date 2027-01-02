@@ -15,7 +15,7 @@ last_verified: 2026-12-29
 
 ## Purpose
 
-Enforce the check-in window (15 minutes either side of the slot) and route late arrivals into the reschedule prompt.
+Enforce the check-in window (30 minutes before to 15 minutes after the slot) and route late arrivals into the reschedule prompt.
 
 ## In scope
 
@@ -40,13 +40,14 @@ question:
 Resolved on 2026-11-21, alongside `OQ-14` and `OQ-21`:
 
 - **Window.** Check-in is accepted in
-  `[scheduled_datetime - 15 minutes, scheduled_datetime + 15 minutes]`. Both
-  boundaries are **inclusive**: a check-in at exactly -15:00 or +15:00 succeeds, and one millisecond
+  `[scheduled_datetime - 30 minutes, scheduled_datetime + 15 minutes]`. Both
+  boundaries are **inclusive**: a check-in at exactly -30:00 or +15:00 succeeds, and one millisecond
   outside fails.
-- **Early check-in (changed 2026-12-29).** The window opens 15 minutes before the slot, so a patient
-  who arrives early need not wait for the slot time; anything earlier is refused. Until then it opened
-  at the slot time. The queue follows check-in order, and slots are 30 minutes apart, so 15 minutes is
-  the longest early opening that keeps one slot's window from overlapping the next.
+- **Early check-in (changed 2027-01-03).** The window opens 30 minutes before the slot, so a patient
+  who arrives early need not wait for the slot time; anything earlier is refused. It opened at the slot
+  time until 2026-12-29, then 15 minutes before. Slots are 30 minutes apart, so neighbouring windows now
+  overlap: the queue follows check-in order, so an early patient can be queued ahead of a patient with an
+  earlier slot who checks in later.
 - **Late arrival.** Missing the window sets `status = no_show` and returns a reschedule prompt.
 - **Unattended bookings become `no_show` (`OQ-24`).** A booked appointment nobody checks in moves to
   `no_show` when its window ends. The API's sweep runs at startup and every minute after that
@@ -62,7 +63,7 @@ Resolved on 2026-11-21, alongside `OQ-14` and `OQ-21`:
 
 | ID | Requirement | API |
 |---|---|---|
-| `FR-CHKIN-01` | Check-in is accepted only from 15 minutes before to 15 minutes after `scheduled_datetime` (`BR-03`) | `POST /appointments/:id/checkin` |
+| `FR-CHKIN-01` | Check-in is accepted only from 30 minutes before to 15 minutes after `scheduled_datetime` (`BR-03`) | `POST /appointments/:id/checkin` |
 | `FR-CHKIN-05` | Check-in sets `Appointment.status = checked_in` and is reflected in Master View | `POST …/checkin` → `F-09` — the check-in ticket is listed in Master View |
 | `FR-CHKIN-02` | Missing the window sets `no_show` and returns a reschedule prompt | `POST /appointments/:id/checkin` |
 | `FR-CHKIN-03` | A missed visit stays `no_show`: the prompt offers only a new booking, and cancelling a `no_show` is refused (`OQ-25` reversed 2026-12-23: a missed visit stays a no-show) | `PATCH /appointments/:id/cancel` → `409` |
@@ -91,7 +92,7 @@ Resolved on 2026-11-21, alongside `OQ-14` and `OQ-21`:
 | Integration | cancelling a `no_show` is refused; the sweep moves unattended bookings (`no-show-sweep.integration.test.ts`) | `patient-booker` |
 | Integration | Master View lists the check-in ticket (`queue-master.integration.test.ts`) | `staff-admin`, `patient-booker` |
 | Negative | non-owner check-in; already-completed check-in | `patient-other` |
-| Negative | check-in more than 15 minutes before the scheduled time | `patient-booker` |
+| Negative | check-in more than 30 minutes before the scheduled time | `patient-booker` |
 | Negative | repeat check-in on a `checked_in` appointment | `patient-booker` |
 | Integration | a failed ticket leaves the visit `confirmed` with no ticket; parallel check-ins get different numbers | `appointments.integration.test.ts` |
 | UI | every dashboard check-in state and declining a missed visit | `cypress/e2e/f05-checkin-ui.cy.ts` |

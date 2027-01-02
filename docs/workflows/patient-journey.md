@@ -26,7 +26,7 @@ Sign up / log in with **IC or Matric No. + password** → forgot-password flow i
 
 1. Select a slot → booking created → confirmation push notification fires automatically.
    → `F-04-appointment-types-and-booking.md`
-2. On arrival, **check in within 15 minutes of the slot time** (`BR-03`).
+2. On arrival, **check in from 30 minutes before to 15 minutes after the slot time** (`BR-03`).
    → `F-05-checkin-and-late-handling.md`
 3. Late / no check-in → prompted to reschedule. → `F-06-reschedule-and-cancel.md`
    - Reschedule allowed only while `BR-02` holds (fewer than 5 reschedules per rolling 30 days).

@@ -45,32 +45,32 @@ describe("F-05 patient check-in", () => {
     cy.intercept("GET", "/api/queue/live/*", { statusCode: 404, body: { error: "No active queue ticket found for today" } });
   });
 
-  it("says when check-in opens, 15 minutes before the start time", () => {
-    visit(at(12, 44));
-    card().should("contain", "Check-in opens at 12:45 PM");
+  it("says when check-in opens, 30 minutes before the start time", () => {
+    visit(at(12, 29));
+    card().should("contain", "Check-in opens at 12:30 PM");
     card().contains("button", "Check in").should("not.exist");
   });
 
   it("offers check-in once it opens, without a reload", () => {
-    visit(at(12, 44));
-    card().should("contain", "Check-in opens at 12:45 PM");
-    cy.clock().then((clock) => clock.setSystemTime(at(12, 45)));
+    visit(at(12, 29));
+    card().should("contain", "Check-in opens at 12:30 PM");
+    cy.clock().then((clock) => clock.setSystemTime(at(12, 30)));
     cy.contains("button", "Check in", { timeout: 10000 }).should("be.visible");
   });
 
   it("follows the API's clock when this device's clock is on another day", () => {
     cy.intercept("GET", "/api/appointments", {
-      body: { appointments: [appointment], now: new Date(at(12, 44)).toISOString() },
+      body: { appointments: [appointment], now: new Date(at(12, 29)).toISOString() },
     });
     visit(Date.UTC(2030, 1, 8, 1));
-    card().should("contain", "Check-in opens at 12:45 PM");
+    card().should("contain", "Check-in opens at 12:30 PM");
     cy.intercept("GET", "/api/appointments", {
-      body: { appointments: [appointment], now: new Date(at(12, 50)).toISOString() },
+      body: { appointments: [appointment], now: new Date(at(12, 35)).toISOString() },
     });
     cy.contains("button", "Check in", { timeout: 15000 }).should("be.visible");
   });
 
-  for (const [name, time] of [["15 minutes before", at(12, 45)], ["at the start time", at(13)], ["15 minutes after", at(13, 15)]] as const) {
+  for (const [name, time] of [["30 minutes before", at(12, 30)], ["at the start time", at(13)], ["15 minutes after", at(13, 15)]] as const) {
     it(`checks in ${name} and links to the live queue`, () => {
       mockCheckIn(checkedIn);
       visit(time);
@@ -111,10 +111,10 @@ describe("F-05 patient check-in", () => {
   });
 
   it("shows the server's message when it refuses an early check-in, and keeps the button", () => {
-    mockCheckIn({ statusCode: 409, body: { error: "Check-in opens 15 minutes before the scheduled time", appointment } });
+    mockCheckIn({ statusCode: 409, body: { error: "Check-in opens 30 minutes before the scheduled time", appointment } });
     visit(at(13));
     card().contains("button", "Check in").click();
-    card().should("contain", "Check-in opens 15 minutes before the scheduled time");
+    card().should("contain", "Check-in opens 30 minutes before the scheduled time");
     card().contains("button", "Check in").should("be.enabled");
   });
 

@@ -58,7 +58,7 @@ booking panel. Their confirmation notifications (`FR-SBOOK-07`, `FR-FUP-06`) arr
 |---|---|---|---|
 | `BR-01` | 15 patients/doctor/day | removed | removed by `OQ-15` |
 | `BR-02` | <5 reschedules / rolling 30 days | `F-06`, `F-12` | implemented — counted from `RescheduleLog` (`OQ-03` decided 2026-11-22) |
-| `BR-03` | 15-minute check-in window | `F-05` | implemented — window semantics fixed in `features/F-05-checkin-and-late-handling.md` |
+| `BR-03` | Check-in window (30 minutes before to 15 after) | `F-05` | implemented — window semantics fixed in `features/F-05-checkin-and-late-handling.md` |
 | `BR-04` | AM = walk-in, PM = booked | `F-04`, `F-07` | PM `[12:00,17:00)` scheduled-time window (`OQ-06`); request not clock-gated |
 | `BR-05` | Override needs reason + audit | `F-10`, `F-13`, `F-15` | implemented — reason required, audited as `POST /queue/emergency-override` (`F-10`) |
 | `BR-06` | Audit is silent and non-blocking | `F-15` | implemented — `recordAudit` on every mutating route and auth event; sink-failure resilience tested (`audit.integration.test.ts`); admin reader `/staff/audit` |

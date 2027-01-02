@@ -145,6 +145,22 @@ function AppointmentCard({ appointment, now }: { appointment: Appointment; now: 
   );
 }
 
+/** Large and high contrast, and full width on phones, so older patients can find and tap it easily. */
+function BookAppointmentButton() {
+  return (
+    <Link
+      href="/patient/book"
+      className="mt-6 inline-flex min-h-16 w-full items-center justify-center gap-3 rounded-full bg-[#045a57] px-3 py-3 text-lg font-bold text-white shadow-lg hover:bg-[#034543] sm:w-auto sm:px-10 sm:text-xl"
+    >
+      <svg viewBox="0 0 24 24" className="h-7 w-7 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M7 3v4M17 3v4M3 10h18" />
+      </svg>
+      Book an appointment
+    </Link>
+  );
+}
+
 function QuickActionTile({
   href,
   label,
@@ -163,7 +179,7 @@ function QuickActionTile({
       className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-[0_10px_30px_rgba(24,33,31,0.05)] hover:border-[#087b78]/40"
     >
       <span className={`flex h-12 w-12 items-center justify-center rounded-xl ${iconStyle}`}>{icon}</span>
-      <span className="text-sm font-black text-slate-900">{label}</span>
+      <span className="text-sm font-normal text-slate-900">{label}</span>
     </Link>
   );
 }
@@ -204,7 +220,7 @@ function PolicyLimitsPanel({
         </svg>
         <p className="text-sm font-black text-slate-900">Reschedule allowance</p>
       </div>
-      <p className="mt-3 text-sm text-slate-600">
+      <p className="mt-3 text-base text-slate-700">
         You have used {limits.used} of {limits.limit} reschedules in the last {limits.window_days} days.
       </p>
       <div
@@ -304,13 +320,15 @@ function QueueCard() {
 
   const outOfDate = state.view === "empty" && state.outOfDate;
   const chip = state.view === "empty" ? "No ticket" : state.view === "loading" ? "Loading" : "Unavailable";
+  const heading = state.view === "empty" ? "No queue ticket yet"
+    : state.view === "loading" ? "Checking your queue ticket" : "Queue ticket unavailable";
 
   return (
     <section id="queue" className="mt-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_18px_50px_rgba(24,33,31,0.08)]" aria-labelledby="queue-heading">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-black uppercase tracking-[0.12em] text-[#087b78]">Queue status</p>
-          <h2 id="queue-heading" className="mt-2 text-xl font-black text-slate-900">Dental Clinic UM</h2>
+          <p className="text-base font-black uppercase tracking-[0.12em] text-[#087b78] sm:text-lg">Queue status</p>
+          <h2 id="queue-heading" className="mt-2 text-xl font-normal text-slate-900">{heading}</h2>
         </div>
         <span aria-live="polite" className="rounded-full border border-slate-200 px-3 py-1 text-xs font-bold text-slate-500">{chip}</span>
       </div>
@@ -328,11 +346,9 @@ function QueueCard() {
             </button>
           </div>
         ) : (
-          <p className="text-sm text-slate-500">You have no active queue ticket today.</p>
+          <p className="text-base text-slate-700">You have no active queue ticket today.</p>
         )}
-        <Link href="/patient/book" className="mt-5 inline-flex h-12 items-center justify-center rounded-full bg-[#087b78] px-6 text-sm font-black text-white hover:bg-[#066764]">
-          Book an appointment
-        </Link>
+        <BookAppointmentButton />
       </div>
     </section>
   );
@@ -508,10 +524,8 @@ export default function PatientDashboardPage() {
               </div>
             ) : upcoming.length === 0 ? (
               <div className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center">
-                <p className="text-sm text-slate-500">No upcoming appointments.</p>
-                <Link href="/patient/book" className="mt-4 inline-flex h-10 items-center justify-center rounded-full bg-[#087b78] px-5 text-sm font-black text-white hover:bg-[#066764]">
-                  Book an appointment
-                </Link>
+                <p className="text-base text-slate-700">No upcoming appointments.</p>
+                <BookAppointmentButton />
               </div>
             ) : (
               <ul className="mt-4 grid gap-4">

@@ -179,7 +179,7 @@ function QuickActionTile({
       className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-[0_10px_30px_rgba(24,33,31,0.05)] hover:border-[#087b78]/40"
     >
       <span className={`flex h-12 w-12 items-center justify-center rounded-xl ${iconStyle}`}>{icon}</span>
-      <span className="text-sm font-normal text-slate-900">{label}</span>
+      <span className="text-base font-normal text-slate-900">{label}</span>
     </Link>
   );
 }
@@ -272,7 +272,7 @@ function ActiveTicketCard({ ticket, outOfDate }: { ticket: LiveQueue["ticket"]; 
     >
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-black uppercase tracking-[0.12em] text-amber-800">Active queue</p>
+          <p className="text-base font-black uppercase tracking-[0.12em] text-amber-800 sm:text-lg">Active queue</p>
           <h2 id="queue-heading" className="mt-2 text-xl font-black text-slate-900 sm:text-2xl">Dental Clinic UM</h2>
         </div>
         <span aria-live="polite" className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-1 text-sm font-bold ${style.chip}`}>
@@ -319,7 +319,7 @@ function QueueCard() {
   if (state.view === "ticket") return <ActiveTicketCard ticket={state.queue.ticket} outOfDate={state.outOfDate} />;
 
   const outOfDate = state.view === "empty" && state.outOfDate;
-  const chip = state.view === "empty" ? "No ticket" : state.view === "loading" ? "Loading" : "Unavailable";
+  const chip = state.view === "empty" ? null : state.view === "loading" ? "Loading" : "Unavailable";
   const heading = state.view === "empty" ? "No queue ticket yet"
     : state.view === "loading" ? "Checking your queue ticket" : "Queue ticket unavailable";
 
@@ -328,9 +328,9 @@ function QueueCard() {
       <div className="flex items-center justify-between gap-4">
         <div>
           <p className="text-base font-black uppercase tracking-[0.12em] text-[#087b78] sm:text-lg">Queue status</p>
-          <h2 id="queue-heading" className="mt-2 text-xl font-normal text-slate-900">{heading}</h2>
+          <h2 id="queue-heading" aria-live="polite" className="mt-2 text-xl font-normal text-slate-900">{heading}</h2>
         </div>
-        <span aria-live="polite" className="rounded-full border border-slate-200 px-3 py-1 text-xs font-bold text-slate-500">{chip}</span>
+        {chip && <span className="rounded-full border border-slate-200 px-3 py-1 text-xs font-bold text-slate-500">{chip}</span>}
       </div>
       <div className="mt-8 border-t border-slate-100 pt-8 text-center">
         {outOfDate && (

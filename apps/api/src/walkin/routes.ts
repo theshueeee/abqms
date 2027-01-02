@@ -88,9 +88,9 @@ const optionalDate = z.preprocess(
   z.coerce.date().optional(),
 );
 
-const optionalYear = z.preprocess(
+const optionalYearOfStudy = z.preprocess(
   (value) => (value === "" ? undefined : value),
-  z.coerce.number().int().min(1900).max(2200).optional(),
+  z.coerce.number().int().min(1).max(6).optional(),
 );
 
 const expandedRegisterSchema = registerBaseSchema.extend({
@@ -118,7 +118,7 @@ const expandedRegisterSchema = registerBaseSchema.extend({
   next_of_kin_email: optionalEmail,
   next_of_kin_address: optionalText(500),
   matric_no: optionalText(64),
-  matric_year: optionalYear,
+  year_of_study: optionalYearOfStudy,
   faculty: optionalText(120),
 }).superRefine((input, context) => {
   if (!input.auto_rn && !input.registration_no) {
@@ -361,7 +361,7 @@ export function createWalkinRouter(
               home_office_phone: input.home_office_phone,
               mobile_phone: input.mobile_phone,
               matric_no: input.matric_no,
-              matric_year: input.matric_year,
+              year_of_study: input.year_of_study,
               faculty: input.faculty,
               last_known_id_type: input.id_type,
               last_known_id_number: input.id_number,

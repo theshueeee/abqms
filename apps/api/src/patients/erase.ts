@@ -105,7 +105,7 @@ export async function erasePatient(patientId: string, staffId: string | null, no
         home_office_phone: null,
         mobile_phone: null,
         matric_no: null,
-        matric_year: null,
+        year_of_study: null,
         faculty: null,
         account_status: "active",
         suspension_reason: null,

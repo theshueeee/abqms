@@ -197,7 +197,7 @@ async function createFullPatient(secret: string) {
   const { patient_id } = await prisma.patient.create({
     data: {
       ...(text as { full_name: string; phone_number: string }), email, password_hash, date_of_birth: new Date("1990-05-05T00:00:00.000Z"),
-      matric_year: 2011, registration_date: NOW, ai_consent_at: NOW, privacy_consent_at: NOW,
+      year_of_study: 3, registration_date: NOW, ai_consent_at: NOW, privacy_consent_at: NOW,
       next_of_kin: { create: { name: secret, contact: secret, address: secret, email: `${secret}-kin@example.com`, relationship: secret } },
     },
   });

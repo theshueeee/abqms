@@ -282,7 +282,7 @@ test("expanded walk-in details are persisted and parent ID matching reuses the p
       next_of_kin_email: "kin@example.com",
       next_of_kin_address: "10 Jalan Mawar",
       matric_no: "A12345",
-      matric_year: 2020,
+      year_of_study: 3,
       faculty: "Dentistry",
     })),
   });
@@ -304,7 +304,7 @@ test("expanded walk-in details are persisted and parent ID matching reuses the p
   assert.equal(patient.home_address, "10 Jalan Mawar");
   assert.equal(patient.home_office_phone, "0387654321");
   assert.equal(patient.mobile_phone, "0112345678");
-  assert.equal(patient.matric_year, 2020);
+  assert.equal(patient.year_of_study, 3);
   assert.equal(patient.next_of_kin?.name, "Next of Kin");
   assert.equal(patient.next_of_kin?.contact, "0123456789");
 
@@ -328,6 +328,17 @@ test("expanded walk-in details are persisted and parent ID matching reuses the p
   });
   assert.equal(updatedPatient.full_name, "Same Parent ID Patient");
   assert.equal(updatedPatient.is_external_patient, true);
+});
+
+test("year of study must be a whole number from 1 to 6 (FR-WALKIN-25)", async () => {
+  for (const year_of_study of [0, 7, 2.5, 2025]) {
+    const response = await request("/api/walkin/register", {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: staffCookie },
+      body: JSON.stringify(expandedWalkinInput({ year_of_study })),
+    });
+    assert.equal(response.status, 400, String(year_of_study));
+  }
 });
 
 test("details the clinic does not need are ignored, not stored (FR-WALKIN-21)", async () => {

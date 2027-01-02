@@ -343,7 +343,7 @@ export default function MyDataPage() {
                 ["Home or office phone", data.home_office_phone],
                 ["Mobile phone at the counter", data.mobile_phone],
                 ["Matric number", data.matric_no],
-                ["Matric year", data.matric_year],
+                ["Year of study", data.year_of_study],
                 ["Faculty", data.faculty],
                 ["External patient", data.is_external_patient ? "Yes" : null],
                 ["Account status", STATUS[data.account_status]],

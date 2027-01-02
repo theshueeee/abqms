@@ -75,7 +75,7 @@ type ExpandedWalkinRegistrationFields = WalkinRegistrationCommon & {
   next_of_kin_email?: string;
   next_of_kin_address?: string;
   matric_no?: string;
-  matric_year?: number;
+  year_of_study?: number;
   faculty?: string;
 };
 

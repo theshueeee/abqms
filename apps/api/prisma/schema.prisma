@@ -111,7 +111,7 @@ model Patient {
   home_office_phone          String?
   mobile_phone               String?
   matric_no                  String?
-  matric_year                Int?
+  year_of_study              Int?
   faculty                    String?
   account_status             AccountStatus       @default(active)
   suspension_reason          String?

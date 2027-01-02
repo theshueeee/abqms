@@ -19,6 +19,7 @@ import {
 } from "@/lib/walkin";
 import { ConsentFields } from "../../consent-fields";
 import { StaffNavigation } from "../staff-navigation";
+import { CameraDialog } from "./camera-dialog";
 
 type WalkinIdType = "ic" | "matric" | "passport";
 
@@ -254,6 +255,18 @@ function QueueSuccess({
   );
 }
 
+const scannedPatientFields = ["gender", "nationality", "homeAddress", "homePostcode", "homeCity", "homeState"] as const;
+type ScannedDetails = Record<"fullName" | "dateOfBirth" | (typeof scannedPatientFields)[number], string>;
+
+const emptyScan: ScannedDetails = {
+  fullName: "", dateOfBirth: "", gender: "", nationality: "", homeAddress: "", homePostcode: "", homeCity: "", homeState: "",
+};
+
+/** A detail the scan missed keeps what staff typed, but not what an earlier scan of another card filled in. */
+function afterScan(current: string, scanned: string, previousScan: string): string {
+  return scanned || (current === previousScan ? "" : current);
+}
+
 export default function WalkinRegistrationPage() {
   const [doctors, setDoctors] = useState<WalkinDoctor[]>([]);
   const [rooms, setRooms] = useState<WalkinRoom[]>([]);
@@ -262,6 +275,7 @@ export default function WalkinRegistrationPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [ocrLoading, setOcrLoading] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [error, setError] = useState("");
   const [ocrMessage, setOcrMessage] = useState("");
   const [selectedFileName, setSelectedFileName] = useState("");
@@ -279,6 +293,7 @@ export default function WalkinRegistrationPage() {
   const [consent, setConsent] = useState(emptyConsent);
   const minor = isMinor(dateOfBirth);
   const fileInput = useRef<HTMLInputElement>(null);
+  const lastScan = useRef<ScannedDetails>(emptyScan);
 
   function updatePatientDetails<K extends keyof WalkinPatientDetails>(
     field: K,
@@ -364,6 +379,7 @@ export default function WalkinRegistrationPage() {
     setIdNumber("");
     setPatientDetails(emptyWalkinPatientDetails());
     setConsent(emptyConsent);
+    lastScan.current = emptyScan;
     if (fileInput.current) fileInput.current.value = "";
   }
 
@@ -391,11 +407,47 @@ export default function WalkinRegistrationPage() {
       const result = await readWalkinIdImage(file);
       setIdType(result.parsed_fields.id_type);
       if (result.parsed_fields.id_number) {
+        const fields = result.parsed_fields;
+        const previous = lastScan.current;
+        const scan: ScannedDetails = {
+          fullName: fields.full_name ?? "",
+          dateOfBirth: fields.date_of_birth ?? "",
+          gender: fields.gender ?? "",
+          nationality: fields.nationality ?? "",
+          homeAddress: fields.home_address ?? "",
+          homePostcode: fields.home_postcode ?? "",
+          homeCity: fields.home_city ?? "",
+          homeState: fields.home_state ?? "",
+        };
+        lastScan.current = scan;
         setIdNumber(result.parsed_fields.id_number);
+        setFullName((current) => afterScan(current, scan.fullName, previous.fullName));
+        setDateOfBirth((current) => afterScan(current, scan.dateOfBirth, previous.dateOfBirth));
+        setPatientDetails((current) => {
+          const updated = { ...current };
+          for (const field of scannedPatientFields) {
+            updated[field] = afterScan(current[field], scan[field], previous[field]);
+          }
+          return updated;
+        });
         setOcrSucceeded(true);
-        setOcrMessage("ID number detected. Verify it against the document before registering.");
+        const missed = [
+          !scan.fullName && "name",
+          !scan.nationality && "nationality",
+          !scan.homeAddress && "home address",
+        ].filter(Boolean).join(", ");
+        const unsure = [
+          result.unsure_fields.includes("id_number") && "ID number",
+          result.unsure_fields.includes("full_name") && "name",
+          result.unsure_fields.includes("home_address") && "home address",
+        ].filter(Boolean).join(", ");
+        setOcrMessage(
+          `ID number detected. Check every filled-in detail against the document before registering.${
+            missed ? ` Couldn’t read: ${missed}. Enter manually.` : ""
+          }${unsure ? ` Hard to read, so may be wrong: ${unsure}. Correct them, or scan a sharper photo.` : ""}`,
+        );
       } else {
-        setOcrMessage("We couldn’t read the ID number. Enter it manually to continue.");
+        setOcrMessage("We couldn’t find an IC number. Try a sharper photo, or enter the details manually. Only MyKad (IC) can be scanned.");
       }
     } catch (requestError) {
       setOcrMessage(
@@ -504,6 +556,15 @@ export default function WalkinRegistrationPage() {
               onRegisterAnother={resetForm}
             />
           ) : null}
+          {cameraOpen ? (
+            <CameraDialog
+              onClose={() => setCameraOpen(false)}
+              onPhoto={(file) => {
+                setCameraOpen(false);
+                void handleFileChange(file);
+              }}
+            />
+          ) : null}
           {!loading && !registration ? (
             <form onSubmit={submitRegistration}>
               <fieldset
@@ -513,7 +574,7 @@ export default function WalkinRegistrationPage() {
               >
                 <legend className="sr-only">Walk-in registration details</legend>
               <div className="grid gap-5 xl:grid-cols-[1.05fr_0.95fr]">
-                <SectionCard title="Identity Verification" description="Scan an ID or enter the details manually.">
+                <SectionCard title="Identity Verification" description="Scan a MyKad (IC), or enter the details manually.">
                   <input
                     ref={fileInput}
                     id="id-image"
@@ -530,10 +591,20 @@ export default function WalkinRegistrationPage() {
                       ▣
                     </span>
                     <span className="mt-2 text-sm font-bold text-slate-800">
-                      {ocrLoading ? "Reading ID…" : selectedFileName || "Upload ID document"}
+                      {ocrLoading ? "Reading IC…" : selectedFileName || "Upload MyKad (IC) photo"}
                     </span>
                     <span className="mt-1 text-xs text-slate-500">JPG or PNG · up to 5 MB</span>
                   </label>
+                  <p className="mt-2 text-center text-xs text-slate-600">
+                    For the most accurate results, use your phone to take the picture.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setCameraOpen(true)}
+                    className="mt-3 h-11 w-full rounded-xl border border-teal-700 text-sm font-bold text-teal-800 transition hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    Scan IC with camera
+                  </button>
                   {ocrMessage ? (
                     <p role={ocrSucceeded ? "status" : "alert"} className={`mt-3 rounded-lg px-3 py-2 text-sm ${ocrSucceeded ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>
                       {ocrMessage}
